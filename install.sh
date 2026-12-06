@@ -34,10 +34,13 @@ esac
 info "架构 $arch"
 
 # ---- 2. 下载工具 ----
+# curl 优先；没有就用 wget。
+# 注意 busybox wget（Alpine/Termux 常见）不支持 -T/-t 这些 GNU 选项，
+# 所以 wget 分支只用最基础的参数。
 if command -v curl >/dev/null 2>&1; then
     dl() { curl -fL --connect-timeout 15 --max-time 300 -o "$2" "$1" 2>/dev/null; }
 elif command -v wget >/dev/null 2>&1; then
-    dl() { wget -T 20 -t 2 -q "$1" -O "$2" 2>/dev/null; }
+    dl() { wget -q "$1" -O "$2" 2>/dev/null; }
 else
     fail "需要 curl 或 wget，Termux 上先跑 pkg install curl"
 fi

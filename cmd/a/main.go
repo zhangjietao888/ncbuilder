@@ -1293,9 +1293,10 @@ func (a *App) repl() {
 			}
 		case "export":
 			// 把服务端一块区域导出成 .mcworld
-			if err := a.cmdExport(fields[1:]); err != nil {
-				fmt.Println("  " + err.Error())
-			}
+			// 放后台：大区域要几分钟，期间 REPL 仍可输 stop 中止
+			a.startExport("export "+strings.Join(fields[1:], " "), func() error {
+				return a.cmdExport(fields[1:])
+			})
 		case "probe":
 			// 排障：点一个方块，打印服务端回了哪些包（判定 OpenSign 通不通）
 			if err := a.cmdProbe(fields[1:]); err != nil {
@@ -1358,6 +1359,19 @@ func (a *App) printStatus() {
 func (a *App) cmdLoad(args []string) error {
 	if len(args) < 1 {
 		return fmt.Errorf("用法：load <文件> [set] <x> <y> <z>")
+	}
+
+	// load 现在默认走 load1 的快路径。
+	//
+	// 实测同一份 10903 块的建筑：load1 用时 16 秒（681 块/秒、100% 完成），
+	// load 卡在 8%（17 块/秒、估算要 9 分钟）。差 40 倍。
+	// 原因是 load 走 importer.Run 的单线程发送，每个任务还有
+	// 「建常加载区 + tp + 等区块」的固定开销；load1 用并发 worker 填满发送窗口。
+	//
+	// 旧算法（16³ 切块、逐块传送）保留在 NC_LOAD_LEGACY=1 下，
+	// 给需要「一块一块来」的场景用。
+	if os.Getenv("NC_LOAD_LEGACY") == "" {
+		return a.cmdLoad1(args)
 	}
 	// 尾部可能是：x y z        （全量）
 	//             x y z w h l  （只取 wxhxl 一块）
@@ -2053,6 +2067,14 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 		fmt.Printf("\n  [gamerule] sendcommandfeedback -> false（导入期间关回执，结束自动恢复 true）\n")
 		time.Sleep(200 * time.Millisecond)
 		a.feedbackWasOffForImport = true
+		// 用 defer 保证「正常结束 / 出错 / 用户 stop」三种情况都恢复。
+		// 之前只在成功分支里恢复，stop 或中途报错时 feedback 会一直留在 false，
+		// 下一个会话的所有命令都收不到回执，看起来像被限流。
+		defer func() {
+			if a.feedbackWasOffForImport && a.feedback {
+				a.restoreImportFeedback()
+			}
+		}()
 	}
 
 	// 建筑里有「带命令的命令方块」时，先把输出和运行都关掉：
@@ -2077,6 +2099,11 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 	// 只减少传送次数、不增加丢方块的风险。16x20 的旧粒度在稀疏建筑上平均只有
 	// ~300 方块/任务，传送开销比下发命令还贵，实测被压到 800 块/秒。
 	// NC_JOB=16x20 可退回旧粒度。
+	// 粒度 16x20：XZ 一个区块宽、Y 20 格。
+	//
+	// 试过放大到 32x64，结果更慢（243 -> 28 块/秒）：单个任务里的
+	// fill 命令太长，服务端处理不过来，表现为进度卡住、速度递减。
+	// 保持 16x20，提速靠「去掉每条命令后的固定 sleep」而不是放大任务。
 	cfg.Target, cfg.YStep = 16, 20
 	if v := os.Getenv("NC_JOB"); v != "" {
 		var w, h int
@@ -2533,7 +2560,10 @@ func (a *App) importOptions() importer.Options {
 	opt.TwoPhase = true
 	// 传送后要等区块真正加载；500ms 太保守，稀疏建筑上光等待就吃掉一半时间。
 	// 150ms 配合 32x40 的块（2x2 区块）实测够用；NC_TP_SETTLE_MS=500 可退回。
-	opt.TeleportSettle = 300 * time.Millisecond
+	// 传送后等区块加载。150ms 在绝大多数情况下够；原来是 300ms，
+	// 每个任务都要等一次，几千个任务累起来就是几分钟。
+	// 效果不够就用 NC_TP_SETTLE_MS 调回去。
+	opt.TeleportSettle = 150 * time.Millisecond
 	if ms := os.Getenv("NC_TP_SETTLE_MS"); ms != "" {
 		var n int
 		if _, err := fmt.Sscanf(ms, "%d", &n); err == nil && n >= 0 {
@@ -2574,6 +2604,18 @@ func (a *App) importOptions() importer.Options {
 	}
 	if os.Getenv("NC_TP_EVERY_JOB") != "" && os.Getenv("NC_TP_EVERY_JOB") != "0" {
 		opt.TeleportEveryJob = true
+	}
+	// 默认就给 300 条/秒。
+	// 原来只在 -rate>0 时才设，默认 Rate=0 等于完全不限速，
+	// 命令连珠炮发出去会被服务端按 flooding 静默丢弃（丢块不报错，最难查）。
+	if a.rateOverride <= 0 {
+		opt.Rate = 300
+		if v := os.Getenv("NC_LOAD1_MAX_CPS"); v != "" {
+			var n float64
+			if _, err := fmt.Sscanf(v, "%f", &n); err == nil && n > 0 {
+				opt.Rate = n
+			}
+		}
 	}
 	if a.rateOverride > 0 {
 		// legacy 也要限命令速率。

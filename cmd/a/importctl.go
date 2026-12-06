@@ -32,29 +32,15 @@ func importRunning() bool {
 
 // startImport 把一次导入放到后台跑，立刻把 REPL 还给用户。
 func (a *App) startImport(name string, fn func() error) {
-	impMu.Lock()
-	if impActive {
-		cur := impName
-		impMu.Unlock()
-		fmt.Printf("  已有导入在进行（%s）；先输入 stop 再开新的\n", cur)
+
+	if !beginTask(name) {
 		return
 	}
-	impCtx, impCancel = context.WithCancel(context.Background())
-	impActive = true
-	impName = name
-	impMu.Unlock()
 
 	fmt.Printf("   导入已在后台开始（%s）；输入 /命令 可照常执行，输入 stop 可中止\n", name)
 
 	go func() {
-		defer func() {
-			impMu.Lock()
-			impActive = false
-			impCtx = nil
-			impCancel = nil
-			impName = ""
-			impMu.Unlock()
-		}()
+		defer endTask()
 		if err := fn(); err != nil {
 			fmt.Println("  导入中止：" + err.Error())
 			return
@@ -75,6 +61,9 @@ func (a *App) stopImport() {
 		return
 	}
 	fmt.Printf("  正在中止导入（%s）...\n", name)
+	// 先置原子标志：热路径（每条命令）读的是它，立刻就能看到
+	impCancelledFlag.Store(true)
+	// 再 cancel ctx：让 importer.Run 内部的 select 也醒过来
 	cancel()
 	fmt.Println("  已发送中止信号；机器人仍在游戏内，连接不受影响")
 }

@@ -180,7 +180,11 @@ func (a *App) cmdExport(args []string) error {
 		}()
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	// 导出的 ctx 挂在任务 ctx 下：用户按 stop 时 impCtx 被 cancel，
+	// GrabRegionNBT 内部的 select 会读到 ctx.Done() 立刻返回，
+	// 不用等整个区域抓完。
+	parent := a.ctx()
+	ctx, cancel := context.WithTimeout(parent, 10*time.Minute)
 	defer cancel()
 
 	start := time.Now()
@@ -188,6 +192,9 @@ func (a *App) cmdExport(args []string) error {
 	printExportProgressDone()
 	elapsed := time.Since(start)
 	if err != nil {
+		if isCancelled(err) {
+			return errCancelled
+		}
 		return err
 	}
 
@@ -203,7 +210,7 @@ func (a *App) cmdExport(args []string) error {
 			time.Sleep(time.Duration(4*attempt) * time.Second)
 			_ = a.conn.SendCommand(fmt.Sprintf("tp %d %d %d", (x1+x2)/2, (y1+y2)/2+8+attempt*4, (z1+z2)/2))
 			time.Sleep(4 * time.Second)
-			ctx2, cancel2 := context.WithTimeout(context.Background(), 10*time.Minute)
+			ctx2, cancel2 := context.WithTimeout(a.ctx(), 10*time.Minute)
 			b2, e2, err2 := a.conn.GrabRegionNBT(ctx2, x1, y1, z1, x2, y2, z2, printExportProgress)
 			cancel2()
 			printExportProgressDone()

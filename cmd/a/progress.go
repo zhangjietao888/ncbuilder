@@ -40,8 +40,17 @@ func (m *connMover) Teleport(x, y, z int) error {
 // connSender 把连接包装成 importer.Sender
 type connSender struct{ conn *dial.Conn }
 
-// SendCommand 下发命令
-func (s *connSender) SendCommand(cmd string) error { return s.conn.SendCommand(cmd) }
+// SendCommand 下发命令。
+//
+// 每条命令前查一次取消：一个任务动辄几千条命令，
+// 只在任务边界检查的话，用户按 stop 之后还得等整块跑完才停得下来
+// （实测能拖几分钟）。这里下沉到单条命令，stop 之后最多再发一条。
+func (s *connSender) SendCommand(cmd string) error {
+	if importCancelled() {
+		return errCancelled
+	}
+	return s.conn.SendCommand(cmd)
+}
 
 // progress 进度显示：终端一行原地刷新 + 游戏内 actionbar
 type progress struct {
@@ -101,7 +110,8 @@ func (p *progress) advance(n int64) {
 }
 
 // setDone 把已完成量顶到某个值（分段续传时用，让进度条从正确的比例开始）
-func (p *progress) setDone(done int64) {	p.mu.Lock()
+func (p *progress) setDone(done int64) {
+	p.mu.Lock()
 	defer p.mu.Unlock()
 	if done < 0 {
 		done = 0
@@ -147,6 +157,10 @@ func (p *progress) loop() {
 		case <-p.stopC:
 			return
 		case <-tk.C:
+			// 用户按了 stop：进度条自己停，不再刷新
+			if importCancelled() {
+				return
+			}
 			if p.spd != nil {
 				if p.conn != nil {
 					cur := p.conn.CmdFail()

@@ -168,6 +168,13 @@ func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin,
 	}
 
 	for i := 0; i < len(jobs); i++ {
+		// 每处理一个任务前查一次：用户按了 stop 就保存进度退出
+		if importCancelled() {
+			cp.Job = i
+			saveCheckpoint(*cp)
+			a.info("\n  已按 stop 中止；进度已保存（第 %d/%d 个任务）\n", i, len(jobs))
+			return errCancelled
+		}
 		key := blockKey(jobs[i])
 		// 这个 32x32 区块已经整块导完，跳过
 		if doneBlocks[key] {
@@ -207,6 +214,15 @@ func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin,
 		}
 
 		if err := a.runOneJob(v, jobs[i]); err != nil {
+			// 用户按了 stop：这不是故障，不该走断线重连那套
+			// （原来会当成普通错误 -> handleBreak -> 冷却 60 秒 -> 重连，
+			//  表现就是「stop 之后卡在冷却里，任务还在跑」）
+			if isCancelled(err) {
+				cp.Job = i
+				saveCheckpoint(*cp)
+				a.info("\n  已按 stop 中止；进度已保存（第 %d/%d 个任务）\n", i, len(jobs))
+				return errCancelled
+			}
 			if ferr := handleBreak(i, fmt.Sprintf("导入中断：%v", err)); ferr != nil {
 				return ferr
 			}
@@ -292,20 +308,20 @@ func (a *App) addTickingAreaForJob(j building.Job) error {
 	// 这就是 load 缺 27% 方块的真正原因。
 	//
 	// 现在的做法：等回执确认；失败就先 remove_all 清干净再重试一次。
-	msg, ok, hasResult, _ := a.conn.SendCommandResult(cmd, 4*time.Second)
+	msg, ok, hasResult, _ := a.conn.SendCommandResult(cmd, 1500*time.Millisecond)
 	if hasResult && ok {
 		a.tickingAdded++
-		time.Sleep(120 * time.Millisecond)
+		// 回执到就说明建好了，不再额外 sleep。
+		// 原来固定睡 120ms，几千个任务累起来就是几分钟。
 		return nil
 	}
 
 	// 先清掉可能残留的（上一个任务删失败会占名额）
 	_ = a.conn.SendCommand("tickingarea remove_all")
 	time.Sleep(300 * time.Millisecond)
-	msg2, ok2, hasResult2, _ := a.conn.SendCommandResult(cmd, 4*time.Second)
+	msg2, ok2, hasResult2, _ := a.conn.SendCommandResult(cmd, 1500*time.Millisecond)
 	if hasResult2 && ok2 {
 		a.tickingAdded++
-		time.Sleep(120 * time.Millisecond)
 		return nil
 	}
 
@@ -316,9 +332,10 @@ func (a *App) addTickingAreaForJob(j building.Job) error {
 
 // removeTickingAreaForJob 导完立刻删掉，把名额还回去
 func (a *App) removeTickingAreaForJob(j building.Job) {
+	// 不等回执、不 sleep：remove 失败的最坏后果是留了个空区域，
+	// 下一个 add 用同名会覆盖；而每条 80ms 在几千个任务上就是几分钟。
 	_ = a.conn.SendCommand("tickingarea remove " + tickingAreaName(j))
 	a.tickingRemoved++
-	time.Sleep(80 * time.Millisecond)
 }
 
 // tileProgressPath 分段导入的片进度文件

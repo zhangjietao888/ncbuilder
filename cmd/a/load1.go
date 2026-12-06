@@ -305,6 +305,12 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	tileGap := tileGapFromEnv()
 	fmt.Printf("  传送：每片 tp 到 (片中心, %d)，等区块加载 %v\n", tpY, settle)
 	for ti, r := range rects {
+		// 每片开始前查一次：用户按了 stop 就保存断点退出
+		if importCancelled() {
+			saveTileProgress(key, ti-1)
+			a.info("\n  已按 stop 中止；进度已保存（第 %d/%d 片）\n", ti, len(rects))
+			return errCancelled
+		}
 		// 每片按最新延迟重算一次速度（服务端变慢就自动降速，避免被限流踢掉）
 		if r2 := a.refreshLimiter(lim, a.rateOverride); r2 > 0 && ti > 0 && ti%8 == 0 {
 			load1Log("速度自适应：当前上限 %.0f 块/秒（延迟 %v）", r2, a.conn.Latency())
@@ -393,6 +399,14 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 					defer wg.Done()
 					for g := range jobs {
 						for _, c := range g.Commands {
+							// 每条命令前查一次取消：stop 之后最多再发一条就停
+							if importCancelled() {
+								select {
+								case errCh <- errCancelled:
+								default:
+								}
+								return
+							}
 							// 先领命令配额（防 flooding），再领方块配额（控带宽）
 							lim.waitCmd()
 							lim.wait(int64(c.Blocks))

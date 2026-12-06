@@ -85,30 +85,6 @@ Termux    ~/.config/a/            （XDG_DATA_HOME 没设时用 ~/.local/share�
 
 断点、凭据、日志都在这个目录里，换机器把整个目录拷过去就能接着上次的进度。
 
-## 三端同步
-
-改完代码跑这一条，三个平台的二进制一起更新：
-
-```bash
-powershell -ExecutionPolicy Bypass -File tools/sync-all.ps1
-```
-
-它按顺序做：跑测试（不过就停）→ 编译 windows/amd64、linux/amd64、linux/arm64
-→ 打两个 tar.gz → 同步本地那份 nc.exe → 打印三端的 sha256。
-
-要顺便推到 GitHub release，加 `-Upload` 并给 token：
-
-```bash
-$env:GITHUB_TOKEN = "ghp_..."
-powershell -ExecutionPolicy Bypass -File tools/sync-all.ps1 -Upload
-```
-
-为什么必须一起：一段逻辑改了，三个平台的二进制都会变。只更新其中一个，
-另外两个就是旧代码，下到那个平台的人会踩已经修过的坑。
-
-三个 sha256 不一样是正常的（不同架构编出来的字节本来就不同），
-意义在于「这轮三个都是一起编的」。
-
 ## 用法
 
 第一次运行会依次问账号、密码、服号、租赁服密码：
@@ -240,7 +216,7 @@ internal/     内部包
   worldgrab/  区块抓取
   nbtx/       NBT 编解码辅助
 third_party/  gophertunnel 与 go-raknet，针对网易 898 改过
-docs/         开发过程中的实验记录和结论
+docs/         技术说明
 ```
 
 ## 依赖
@@ -253,12 +229,6 @@ github.com/sandertv/go-raknet
 third_party 里这两份不是上游原样。网易的协议在若干地方和上游不同：
 PlayerAuthInput 的字段布局、BlockActorData 的 NBT 编码方式、子区块尾巴的结构，
 都按实测结果调整过。
-
-## 关于这份代码
-
-导入这一块的切分策略和两阶段下发是自己试出来的，为什么这么切写在 docs/导入算法推导.md。
-协议层的大部分结论靠反汇编加抓包反复对照得出，走弯路的记录也留在 docs 里，
-包括几次误判和被推翻的假设。这些对后来的人应该比结论本身更有用。
 
 ## 致谢
 

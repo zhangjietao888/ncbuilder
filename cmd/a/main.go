@@ -260,12 +260,17 @@ func (a *App) Run() error {
 		return a.runMultiBot(a.resolveOnly, a.bots, a.botsSerial)
 	}
 
-	// 启动第一问：要不要沿用上次的服务器与导入任务
-	a.askReuseLast()
-
+	// 先登录，再问上次的服务器。
+	//
+	// 顺序很重要：登录之后才知道"上次"是谁的凭据，
+	// 否则会先念出一串上一个账号的服号和任务，看着像别人的数据。
 	if err := a.ensureLogin(); err != nil {
 		return err
 	}
+
+	// 登录完成后再问：要不要沿用上次的服务器与导入任务
+	a.askReuseLast()
+
 	if err := a.ensureServer(); err != nil {
 		return err
 	}

@@ -31,9 +31,6 @@ curl -fsSL https://cdn.jsdelivr.net/gh/zhangjietao888/ncbuilder@main/install.sh 
 curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
 ```
 
-这三条命令是固定的，以后发新版本不用改——脚本走 `releases/latest`，
-GitHub 会自动指向最新那个版本。
-
 脚本会自己判断架构、从三个源里挑一个能用的下二进制、解压、装到 PATH。
 
 想装指定版本：

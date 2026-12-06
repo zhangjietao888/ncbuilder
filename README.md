@@ -23,8 +23,7 @@ go build -o nbtdiff.exe ./cmd/nbtdiff
 
 ```
 Linux x86-64      nc-linux-amd64.tar.gz
-Linux ARM64       nc-linux-arm64.tar.gz
-Android / Termux  nc-android-arm64.tar.gz
+Linux ARM64       nc-linux-arm64.tar.gz      （Termux 也用这个）
 Windows x64       nc.exe
 ```
 
@@ -42,6 +41,10 @@ Termux 上建议先装个基础环境：
 pkg update
 pkg install tar
 ```
+
+Termux 里用 **nc-linux-arm64**，不是 android 版。
+`GOOS=android` 编出来的程序依赖 Android 的 `/system/bin/linker64`，
+Termux 里没有那个 loader；而 linux/arm64 是静态的，解出来就能跑。
 
 配置文件的位置按平台自动选：
 

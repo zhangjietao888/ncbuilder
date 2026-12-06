@@ -140,11 +140,12 @@ func main() {
 
 // usage 打帮助
 func usage() {
-	fmt.Println(`a -- 我的世界机器人客户端
+	prog := progName()
+	fmt.Println(prog + ` -- 我的世界机器人客户端
 
 用法:
-  a                      交互引导进服（手机号 / 邮箱）
-  a -c <服号>            直接指定租赁服
+  ` + prog + `                      交互引导进服（手机号 / 邮箱）
+  ` + prog + ` -c <服号>            直接指定租赁服
 
 参数:
   -c <服号>      租赁服号（就是 8 位数字那个）
@@ -2852,4 +2853,24 @@ func (a *App) cmdOpenContainer(args []string) {
 	fmt.Printf("  已打开，窗口 ID = %d（耗时 %v）\n", win, time.Since(start).Round(time.Millisecond))
 	fmt.Println("     说明点击有效，可以做铁砧改名 / 容器写入")
 	_ = a.conn.CloseContainer(win)
+}
+
+// progName 返回当前可执行文件的名字（去掉路径和后缀）。
+//
+// 为什么不用写死的 "a"：这个程序编译出来的包名是 cmd/a，
+// 但发布出去叫什么由使用者决定（nc、ncbuilder、随便改名）。
+// 帮助信息里跟着实际名字走，才不会出现"文件名是 nc、帮助里写 a"。
+func progName() string {
+	if len(os.Args) == 0 {
+		return "a"
+	}
+	base := filepath.Base(os.Args[0])
+	// Windows 上带 .exe，去掉
+	if ext := filepath.Ext(base); ext != "" {
+		base = base[:len(base)-len(ext)]
+	}
+	if base == "" || base == "." {
+		return "a"
+	}
+	return base
 }

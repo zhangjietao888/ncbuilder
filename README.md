@@ -16,6 +16,15 @@ go build -o nbtdiff.exe ./cmd/nbtdiff
 
 ## Linux 和 Termux
 
+一键安装（自动判断架构，装到 PATH 里）：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
+```
+
+装完直接 `nc` 就能用。Termux 上装到 `$PREFIX/bin`，Linux 上装到 `~/.local/bin`
+（没有写权限时）或 `/usr/local/bin`。已有同名文件会先备份成 `nc.bak`。
+
 三个平台都是纯静态链接（没有 libc 依赖），解出来直接跑，不需要装任何东西。
 
 ```

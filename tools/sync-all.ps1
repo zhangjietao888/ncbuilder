@@ -75,10 +75,16 @@ foreach ($n in @('nc-linux-amd64', 'nc-linux-arm64')) {
     New-Item -ItemType Directory -Path $dir -Force | Out-Null
     Copy-Item (Join-Path $dist $n) (Join-Path $dir 'nc') -Force
     Copy-Item (Join-Path $src 'README.md'), (Join-Path $src 'LICENSE') $dir -Force
+    # 文档一起打进去：下载的人不用再去 GitHub 翻
+    if (Test-Path (Join-Path $src 'docs')) {
+        Copy-Item (Join-Path $src 'docs') (Join-Path $dir 'docs') -Recurse -Force
+    }
     $tgz = Join-Path $dist ($n + '.tar.gz')
     if (Test-Path $tgz) { Remove-Item $tgz -Force }
     Push-Location $dir
-    & tar -czf $tgz 'nc' 'README.md' 'LICENSE' 2>&1 | Out-Null
+    $items = @('nc', 'README.md', 'LICENSE')
+    if (Test-Path 'docs') { $items += 'docs' }
+    & tar -czf $tgz @items 2>&1 | Out-Null
     Pop-Location
     Write-Host ('  ' + $n + '.tar.gz  ' + [math]::Round((Get-Item $tgz).Length / 1MB, 2) + ' MB')
 }
@@ -131,6 +137,24 @@ if ($Upload) {
 }
 
 Write-Host ''
+Write-Host ''
+Write-Host '=== 6. 一致性检查 ===' -ForegroundColor Cyan
+$newestSrc = Get-ChildItem $src -Recurse -File |
+    Where-Object { $_.Extension -in '.go', '.md' -and $_.FullName -notmatch '\.probe' } |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$newestBin = Get-ChildItem $dist -File |
+    Where-Object { $_.Name -match 'windows-amd64\.exe$|linux.*tar\.gz$' } |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if ($newestSrc -and $newestBin) {
+    Write-Host ('  源码最新  ' + $newestSrc.LastWriteTime.ToString('HH:mm:ss') + '  ' + $newestSrc.Name)
+    Write-Host ('  构建最新  ' + $newestBin.LastWriteTime.ToString('HH:mm:ss') + '  ' + $newestBin.Name)
+    if ($newestSrc.LastWriteTime -gt $newestBin.LastWriteTime.AddSeconds(2)) {
+        Write-Host '  警告：源码比构建新，构建可能不是最新的' -ForegroundColor Yellow
+    } else {
+        Write-Host '  构建不旧于源码' -ForegroundColor Green
+    }
+}
+
 Write-Host '完成。' -ForegroundColor Green
 exit 0
 $LASTEXITCODE = 0

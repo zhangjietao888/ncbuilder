@@ -14,6 +14,7 @@
 package naccount
 
 import (
+	"nc/internal/netx"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -34,7 +35,7 @@ type BunkerClient struct {
 func NewBunkerClient(baseURL string) *BunkerClient {
 	return &BunkerClient{
 		BaseURL: strings.TrimRight(baseURL, "/"),
-		HTTP:    &http.Client{Timeout: 60 * time.Second},
+		HTTP:    netx.Client(60 * time.Second),
 	}
 }
 

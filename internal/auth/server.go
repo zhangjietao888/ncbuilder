@@ -14,6 +14,7 @@ package auth
 //   . 其余三个接口只是兼容性需要
 
 import (
+	"nc/internal/netx"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -52,7 +53,7 @@ type Server struct {
 func NewServer(base string) *Server {
 	return &Server{
 		BaseURL: strings.TrimRight(base, "/"),
-		HTTP:    &http.Client{Timeout: 10 * time.Second},
+		HTTP:    netx.Client(10 * time.Second),
 	}
 }
 

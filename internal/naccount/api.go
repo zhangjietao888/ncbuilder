@@ -1,6 +1,7 @@
 package naccount
 
 import (
+	"nc/internal/netx"
 	"bytes"
 	"encoding/hex"
 	"encoding/json"
@@ -31,7 +32,7 @@ const (
 )
 
 // httpClient 所有请求共用的客户端
-var httpClient = &http.Client{Timeout: 30 * time.Second}
+var httpClient = netx.Client(30 * time.Second)
 
 // post 走网关的加密请求：user-id / user-token 头 + 可选 hex 头
 //

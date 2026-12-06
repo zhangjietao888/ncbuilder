@@ -16,6 +16,7 @@ package naccount
 //	PackMessage = VarInt(server_id) || 0x00 || len(method) || method || json
 
 import (
+	"nc/internal/netx"
 	"crypto/aes"
 	"crypto/rand"
 	"crypto/rsa"
@@ -82,7 +83,7 @@ const linkListURL = "https://g79.update.netease.com/linkserver_obt.list"
 // 节点会下线（我们原来写死的 115.236.112.175 现在已不在列表里），
 // 所以每次都要刷新。
 func refreshLinkHosts() [][2]any {
-	cl := &http.Client{Timeout: 10 * time.Second}
+	cl := netx.Client(10 * time.Second)
 	req, err := http.NewRequest(http.MethodGet, linkListURL, nil)
 	if err != nil {
 		return linkHosts
@@ -183,12 +184,12 @@ func linkOnce(addr, uid, token string, clientKey, blob []byte, priv *rsa.Private
 	defer conn.Close()
 	_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
 
-	// ① 客户端公钥 + magic
+	// (1) 客户端公钥 + magic
 	if _, err := conn.Write(append(append([]byte{}, blob...), linkMagic...)); err != nil {
 		return err
 	}
 
-	// ② 服务端公钥
+	// (2) 服务端公钥
 	srv := make([]byte, 0, 512)
 	buf := make([]byte, 512)
 	for len(srv) < 256 {
@@ -206,11 +207,11 @@ func linkOnce(addr, uid, token string, clientKey, blob []byte, priv *rsa.Private
 		return fmt.Errorf("%s 回包解不开: %w", addr, err)
 	}
 
-	// ③ 双向 ChaCha8
+	// (3) 双向 ChaCha8
 	send := newChaCha8(append(append([]byte{}, clientKey...), serverKey...))
 	recv := newChaCha8(append(append([]byte{}, serverKey...), clientKey...))
 
-	// ④ LoginV2 载荷
+	// (4) LoginV2 载荷
 	block, err := aes.NewCipher(md5Sum(token))
 	if err != nil {
 		return err
@@ -254,7 +255,7 @@ func linkOnce(addr, uid, token string, clientKey, blob []byte, priv *rsa.Private
 		return err
 	}
 
-	// ⑤ 读回包
+	// (5) 读回包
 	n, err := readVarintConn(conn)
 	if err != nil {
 		return fmt.Errorf("%s 读长度失败: %w", addr, err)

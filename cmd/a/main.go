@@ -36,6 +36,7 @@ import (
 	"nc/internal/dial"
 	"nc/internal/importer"
 	"nc/internal/naccount"
+	"nc/internal/netx"
 
 	"github.com/sandertv/gophertunnel/minecraft/protocol"
 )
@@ -258,6 +259,11 @@ type App struct {
 // Run 主流程
 func (a *App) Run() error {
 	banner()
+
+	// DNS 自检：Termux / Android 上没有 /etc/resolv.conf，
+	// 系统解析会去问 [::1]:53 然后失败。这里用自带的解析器，
+	// 启动时把用的服务器打出来，出问题一眼能看到。
+	fmt.Printf("  DNS: %s\n", netx.Describe())
 
 	// 多机器人测试模式：先走 A/B 分流，不进正常导入流程
 	if a.multiBotMode || a.resolveOnly || a.bots > 0 {

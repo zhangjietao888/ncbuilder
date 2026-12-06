@@ -44,6 +44,7 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/login"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 
+	"nc/internal/netx"
 	"nc/internal/auth"
 	"nc/internal/netease"
 )
@@ -1330,7 +1331,7 @@ func (c *Conn) fetchCheckNum(first, second string) (any, error) {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	resp, err := (&http.Client{Timeout: 10 * time.Second}).Do(req)
+	resp, err := netx.Client(10 * time.Second).Do(req)
 	if err != nil {
 		return nil, err
 	}

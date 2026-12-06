@@ -18,6 +18,9 @@ package netx
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	_ "embed"
 	"fmt"
 	"net"
 	"net/http"
@@ -26,6 +29,38 @@ import (
 	"sync"
 	"time"
 )
+
+//go:embed cacert.pem
+var caBundlePEM []byte
+
+var (
+	poolOnce sync.Once
+	poolVal  *x509.CertPool
+)
+
+// RootCAs 返回根证书池。
+//
+// Android / Termux 上没有系统 CA 存储（Go 读不到 /etc/ssl/certs），
+// TLS 握手会报 "certificate signed by unknown authority"。
+// 这里内置一份 Mozilla 的 CA bundle，编译进二进制，任何环境都能用。
+func RootCAs() *x509.CertPool {
+	poolOnce.Do(func() {
+		poolVal = x509.NewCertPool()
+		if ok := poolVal.AppendCertsFromPEM(caBundlePEM); !ok {
+			// 内置的读不出来就退回系统池（桌面环境一般没问题）
+			if sys, err := x509.SystemCertPool(); err == nil && sys != nil {
+				poolVal = sys
+			}
+		}
+		// 环境变量里给了额外的 CA 也加进来（自签证书调试用）
+		if extra := os.Getenv("NC_CA_FILE"); extra != "" {
+			if pem, err := os.ReadFile(extra); err == nil {
+				poolVal.AppendCertsFromPEM(pem)
+			}
+		}
+	})
+	return poolVal
+}
 
 // 默认的公共 DNS，按国内可达性排序
 var defaultDNS = []string{
@@ -106,6 +141,7 @@ func Client(timeout time.Duration) *http.Client {
 	tr := &http.Transport{
 		Proxy:               http.ProxyFromEnvironment,
 		DialContext:         DialContext,
+		TLSClientConfig:     &tls.Config{RootCAs: RootCAs(), MinVersion: tls.VersionTLS12},
 		MaxIdleConns:        32,
 		MaxIdleConnsPerHost: 8,
 		IdleConnTimeout:     90 * time.Second,

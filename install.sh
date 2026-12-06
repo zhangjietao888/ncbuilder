@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
 # ncbuilder 一键安装
 #
-# Termux 或 Linux 上直接跑：
+# Termux 或 Linux 上跑：
 #   curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
 #
-# 装到哪：
-#   Termux   $PREFIX/bin/nc        （$PREFIX 通常是 /data/data/com.termux/files/usr）
-#   Linux    ~/.local/bin/nc       （如果没有写权限就用这个）
-#   已经存在同名文件会先备份成 nc.bak
+# 如果上面那个域名连不上（国内常见），换任一镜像：
+#   curl -fsSL https://cdn.jsdelivr.net/gh/zhangjietao888/ncbuilder@main/install.sh | bash
+#   curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
 #
-# 支持 x86_64 和 arm64 两种架构，脚本自己判断。
+# 装到哪：
+#   Termux   $PREFIX/bin/nc
+#   Linux    /usr/local/bin/nc（有权限时）或 ~/.local/bin/nc
+#
+# 二进制下载走三个源，前面失败自动换下一个。
+# 系统里已有 nc（netcat）时会装成 ncbuilder，不覆盖它。
 
 set -eu
 
@@ -17,46 +21,59 @@ REPO="zhangjietao888/ncbuilder"
 TAG="v1.0.0"
 
 info() { printf '  %s\n' "$*"; }
+warn() { printf '  %s\n' "$*" >&2; }
 fail() { printf '  错误：%s\n' "$*" >&2; exit 1; }
 
-# ---- 1. 判断架构 ----
+# ---- 1. 架构 ----
 arch="$(uname -m)"
 case "$arch" in
-    aarch64|arm64)
-        asset="nc-linux-arm64.tar.gz"
-        ;;
-    x86_64|amd64)
-        asset="nc-linux-amd64.tar.gz"
-        ;;
-    *)
-        fail "不支持的架构 $arch（只提供 arm64 和 x86_64）"
-        ;;
+    aarch64|arm64) asset="nc-linux-arm64.tar.gz" ;;
+    x86_64|amd64)  asset="nc-linux-amd64.tar.gz" ;;
+    *) fail "不支持的架构 $arch（只提供 arm64 和 x86_64）" ;;
 esac
-info "架构 $arch -> $asset"
+info "架构 $arch"
 
-# ---- 2. 找下载工具 ----
+# ---- 2. 下载工具 ----
 if command -v curl >/dev/null 2>&1; then
-    dl() { curl -fL --progress-bar "$1" -o "$2"; }
+    dl() { curl -fL --connect-timeout 15 --max-time 300 -o "$2" "$1" 2>/dev/null; }
 elif command -v wget >/dev/null 2>&1; then
-    dl() { wget -q --show-progress "$1" -O "$2"; }
+    dl() { wget -T 20 -t 2 -q "$1" -O "$2" 2>/dev/null; }
 else
-    fail "需要 curl 或 wget，先跑：pkg install curl"
+    fail "需要 curl 或 wget，Termux 上先跑 pkg install curl"
 fi
 
-# ---- 3. 下载 ----
-url="https://github.com/$REPO/releases/download/$TAG/$asset"
+# ---- 3. 多源下载 ----
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-info "下载 $url"
-dl "$url" "$tmp/nc.tar.gz" || fail "下载失败，检查网络"
+sources="
+https://github.com/$REPO/releases/download/$TAG/$asset
+https://ghproxy.net/https://github.com/$REPO/releases/download/$TAG/$asset
+https://mirror.ghproxy.com/https://github.com/$REPO/releases/download/$TAG/$asset
+"
+
+ok=0
+for u in $sources; do
+    info "尝试 $u"
+    if dl "$u" "$tmp/nc.tar.gz" && [ -s "$tmp/nc.tar.gz" ]; then
+        # 确认是 gzip（前两字节 1f 8b）
+        magic="$(od -An -tx1 -N2 "$tmp/nc.tar.gz" 2>/dev/null | tr -d ' \n')"
+        if [ "$magic" = "1f8b" ]; then
+            ok=1
+            info "下载完成"
+            break
+        fi
+        warn "  文件不是 gzip，换下一个源"
+    fi
+done
+[ "$ok" -eq 1 ] || fail "所有源都下载失败，检查网络后重试"
 
 # ---- 4. 解压 ----
-command -v tar >/dev/null 2>&1 || fail "需要 tar，先跑：pkg install tar"
+command -v tar >/dev/null 2>&1 || fail "需要 tar，Termux 上先跑 pkg install tar"
 tar -xzf "$tmp/nc.tar.gz" -C "$tmp" || fail "解压失败"
 [ -f "$tmp/nc" ] || fail "压缩包里没有 nc"
 
-# ---- 5. 决定安装位置 ----
+# ---- 5. 安装位置 ----
 if [ -n "${PREFIX:-}" ] && [ -w "$PREFIX/bin" ]; then
     dest="$PREFIX/bin"
 elif [ -w /usr/local/bin ]; then
@@ -65,42 +82,41 @@ else
     dest="$HOME/.local/bin"
     mkdir -p "$dest"
 fi
-info "安装到 $dest"
 
-# 已有的话先备份
+# nc 这个名字常被 netcat 占用。已经存在且不是我们的，就换个名字。
+name="nc"
 if [ -e "$dest/nc" ]; then
-    mv "$dest/nc" "$dest/nc.bak"
-    info "旧的已备份为 $dest/nc.bak"
-fi
-
-cp "$tmp/nc" "$dest/nc"
-chmod 755 "$dest/nc"
-
-# ---- 6. 验证 ----
-if "$dest/nc" --help >/dev/null 2>&1 || [ $? -eq 2 ]; then
-    info "安装完成：$dest/nc"
-else
-    # --help 退出码可能是 2，用别的方式确认文件可执行
-    if [ -x "$dest/nc" ]; then
-        info "安装完成：$dest/nc"
+    if "$dest/nc" --help 2>&1 | grep -q "我的世界"; then
+        mv "$dest/nc" "$dest/nc.bak"
+        info "旧版已备份为 nc.bak"
     else
-        fail "装好了但执行不了，手动检查：$dest/nc"
+        name="ncbuilder"
+        info "$dest/nc 是系统自带的（多半是 netcat），改装成 ncbuilder"
     fi
 fi
 
-# ---- 7. 提示 PATH ----
+cp "$tmp/nc" "$dest/$name"
+chmod 755 "$dest/$name"
+info "安装到 $dest/$name"
+
+# ---- 6. 验证 ----
+if "$dest/$name" --help 2>&1 | head -3 | grep -q "我的世界"; then
+    info "验证通过"
+else
+    warn "装好了但输出不对，手动跑一下：$dest/$name --help"
+fi
+
+# ---- 7. PATH ----
 case ":$PATH:" in
-    *":$dest:"*)
-        ;;
+    *":$dest:"*) ;;
     *)
-        info ""
-        info "$dest 不在 PATH 里，把下面一行加到 ~/.bashrc 或 ~/.zshrc："
+        echo
+        info "$dest 不在 PATH 里，加一行到 ~/.bashrc："
         info "  export PATH=\"$dest:\$PATH\""
-        info "或者直接跑 $dest/nc"
         ;;
 esac
 
-info ""
-info "下一步："
-info "  nc                    交互引导进服"
-info "  nc --help             看参数"
+echo
+info "用法："
+info "  $name               交互引导进服"
+info "  $name --help        看参数"

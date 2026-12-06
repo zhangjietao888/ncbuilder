@@ -823,7 +823,7 @@ func (a *App) repl() {
 	fmt.Println("  也可以直接输入 MC 命令（以 / 开头），例如 /list、/gamerule sendcommandfeedback")
 	fmt.Println("  test（导入内嵌标准建筑，会询问导入坐标） / stop（中止当前导入，机器人仍在线）")
 	fmt.Println("  补导：reload <x> <y> <z> 补 16³，或 reload <x1 y1 z1 x2 y2 z2> 补范围")
-	fmt.Println("  导出：export <文件名> <x1 y1 z1> <x2 y2 z2> [保存目录]（不给目录就存到 nc.exe 旁边）")
+	fmt.Println("  导出：export <文件名> <x1 y1 z1> <x2 y2 z2> [保存目录]（不给目录就存到程序所在目录）")
 	fmt.Println()
 	for {
 		if a.eof {
@@ -1316,7 +1316,7 @@ func replHelp() {
       例：load 地铁.bdx set 6000 0 6000
   export <文件名> <x1> <y1> <z1> <x2> <y2> <z2> [保存目录]
       把服务端一块区域导出成 .mcworld（坐标顺序写反了会自动纠正）
-      不给目录就存到 nc.exe 所在目录
+      不给目录就存到程序所在目录
       例：export 我的建筑 0 64 0 63 127 63
           export 我的建筑 0 64 0 63 127 63 D:\备份
   status    显示连接与导入状态
@@ -1653,8 +1653,12 @@ func (a *App) retryPolicy() naccount.RetryPolicy {
 	p.OnRetry = func(attempt int, err *naccount.APIError, wait time.Duration) {
 		fmt.Println()
 		fmt.Printf("  第 %d 次失败：%s\n", attempt, err.FriendlyMessage())
-		fmt.Printf("  将等待 %s 后自动重试（最多 %d 次，Ctrl+C 可中断）\n",
-			humanWait(wait), p.MaxAttempts)
+		hint := ""
+		if runtime.GOOS == "windows" {
+			hint = "，Ctrl+C 可中断"
+		}
+		fmt.Printf("  将等待 %s 后自动重试（最多 %d 次%s）\n",
+			humanWait(wait), p.MaxAttempts, hint)
 	}
 	p.OnTick = func(left time.Duration) {
 		if left <= 0 {

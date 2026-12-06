@@ -9,7 +9,7 @@ package main
 //	export 我的建筑 0 64 0 63 127 63 D:\备份
 //
 // 文件名不带扩展名也行，统一补 .mcworld。
-// 不给保存目录时，存到 nc.exe 所在目录。
+// 不给保存目录时，存到程序所在目录。
 
 import (
 	"context"
@@ -138,7 +138,7 @@ func (a *App) cmdExport(args []string) error {
 	}
 
 	// 保存位置：
-	//   没给 savepath   -> nc.exe 所在目录
+	//   没给 savepath   -> 程序所在目录
 	//   savepath 是目录 -> 目录 + 文件名
 	//   savepath 是 .mcworld 文件 -> 直接用它（文件名以它为准）
 	exeDir := ""

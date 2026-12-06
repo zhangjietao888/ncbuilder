@@ -11,7 +11,7 @@ import (
 func main() {
 	v, err := building.Open(os.Args[1])
 	if err != nil {
-		fmt.Println("✘", err)
+		fmt.Println("", err)
 		os.Exit(1)
 	}
 	n, items := 0, 0

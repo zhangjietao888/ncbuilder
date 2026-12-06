@@ -14,21 +14,21 @@
 nc> signvar 25800 130 25800 V0 0
   发变体 0 到 (25800,130,25800)，字段 1 个
     FrontText            map[Text:V0]
-  ✔ 发完连接还活着
+  通过 发完连接还活着
 ```
 
 | 变体 | 内容 | 结果 |
 |---|---|---|
-| 0 | 极简 `{"FrontText":{"Text":"x"}}` | 存活 ✔ |
-| 1 | 完整新格式（Text/FilteredText/SignTextColor/IgnoreLighting/PersistFormatting/TextOwner/HideGlowOutline + BackText + IsWaxed） | 存活 ✔ |
-| 2 | 旧格式 `{"Text":"x","SignTextColor":...,"IgnoreLighting":0}` | 存活 ✔ |
-| 3 | 极简 + IsWaxed=1 | 存活 ✔ |
-| 4 | 只有 FrontText.Text | 存活 ✔ |
-| 5 | 极简 + x/y/z/id | 存活 ✔ |
-| 6 | 完整 + LockedForEditingBy(int64 1) | 存活 ✔ |
-| 7 | 完整去 FilteredText | 存活 ✔ |
+| 0 | 极简 `{"FrontText":{"Text":"x"}}` | 存活 通过 |
+| 1 | 完整新格式（Text/FilteredText/SignTextColor/IgnoreLighting/PersistFormatting/TextOwner/HideGlowOutline + BackText + IsWaxed） | 存活 通过 |
+| 2 | 旧格式 `{"Text":"x","SignTextColor":...,"IgnoreLighting":0}` | 存活 通过 |
+| 3 | 极简 + IsWaxed=1 | 存活 通过 |
+| 4 | 只有 FrontText.Text | 存活 通过 |
+| 5 | 极简 + x/y/z/id | 存活 通过 |
+| 6 | 完整 + LockedForEditingBy(int64 1) | 存活 通过 |
+| 7 | 完整去 FilteredText | 存活 通过 |
 
-**八个全活。BlockActorData 这个包本身不会导致断连。**
+八个全活。BlockActorData 这个包本身不会导致断连。
 
 ## 但文本一个都没落地
 
@@ -64,13 +64,13 @@ OpenSign 只能靠点击方块拿到
 拿不到 OpenSign
 ```
 
-**这是一个闭环，环环都堵。**
+这是一个闭环，环环都堵。
 prism 的 `(*Sign).Make` 也是先 `ClickBlock` 再发 BlockActorData —— 它在本服同样会死在 ClickBlock 那一步。
 
 ## 附带发现（有价值）
 
-`NC_CLICK_TXN_ONLY=1`：点击时**只发 InventoryTransaction**（照 prism 的 bot_click.go），
-**不发 StartItemUseOn / PlayerAuthInput / StopItemUseOn**。
+`NC_CLICK_TXN_ONLY=1`：点击时只发 InventoryTransaction（照 prism 的 bot_click.go），
+不发 StartItemUseOn / PlayerAuthInput / StopItemUseOn。
 
 实测这个形状**没有立即断连** —— 比原来温和。
 虽然它拿不到 OpenSign，但至少说明 InventoryTransaction 是安全的，

@@ -53,10 +53,10 @@ func (a *App) cmdClear(args []string) error {
 		msg, ok := a.conn.RunCommandRetry(cmd, 3, dial.CmdTimeout())
 		if ok {
 			okCount++
-			fmt.Printf("  ✔ %s（%s）\n", cmd, msg)
+			fmt.Printf("  %s（%s）\n", cmd, msg)
 		} else {
 			failCount++
-			fmt.Printf("  ✘ %s（没回执：%s）\n", cmd, msg)
+			fmt.Printf("  %s（没回执：%s）\n", cmd, msg)
 		}
 	}
 	fmt.Printf("  完成：成功 %d 段，失败 %d 段\n", okCount, failCount)
@@ -83,7 +83,7 @@ func (a *App) cmdWaitReady(args []string) error {
 		try++
 		msg, ok, hasResult, _ := a.conn.SendCommandResult("gamerule sendcommandfeedback", dial.CmdTimeout())
 		if hasResult && ok {
-			fmt.Printf("  ✔ 命令通道已恢复（第 %d 次尝试，%s）\n", try, msg)
+			fmt.Printf("  命令通道已恢复（第 %d 次尝试，%s）\n", try, msg)
 			return nil
 		}
 		left := int(time.Until(deadline).Seconds())

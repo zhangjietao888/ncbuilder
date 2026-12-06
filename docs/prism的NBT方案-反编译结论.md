@@ -11,7 +11,7 @@ github.com/OmineDev/flowers-for-machines
 ```
 
 Go 写的基岩协议库，编译进 `libprism.so`。源码路径全部泄露（670 个 .go 文件名）。
-**这意味着方案是公开的，不是黑魔法。**
+这意味着方案是公开的，不是黑魔法。
 
 ## 二、核心模块：nbt_assigner
 
@@ -78,12 +78,12 @@ CommandRequest / CommandOutput      命令
 
 | 项目 | 我们的状态 | prism 的做法 |
 |---|---|---|
-| 附魔 | 直接命令 + components 失败 | **`/enchant @s sharpness 5` 可用**（已实测通过） |
+| 附魔 | 直接命令 + components 失败 | `/enchant @s sharpness 5` 可用（已实测通过） |
 | 改名 | `give … custom_name` 失败 | 走**铁砧**，靠 ContainerOpen 建会话 |
 | 告示牌 | ClickBlock 拿不到 OpenSign | 走 `nbt_block/sign.go` + open_container |
 | 关键差异 | 我们发交互包被静默拒绝 | 它先建「操作台」：在机器人身边固定位置放辅助方块，距离全在 2~3 格内 |
 
-**最重要的差异**：prism 的 Console 把所有操作都安排在自己**身边 2~3 格**，
+**最重要的差异**：prism 的 Console 把所有操作都安排在自己身边 2~3 格，
 而我们是"tp 到目标方块旁边直接点"——服务端对这两种的判定不一样。
 
 ## 五、立即可用的结论

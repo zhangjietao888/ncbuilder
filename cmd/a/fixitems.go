@@ -80,12 +80,12 @@ func (a *App) cmdFixItems(args []string) error {
 				wx, wy, wz, it.Slot, name, it.Count, it.Data)
 			if _, ok := a.conn.RunCommandRetry(cmd, 2, dial.CmdTimeout()); !ok {
 				failed++
-				fmt.Printf("  ✘ %s\n", cmd)
+				fmt.Printf("  %s\n", cmd)
 				continue
 			}
 			items++
 		}
-		fmt.Printf("  ✔ (%d,%d,%d) 写入 %d 件\n", wx, wy, wz, len(list))
+		fmt.Printf("  (%d,%d,%d) 写入 %d 件\n", wx, wy, wz, len(list))
 	}
 	fmt.Printf("  完成：容器 %d 个，物品 %d 件，失败 %d 条\n", containers, items, failed)
 	if failed > 0 {

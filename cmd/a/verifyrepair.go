@@ -67,7 +67,7 @@ func (a *App) verifyAndRepair(path string, origin [3]int) error {
 	// 这里设一个阈值：超过 200 万格就跳过，提示用户手工抽查。
 	const maxSelfCheckCells = 2_000_000
 	if w*h*l > maxSelfCheckCells {
-		fmt.Printf("  ▸ 建筑体积 %d 格（%d×%d×%d）超过自检上限 %d，跳过全量自检。\n",
+		fmt.Printf("  建筑体积 %d 格（%d×%d×%d）超过自检上限 %d，跳过全量自检。\n",
 			w*h*l, w, h, l, maxSelfCheckCells)
 		fmt.Printf("    需要验证时手工抽查一块：export chk <x1 y1 z1> <x2 y2 z2> <目录>\n")
 		return nil
@@ -87,7 +87,7 @@ func (a *App) verifyAndRepair(path string, origin [3]int) error {
 		_ = a.conn.SendCommand(fmt.Sprintf("tp %d %d %d", cx, cy, cz))
 		a.conn.SetPosition(float64(cx), float64(cy), float64(cz))
 		time.Sleep(4000 * time.Millisecond)
-		fmt.Printf("  ▸ 自检：已传送到区域中心 (%d,%d,%d)，等区块加载\n", cx, cy, cz)
+		fmt.Printf("  自检：已传送到区域中心 (%d,%d,%d)，等区块加载\n", cx, cy, cz)
 
 		dir, err := os.MkdirTemp("", "nc-verify-")
 		if err != nil {
@@ -115,14 +115,14 @@ func (a *App) verifyAndRepair(path string, origin [3]int) error {
 		}
 
 		missing, extra, diff, tiles := compareForRepair(src, exp, x0, y0, z0)
-		fmt.Printf("\n  ▸ 自检第 %d 轮：缺失 %d  多出 %d  不同 %d（涉及 %d 片）\n",
+		fmt.Printf("\n  自检第 %d 轮：缺失 %d  多出 %d  不同 %d（涉及 %d 片）\n",
 			round, missing, extra, diff, len(tiles))
 		if missing == 0 && diff == 0 {
-			fmt.Println("  ✔ 自检通过：落地与源文件一致")
+			fmt.Println("  自检通过：落地与源文件一致")
 			return nil
 		}
 		if prevMissing >= 0 && missing >= prevMissing {
-			fmt.Printf("  ⚠ 缺失没有下降（上轮 %d → 本轮 %d），停止补导\n", prevMissing, missing)
+			fmt.Printf("  缺失没有下降（上轮 %d → 本轮 %d），停止补导\n", prevMissing, missing)
 			return fmt.Errorf("自检未通过（缺失 %d，已停止）", missing)
 		}
 		prevMissing = missing

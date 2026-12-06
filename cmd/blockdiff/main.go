@@ -11,7 +11,7 @@ import (
 func load(path string) (map[[3]int]string, int) {
 	v, err := building.Open(path)
 	if err != nil {
-		fmt.Println("✘", path, err)
+		fmt.Println("", path, err)
 		os.Exit(1)
 	}
 	m := make(map[[3]int]string, len(v.Index))

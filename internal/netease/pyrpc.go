@@ -113,7 +113,7 @@ func (p Plan) String() string {
 	for i, s := range p.Steps {
 		mark := " "
 		if s.MCPRelated {
-			mark = "★"
+			mark = ""
 		}
 		fmt.Fprintf(&b, "  %s %d. %-34s kind=%s", mark, i+1, s.Name, s.Kind)
 		if s.Optional {
@@ -134,9 +134,9 @@ func (p Plan) String() string {
 		b.WriteString("\n")
 	}
 	if p.SkipMCP {
-		b.WriteString("  说明：省略 ★ 那一包即跳过 MCP 校验（默认行为）\n")
+		b.WriteString("  说明：省略 那一包即跳过 MCP 校验（默认行为）\n")
 	} else {
-		b.WriteString("  说明：★ 那一包会让服务端真的比对附加内容\n")
+		b.WriteString("  说明：那一包会让服务端真的比对附加内容\n")
 	}
 	return b.String()
 }

@@ -532,7 +532,7 @@ func ResolveAddressVerbose(cred *naccount.Credential, serverCode string, serverP
 	if err := addr.Validate(); err != nil {
 		return nil, fmt.Errorf("多机器人：world-enter 返回的地址不可用：%w", err)
 	}
-	log("✔ 地址 %s", addr)
+	log("地址 %s", addr)
 	return addr, nil
 }
 

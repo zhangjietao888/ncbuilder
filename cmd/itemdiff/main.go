@@ -12,7 +12,7 @@ import (
 func items(path string) map[[3]int]int {
 	v, err := building.Open(path)
 	if err != nil {
-		fmt.Println("✘", path, err)
+		fmt.Println("", path, err)
 		os.Exit(1)
 	}
 	m := map[[3]int]int{}

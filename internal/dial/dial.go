@@ -896,7 +896,7 @@ func explainDialError(err error, addr string, elapsed time.Duration) error {
 
 // Probe 只做 RakNet ping，不登录。
 //
-// ⚠ 注意：网易租赁服**不回应 UnconnectedPing**（反扫描），所以 ping 失败
+// 注意：网易租赁服**不回应 UnconnectedPing**（反扫描），所以 ping 失败
 // 不代表服务器不可达 —— 它可能照样接受连接。要判断可达性用 Dial。
 func Probe(ctx context.Context, addr string, timeout time.Duration) (string, error) {
 	if timeout <= 0 {

@@ -50,7 +50,7 @@ func (a *App) cmdStructPush(args []string) error {
 		if err := a.conn.PushStructure(name, protocol.BlockPos{int32(xyz[0]), int32(xyz[1]), int32(xyz[2])}, tmpl); err != nil {
 			return err
 		}
-		fmt.Printf("  ✔ 已推送最小结构 %s（1×1×1 石头）\n", name)
+		fmt.Printf("  已推送最小结构 %s（1×1×1 石头）\n", name)
 		return nil
 	}
 
@@ -119,7 +119,7 @@ func (a *App) cmdStructPush(args []string) error {
 	if err := a.conn.PushStructure(name, protocol.BlockPos{int32(xyz[0]), int32(xyz[1]), int32(xyz[2])}, tmpl); err != nil {
 		return err
 	}
-	fmt.Printf("  ✔ 已推送结构 %s（3×3×3，含箱子+告示牌）\n", name)
+	fmt.Printf("  已推送结构 %s（3×3×3，含箱子+告示牌）\n", name)
 	fmt.Printf("    接着执行：/structure load %s %d %d %d\n", name, xyz[0], xyz[1], xyz[2])
 	return nil
 }
@@ -176,13 +176,13 @@ func (a *App) cmdStructGet(args []string) error {
 			continue
 		}
 		tmpl = t
-		fmt.Printf("  ✔ 名字=%s 类型=%d 有响应\n", cd.name, cd.typ)
+		fmt.Printf("  名字=%s 类型=%d 有响应\n", cd.name, cd.typ)
 		break
 	}
 	if tmpl == nil {
 		return fmt.Errorf("所有组合都没响应（最后错误：%v）", lastErr)
 	}
-	fmt.Printf("  ✔ 收到结构模板，顶层字段：")
+	fmt.Printf("  收到结构模板，顶层字段：")
 	for k := range tmpl {
 		fmt.Printf("%s ", k)
 	}

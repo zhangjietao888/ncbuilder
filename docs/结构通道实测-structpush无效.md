@@ -26,7 +26,7 @@ structpush 造的模板内容（代码里写死的）：
 
 ```
 nc> structpush 25490 130 25490 mystructure:ncprobe2
-  ✔ 已推送结构 mystructure:ncprobe2（3×3×3，含箱子+告示牌）
+  通过 已推送结构 mystructure:ncprobe2（3×3×3，含箱子+告示牌）
 
 nc> /structure load mystructure:ncprobe2 25490 130 25490
   已加载名为mystructure:ncprobe2的结构
@@ -38,14 +38,14 @@ nc> /testforblock 25491 131 25490 minecraft:birch_standing_sign
   [fail]                                    ← 告示牌不存在
 ```
 
-**两个命令都回「成功」，但方块一个都没出现。**
+两个命令都回「成功」，但方块一个都没出现。
 说明服务端收下了 `StructureTemplateDataResponse`（含 NBT），但没有真正存进结构库。
 
 ### structget：服务端根本不回
 
 ```
 nc> structget 25390 130 25390 25392 132 25392 ncg1
-  ✘ 所有组合都没响应（最后错误：6s 内没收到结构响应）
+  失败 所有组合都没响应（最后错误：6s 内没收到结构响应）
 ```
 
 四组候选（带/不带 `mystructure:` 前缀 × ExportFromSave / QuerySavedStructure）
@@ -56,7 +56,7 @@ nc> structget 25390 130 25390 25392 132 25392 ncg1
 `structpush` 本来是最有希望的路：它绕开了点击、绕开了 BlockActorData，
 直接从「结构模板」这一层把 NBT 塞进去。Fatalder 用它成功过。
 
-**但这条租赁服不吃这套。**
+但这条租赁服不吃这套。
 
 ## 仍然可行的唯一做法
 
@@ -83,8 +83,8 @@ load 摆回去也是它自己的数据。全程不需要我们构造 NBT。
 
 | 通道 | 结果 | 证据 |
 |---|---|---|
-| `BlockActorData` 写文本 | ❌ 被清空 | 十维度验证，文本/TextOwner/FilteredText 全置空 |
-| 点击开容器/铁砧（StartItemUseOn） | ❌ 直接断连 | `openctr` 实测，身边 1 格也断 |
-| `structpush`（结构模板写入） | ❌ 命令成功但内容不落地 | 上面这轮 |
-| `replaceitem` 带 NBT | ❌ 一律 fail | 第 7 参数非空就拒 |
-| **`/structure save` + `/structure load`** | ✅ **可行** | 能完整保留文字与容器物品 |
+| `BlockActorData` 写文本 | 失败 被清空 | 十维度验证，文本/TextOwner/FilteredText 全置空 |
+| 点击开容器/铁砧（StartItemUseOn） | 失败 直接断连 | `openctr` 实测，身边 1 格也断 |
+| `structpush`（结构模板写入） | 失败 命令成功但内容不落地 | 上面这轮 |
+| `replaceitem` 带 NBT | 失败 一律 fail | 第 7 参数非空就拒 |
+| **`/structure save` + `/structure load`** | 完成 可行 | 能完整保留文字与容器物品 |

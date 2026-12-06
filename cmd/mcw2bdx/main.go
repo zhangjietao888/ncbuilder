@@ -88,7 +88,7 @@ func main() {
 
 	v, err := building.Open(in)
 	if err != nil {
-		fmt.Println("✘ 读存档失败:", err)
+		fmt.Println("读存档失败:", err)
 		os.Exit(1)
 	}
 	fmt.Printf("  体积 %d×%d×%d\n", v.Width, v.Height, v.Length)
@@ -209,7 +209,7 @@ func main() {
 	// ③ 打包：BD@ + brotli(BDX\0\0 + 命令流 + XE)
 	f, err := os.Create(out)
 	if err != nil {
-		fmt.Println("✘ 建文件失败:", err)
+		fmt.Println("建文件失败:", err)
 		os.Exit(1)
 	}
 	defer f.Close()
@@ -223,9 +223,9 @@ func main() {
 	bw.Write(body.Bytes())
 	bw.Write([]byte{88}) // Terminate 命令（ID 88）
 	if err := bw.Close(); err != nil {
-		fmt.Println("✘ 压缩写盘失败:", err)
+		fmt.Println("压缩写盘失败:", err)
 		os.Exit(1)
 	}
 	st, _ := os.Stat(out)
-	fmt.Printf("  ✔ 已写出 %s（%.2f MB）\n", out, float64(st.Size())/1024/1024)
+	fmt.Printf("  已写出 %s（%.2f MB）\n", out, float64(st.Size())/1024/1024)
 }

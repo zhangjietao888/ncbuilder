@@ -33,10 +33,10 @@ func main() {
 		v, err = building.Open(*file)
 	}
 	if err != nil {
-		fmt.Println("✘", err)
+		fmt.Println("", err)
 		return
 	}
-	fmt.Println("✔", v.Describe())
+	fmt.Println("", v.Describe())
 	if *stat && v.StatTotal > 0 {
 		fmt.Printf("  非空气方块 %d 个 / 总体积 %d 格（%.2f%%）\n",
 			v.StatBlocks, v.StatTotal, float64(v.StatBlocks)/float64(v.StatTotal)*100)

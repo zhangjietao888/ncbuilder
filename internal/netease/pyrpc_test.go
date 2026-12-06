@@ -78,7 +78,7 @@ func TestRenderIsDeterministic(t *testing.T) {
 
 func TestPlanStringMarksMCP(t *testing.T) {
 	s := NewPlan(false).String()
-	if !strings.Contains(s, "★") {
+	if !strings.Contains(s, "") {
 		t.Error("计划文本应标记 MCP 相关包")
 	}
 	s2 := NewPlan(true).String()

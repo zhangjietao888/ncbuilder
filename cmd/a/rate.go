@@ -99,5 +99,5 @@ func (a *App) noteImportKick() {
 		cp.Rate = next
 		saveCheckpoint(*cp)
 	}
-	fmt.Printf("  ⚠ 服务端中断：导入速度上限下调到 %.0f 块/秒（下次续导生效）\n", next)
+	fmt.Printf("  服务端中断：导入速度上限下调到 %.0f 块/秒（下次续导生效）\n", next)
 }

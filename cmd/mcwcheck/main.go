@@ -26,7 +26,7 @@ func main() {
 	}
 	blocks, skipped, err := mcworld.Read(path, mcworld.Block{}, mcworld.ReadOptions{})
 	if err != nil {
-		fmt.Println("✘ 读取失败:", err)
+		fmt.Println("读取失败:", err)
 		os.Exit(1)
 	}
 	nameCount := map[string]int{}

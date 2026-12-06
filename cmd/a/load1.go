@@ -105,7 +105,7 @@ func (a *App) cmdLoad1(args []string) error {
 			time.Sleep(backoff)
 			if rerr := a.reconnect(); rerr != nil {
 				lastErr = rerr
-				fmt.Printf("  ⚠ 重连没成：%v\n", rerr)
+				fmt.Printf("  重连没成：%v\n", rerr)
 				continue
 			}
 		}
@@ -123,7 +123,7 @@ func (a *App) cmdLoad1(args []string) error {
 		lastErr = err
 		a.noteImportKick()
 		a.resumePending.Store(true) // 连接层打断：登记，重连后可自动续导
-		fmt.Printf("  ⚠ load1 中途被打断：%v\n", err)
+		fmt.Printf("  load1 中途被打断：%v\n", err)
 	}
 	return fmt.Errorf("load1 重试次数用完（断点还在，重发 load1 会接着导）：%v", lastErr)
 }
@@ -190,7 +190,7 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	nonAir, _ := src.Stat()
 	origin = [3]int{origin[0] &^ 15, origin[1], origin[2] &^ 15}
 
-	// ★ 关键：先铺常加载区，再放方块。
+	// 关键：先铺常加载区，再放方块。
 	// 实测：不铺常加载区时，load1 报告"10903 块已发"，但世界里只有 6322 块落地 ——
 	// 远处的区块没加载，命令被静默丢弃。旧 load 路径（importer）一直有这一步，load1 漏了。
 	{
@@ -210,7 +210,7 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 			defer func() { _ = a.conn.SendCommand("tickingarea remove_all") }()
 		}
 	}
-	fmt.Printf("  ✔ %s  源尺寸 %d×%d×%d（非空气 %d）\n", filepath.Base(path), w, h, l, nonAir)
+	fmt.Printf("  %s  源尺寸 %d×%d×%d（非空气 %d）\n", filepath.Base(path), w, h, l, nonAir)
 
 	absPath, _ := filepath.Abs(path)
 	key := tileKeyFor("load1", absPath, origin)
@@ -340,7 +340,7 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 		cz := origin[2] + (r.Z0+r.Z1)/2
 		if err := mover.Teleport(cx, tpY, cz); err != nil {
 			// 传送失败不中止：继续在这片用当前站位下发
-			fmt.Printf("\n  ⚠ 第 %d 片传送失败（%v），沿用当前站位\n", ti+1, err)
+			fmt.Printf("\n  第 %d 片传送失败（%v），沿用当前站位\n", ti+1, err)
 		} else {
 			// 等坐标真的落在目标附近，最多 2 秒
 			deadline := time.Now().Add(2 * time.Second)
@@ -429,12 +429,12 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 			return nil
 		}
 		if err := runGroups(normalGroups); err != nil {
-			fmt.Printf("\n  ✘ 第 %d 片下发中断（普通方块）: %v\n", ti+1, err)
+			fmt.Printf("\n  第 %d 片下发中断（普通方块）: %v\n", ti+1, err)
 			return err
 		}
 		// 依附型必须在支撑方块落地之后再发
 		if err := runGroups(attachedGroups); err != nil {
-			fmt.Printf("\n  ✘ 第 %d 片下发中断（依附型）: %v\n", ti+1, err)
+			fmt.Printf("\n  第 %d 片下发中断（依附型）: %v\n", ti+1, err)
 			return err
 		}
 		load1Log("片 %d 完成：%d 块，用时 %v", ti+1, cellSum(groups), time.Since(tileStart).Round(time.Millisecond))
@@ -456,7 +456,7 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	}
 
 	el := time.Since(start).Seconds()
-	fmt.Printf("\n  ✔ load1 完成：%d 片，%d 块，%.1f 秒，%.0f 块/秒\n",
+	fmt.Printf("\n  load1 完成：%d 片，%d 块，%.1f 秒，%.0f 块/秒\n",
 		len(rects)-done, atomic.LoadInt64(&sent), el, float64(atomic.LoadInt64(&sent))/nonNeg(el))
 	load1Log("整份完成：%d 块，%.1f 秒，%.0f 块/秒", atomic.LoadInt64(&sent), el, float64(atomic.LoadInt64(&sent))/nonNeg(el))
 	// 整份完成即清断点：两个文件都要清，否则下次启动还会问「是否续导上次任务」。
@@ -477,14 +477,14 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 		fmt.Println()
 		return fmt.Errorf("NBT 趟失败（%d 个已写）: %w", n, err)
 	} else if n > 0 {
-		fmt.Printf("\r  ✔ NBT 趟完成：%d 个方块实体\n", n)
+		fmt.Printf("\r  NBT 趟完成：%d 个方块实体\n", n)
 	}
 
 	// 自检 + 补导：服务端会静默丢弃超出配额的方块，必须自己验。
 	// 只在「整份」跑完时做（补导轮次里不再递归自检）。
 	if pendingTiles == nil && verifyEnabled() {
 		if err := a.verifyAndRepair(path, origin); err != nil {
-			fmt.Printf("  ✘ %v\n", err)
+			fmt.Printf("  %v\n", err)
 			return err
 		}
 	}

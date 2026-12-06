@@ -110,7 +110,7 @@ func (a *App) cmdTest(args []string) error {
 			}
 			v, err := building.Open(path)
 			if err != nil {
-				fmt.Printf("  ✘ %s 解析失败：%v\n", s.label, err)
+				fmt.Printf("  %s 解析失败：%v\n", s.label, err)
 				if only == "" {
 					return fmt.Errorf("%s 解析失败（该格式可能已不再支持）", s.label)
 				}
@@ -126,7 +126,7 @@ func (a *App) cmdTest(args []string) error {
 			// 这一套是回归用：按 nc 本来的行为导（cmdLoad1 自带的重连逻辑），
 			// 不在这里为特定建筑追加额外补救，避免「为了过检查而过检查」。
 			if err := a.cmdLoad1(loadArgs); err != nil {
-				fmt.Printf("  ✘ %s 导入失败：%v\n", s.label, err)
+				fmt.Printf("  %s 导入失败：%v\n", s.label, err)
 				if only == "" {
 					// 异常明细落到工作目录的 nctest-log.txt（导出文件本身不展示）
 					logPath := filepath.Join(os.TempDir(), "nctest-log.txt")
@@ -135,7 +135,7 @@ func (a *App) cmdTest(args []string) error {
 				}
 				continue
 			}
-			fmt.Printf("  ✔ %s 导入完成\n", s.label)
+			fmt.Printf("  %s 导入完成\n", s.label)
 
 			done = append(done, loaded{Label: s.label, V: v, OffX: at[0], OffZ: at[2], Path: path})
 		}
@@ -164,7 +164,7 @@ func (a *App) cmdTest(args []string) error {
 				maxZ = e
 			}
 		}
-		fmt.Printf("\n  ▸ 合并导出 %d×%d×%d → (%d,%d,%d)~(%d,%d,%d)\n",
+		fmt.Printf("\n  合并导出 %d×%d×%d → (%d,%d,%d)~(%d,%d,%d)\n",
 			maxX-minX+1, maxY-minY+1, maxZ-minZ+1, minX, minY, minZ, maxX, maxY, maxZ)
 
 		dir, err := os.MkdirTemp("", "nc-test-export-")
@@ -227,10 +227,10 @@ func (a *App) cmdTest(args []string) error {
 				}
 			}
 		}
-		fmt.Printf("  ▸ 导出体积 %d×%d×%d，非空气 %d\n", ev.Width, ev.Height, ev.Length, nonAir)
+		fmt.Printf("  导出体积 %d×%d×%d，非空气 %d\n", ev.Width, ev.Height, ev.Length, nonAir)
 		res := verifyExport(ev, minX, minY, minZ, srcs)
 
-		fmt.Printf("\n  ▸ 逐格校验：比对 %d 格\n", res.Checked)
+		fmt.Printf("\n  逐格校验：比对 %d 格\n", res.Checked)
 		fmt.Printf("    缺失 %d   多出 %d   不同 %d\n", res.Missing, res.Extra, res.Diff)
 		for _, line := range res.First {
 			fmt.Println("    · " + line)
@@ -263,7 +263,7 @@ func (a *App) parseOrigin(raw string) ([3]int, error) {
 	p := a.knownPos()
 	px, py, pz := p[0], p[1], p[2]
 	if !a.hasKnownPos() {
-		fmt.Println("  ⚠ 还没记录过位置：请先 /tp @s <x> <y> <z> 一次，或直接给绝对坐标")
+		fmt.Println("  还没记录过位置：请先 /tp @s <x> <y> <z> 一次，或直接给绝对坐标")
 	}
 	fmt.Printf("  （~ 基准位置：%.2f %.2f %.2f）\n", px, py, pz)
 	base := [3]float64{px, py, pz}
@@ -351,7 +351,7 @@ func (a *App) cmdTestCheck(args []string) error {
 			maxZ = e
 		}
 	}
-	fmt.Printf("  ▸ 校验窗口 %d×%d×%d → (%d,%d,%d)~(%d,%d,%d)\n",
+	fmt.Printf("  校验窗口 %d×%d×%d → (%d,%d,%d)~(%d,%d,%d)\n",
 		maxX-minX+1, maxY-minY+1, maxZ-minZ+1, minX, minY, minZ, maxX, maxY, maxZ)
 
 	dir, err := os.MkdirTemp("", "nc-check-")
@@ -394,7 +394,7 @@ func (a *App) cmdTestCheck(args []string) error {
 		}{s.label, s.v, origin[0] + s.offX, minY, origin[2] + s.offZ})
 	}
 	res := verifyExport(ev, minX, minY, minZ, srcs)
-	fmt.Printf("  ▸ 逐格校验：比对 %d 格\n    缺失 %d   多出 %d   不同 %d\n", res.Checked, res.Missing, res.Extra, res.Diff)
+	fmt.Printf("  逐格校验：比对 %d 格\n    缺失 %d   多出 %d   不同 %d\n", res.Checked, res.Missing, res.Extra, res.Diff)
 	if res.OK() {
 		fmt.Println("\n  ok")
 		return nil

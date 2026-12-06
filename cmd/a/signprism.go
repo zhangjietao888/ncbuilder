@@ -24,7 +24,7 @@ import (
 // cmdSignPrism 用法：signprism <x> <y> <z> <文字> [目标方块名]
 func (a *App) cmdSignPrism(args []string) {
 	if a.conn == nil || a.conn.Dead() {
-		fmt.Println("  ✘ 还没连上服务器")
+		fmt.Println("  还没连上服务器")
 		return
 	}
 	if len(args) < 4 {
@@ -62,7 +62,7 @@ func (a *App) cmdSignPrism(args []string) {
 	os.Unsetenv("NC_CLICK_NAME")
 	os.Unsetenv("NC_CLICK_STATES")
 	if err != nil {
-		fmt.Printf("  ✘ 点击失败：%v\n", err)
+		fmt.Printf("  点击失败：%v\n", err)
 		return
 	}
 	time.Sleep(900 * time.Millisecond)
@@ -75,7 +75,7 @@ func (a *App) cmdSignPrism(args []string) {
 		Position: pos,
 		NBTData:  nbtMap,
 	}); err != nil {
-		fmt.Printf("  ✘ 发 BlockActorData 失败：%v\n", err)
+		fmt.Printf("  发 BlockActorData 失败：%v\n", err)
 		return
 	}
 	time.Sleep(900 * time.Millisecond)

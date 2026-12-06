@@ -41,7 +41,7 @@ b.r.WritePacket(&packet.InventoryTransaction{
 })
 ```
 
-**没有 PlayerAction(StartItemUseOn)，没有 PlayerAuthInput，没有 StopItemUseOn。**
+没有 PlayerAction(StartItemUseOn)，没有 PlayerAuthInput，没有 StopItemUseOn。
 
 ### nc 原来的点击（internal/dial/signedit.go）
 
@@ -62,11 +62,11 @@ nc> signprism 25700 130 25700 永恒测试2
   ② 放辅助告示牌 minecraft:cherry_wall_sign
   ③ 点击辅助告示牌（用 NC_CLICK_NAME 跳过抓取）        ← 没立刻断
   ④ 发极简 BlockActorData（只写 FrontText.Text）
-  ✘ 发 BlockActorData 失败：write packet … context canceled
-  ✘ 连接已断开
+  失败 发 BlockActorData 失败：write packet … context canceled
+  失败 连接已断开
 ```
 
-**进步**：点击那一步（`NC_CLICK_TXN_ONLY`）**没有立即断连** ——
+**进步**：点击那一步（`NC_CLICK_TXN_ONLY`）没有立即断连 ——
 说明 InventoryTransaction 这个形状本身比 StartItemUseOn / PlayerAuthInput 温和。
 
 **但**：紧接着发 `BlockActorData` 时连接已断。

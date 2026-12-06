@@ -41,7 +41,7 @@ func (a *App) runMultiBot(resolveOnly bool, n int, serial bool) error {
 		addr, err = ResolveAddressVerbose(cred, a.serverCode, a.serverPass, logf)
 		if err != nil {
 			if cached := CachedAddress(cred, a.serverCode); cached != nil {
-				logf("⚠ %v", err)
+				logf("%v", err)
 				logf("  复用上次缓存的地址：%s", cached.HostPort())
 				addr = cached
 			} else {
@@ -94,7 +94,7 @@ func (a *App) runMultiBot(resolveOnly bool, n int, serial bool) error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("  ✔ %d 个机器人已入服（同一条链，直接 dial 地址）\n", len(conns))
+	fmt.Printf("  %d 个机器人已入服（同一条链，直接 dial 地址）\n", len(conns))
 	for i, c := range conns {
 		if c != nil {
 			fmt.Printf("    #%d 已连接\n", i+1)

@@ -36,7 +36,7 @@ func (a *App) startImport(name string, fn func() error) {
 	if impActive {
 		cur := impName
 		impMu.Unlock()
-		fmt.Printf("  ⚠ 已有导入在进行（%s）；先输入 stop 再开新的\n", cur)
+		fmt.Printf("  已有导入在进行（%s）；先输入 stop 再开新的\n", cur)
 		return
 	}
 	impCtx, impCancel = context.WithCancel(context.Background())
@@ -56,10 +56,10 @@ func (a *App) startImport(name string, fn func() error) {
 			impMu.Unlock()
 		}()
 		if err := fn(); err != nil {
-			fmt.Println("  ✘ 导入中止：" + err.Error())
+			fmt.Println("  导入中止：" + err.Error())
 			return
 		}
-		fmt.Println("  ✔ 导入结束")
+		fmt.Println("  导入结束")
 	}()
 }
 
@@ -74,7 +74,7 @@ func (a *App) stopImport() {
 		fmt.Println("  当前没有正在进行的导入")
 		return
 	}
-	fmt.Printf("  ■ 正在中止导入（%s）…\n", name)
+	fmt.Printf("  正在中止导入（%s）…\n", name)
 	cancel()
-	fmt.Println("  ■ 已发送中止信号；机器人仍在游戏内，连接不受影响")
+	fmt.Println("  已发送中止信号；机器人仍在游戏内，连接不受影响")
 }

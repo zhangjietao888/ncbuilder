@@ -12,7 +12,7 @@ import (
 func main() {
 	v, err := building.Open(os.Args[1])
 	if err != nil {
-		fmt.Println("✘", err)
+		fmt.Println("", err)
 		os.Exit(1)
 	}
 	for _, nb := range v.NBT {
@@ -22,12 +22,12 @@ func main() {
 		}
 		dec, derr := nbtx.DecodeLittleEndian(nb.Raw)
 		if derr != nil {
-			fmt.Printf("      ✘ NBT 解析失败: %v\n", derr)
+			fmt.Printf("      NBT 解析失败: %v\n", derr)
 			continue
 		}
 		m, ok := dec.(map[string]any)
 		if !ok {
-			fmt.Printf("      ✘ 不是 compound\n")
+			fmt.Printf("      不是 compound\n")
 			continue
 		}
 		keys := make([]string, 0, len(m))

@@ -130,7 +130,7 @@ func main() {
 	}
 	if err := app.Run(); err != nil {
 		fmt.Println()
-		fmt.Println("  ✘ " + err.Error())
+		fmt.Println("  " + err.Error())
 		// 直接退出会让窗口瞬间消失（看起来像闪退），这里等一下让用户看清原因
 		fmt.Print("\n  按回车退出…")
 		_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
@@ -272,7 +272,7 @@ func (a *App) Run() error {
 	if err := a.join(); err != nil {
 		if isAuthError(err) && a.uidOverride == "" {
 			fmt.Println()
-			fmt.Println("  ⚠ 一键登录失效（token 过期），尝试自动重新登录")
+			fmt.Println("  一键登录失效（token 过期），尝试自动重新登录")
 			// 第 1 层：邮箱账号用保存的账号密码静默重登
 			if a.cred != nil && a.cred.Method == string(naccount.MethodEmail) &&
 				a.cred.Account != "" && a.cred.Password != "" {
@@ -281,11 +281,11 @@ func (a *App) Run() error {
 						goto joined
 					}
 				} else {
-					fmt.Printf("  ⚠ 自动登录失败：%v\n", lerr)
+					fmt.Printf("  自动登录失败：%v\n", lerr)
 				}
 			}
 			// 第 2 层：回到登录引导
-			fmt.Println("  ⚠ 自动登录不可用，回到登录菜单")
+			fmt.Println("  自动登录不可用，回到登录菜单")
 			a.cred = nil
 			a.relogin = true
 			if lerr := a.ensureLogin(); lerr != nil {
@@ -316,7 +316,7 @@ joined:
 				err = a.runLoad(path, origin)
 			}
 			if err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		}
 		return nil
@@ -329,7 +329,7 @@ joined:
 		fmt.Println()
 		fmt.Println("  ↻ 使用上次设置，自动续导上次的导入任务…")
 		if err := a.cmdReload1(nil); err != nil {
-			fmt.Println("  ✘ 自动续导失败：" + err.Error())
+			fmt.Println("  自动续导失败：" + err.Error())
 			fmt.Println("     （可以手动输入 reload1 再试一次）")
 		}
 	}
@@ -464,15 +464,15 @@ func (a *App) join() error {
 	if os.Getenv("NC_NO_GAMESTART") == "" && a.cred != nil && a.cred.UID != "" {
 		gp := naccount.GameStartPayload(a.cred.ServerID, a.serverCode, "", "", 1)
 		if out, gerr := naccount.LinkSendGameStart(a.cred.UID, a.cred.Token, "GameStart", gp, 0); gerr != nil {
-			fmt.Printf("  ⚠ GameStart 上报失败（不影响连接）：%v\n", gerr)
+			fmt.Printf("  GameStart 上报失败（不影响连接）：%v\n", gerr)
 		} else if os.Getenv("NC_LOG_GAMESTART") != "" {
-			fmt.Printf("  ✔ GameStart 已上报：%s\n", truncStr(out, 120))
+			fmt.Printf("  GameStart 已上报：%s\n", truncStr(out, 120))
 		} else {
-			fmt.Println("  ✔ GameStart 已上报")
+			fmt.Println("  GameStart 已上报")
 		}
 	}
 
-	fmt.Printf("\n  ✔ 已进服（机器人名字：%s），等待 %d 秒让世界加载稳定…\n",
+	fmt.Printf("\n  已进服（机器人名字：%s），等待 %d 秒让世界加载稳定…\n",
 		a.displayName, int(afterJoinDelay.Seconds()))
 	waitWithDots(afterJoinDelay)
 
@@ -494,7 +494,7 @@ func (a *App) join() error {
 			// 连接都没了，继续发初始化命令只会刷一堆 "context canceled"
 			return fmt.Errorf("%w（进服后立刻掉线，多半是服务端拒绝这个会话）", errConnLost)
 		}
-		fmt.Println("  ⚠ " + err.Error())
+		fmt.Println("  " + err.Error())
 	}
 
 	// ③ 拿到 OP 后执行初始化命令
@@ -508,7 +508,7 @@ func (a *App) join() error {
 	beforeFail, beforeEcho := a.conn.CmdFail(), a.conn.CmdEcho()
 	if fb == "true" {
 		if !a.ensureFeedbackOn() {
-			fmt.Println("  ⚠ sendcommandfeedback 打开后仍收不到回执（服务端可能限流）")
+			fmt.Println("  sendcommandfeedback 打开后仍收不到回执（服务端可能限流）")
 		}
 		_ = a.conn.SendCommand("gamemode 1")
 		time.Sleep(300 * time.Millisecond)
@@ -525,14 +525,14 @@ func (a *App) join() error {
 	echoN := a.conn.CmdEcho() - beforeEcho
 	switch {
 	case failN > 0:
-		fmt.Printf("  ⚠ 初始化命令有 %d 条失败（权限可能不足）\n", failN)
+		fmt.Printf("  初始化命令有 %d 条失败（权限可能不足）\n", failN)
 	case echoN > 0:
-		fmt.Printf("  ✔ 初始化命令已执行（回执 %d 条：gamerule + gamemode 1）\n", echoN)
+		fmt.Printf("  初始化命令已执行（回执 %d 条：gamerule + gamemode 1）\n", echoN)
 	default:
 		if a.feedback {
-			fmt.Println("  ⚠ 初始化命令已发出，但服务端没有回执")
+			fmt.Println("  初始化命令已发出，但服务端没有回执")
 		} else {
-			fmt.Println("  ✔ 初始化命令已发出（feedback 关闭，无回执属正常）")
+			fmt.Println("  初始化命令已发出（feedback 关闭，无回执属正常）")
 		}
 	}
 	fmt.Println()
@@ -560,9 +560,9 @@ func (a *App) connect() (*dial.Conn, error) {
 	// 否则后面的检索重试只是在同一张废 token 上空转 4 次（"请先登录"）。
 	if uid != "" && token != "" && a.cred.Password != "" {
 		if naccount.RealDisplayName(uid, token) == "" {
-			fmt.Println("  ⚠ 上次的登录态已失效，改用账号密码重新登录…")
+			fmt.Println("  上次的登录态已失效，改用账号密码重新登录…")
 			if lerr := a.loginWithSavedPassword(); lerr != nil {
-				fmt.Printf("  ⚠ 账号密码重登失败：%v\n", lerr)
+				fmt.Printf("  账号密码重登失败：%v\n", lerr)
 			} else {
 				uid, token = a.cred.UID, a.cred.Token
 			}
@@ -572,12 +572,12 @@ func (a *App) connect() (*dial.Conn, error) {
 	fmt.Printf("  检索租赁服 %s …\n", a.serverCode)
 	ent, err := naccount.SearchServer(a.serverCode, uid, token)
 	if err != nil && strings.Contains(err.Error(), "请先登录") && a.cred.Password != "" {
-		fmt.Println("  ⚠ 检索被拒（请先登录），改用账号密码重新登录后重试…")
+		fmt.Println("  检索被拒（请先登录），改用账号密码重新登录后重试…")
 		if lerr := a.loginWithSavedPassword(); lerr == nil {
 			uid, token = a.cred.UID, a.cred.Token
 			ent, err = naccount.SearchServer(a.serverCode, uid, token)
 		} else {
-			fmt.Printf("  ⚠ 账号密码重登失败：%v\n", lerr)
+			fmt.Printf("  账号密码重登失败：%v\n", lerr)
 		}
 	}
 	if err != nil {
@@ -592,7 +592,7 @@ func (a *App) connect() (*dial.Conn, error) {
 		a.displayName = "机器人" + uid[max(0, len(uid)-4):]
 	}
 	_ = name
-	fmt.Printf("  ✔ 服号 %s → server_id %s\n", a.serverCode, serverID)
+	fmt.Printf("  服号 %s → server_id %s\n", a.serverCode, serverID)
 	fmt.Printf("  机器人名字：%s\n", a.displayName)
 
 	// 换链：接口限流时允许复用上次缓存的链与地址
@@ -761,7 +761,7 @@ func (a *App) startWatchdog() {
 				}
 				if idle := c.IdleFor(); idle > 30*time.Second && !c.Dead() {
 					fmt.Printf("\a\n  ══════════════════════════════════════════════\n")
-					fmt.Printf("  ⚠ 导入期间连接静默 %v —— 判定已被踢下线\n", idle.Round(time.Second))
+					fmt.Printf("  导入期间连接静默 %v —— 判定已被踢下线\n", idle.Round(time.Second))
 					fmt.Printf("     标记断开，让导入退出并保存断点，随后自动重连续导\n")
 					fmt.Printf("  ══════════════════════════════════════════════\n")
 					c.MarkDead()
@@ -778,22 +778,22 @@ func (a *App) startWatchdog() {
 				continue
 			}
 			fmt.Printf("\a\n  ══════════════════════════════════════════════\n")
-			fmt.Printf("  ⚠ 连接已断（dead=%v 静默 %v），开始重连…\n", dead, idle.Round(time.Second))
+			fmt.Printf("  连接已断（dead=%v 静默 %v），开始重连…\n", dead, idle.Round(time.Second))
 			fmt.Printf("  ══════════════════════════════════════════════\n")
 			if err := a.reconnect(); err != nil {
-				fmt.Printf("  ✘ 重连失败：%v\n", err)
+				fmt.Printf("  重连失败：%v\n", err)
 				fmt.Println("  进程继续运行；可输入 reconnect 再试，或 quit 退出")
 				time.Sleep(60 * time.Second)
 				continue
 			}
-			fmt.Println("  ✔ 已重连，可以继续操作")
+			fmt.Println("  已重连，可以继续操作")
 			// 只有当导入任务是被异常断开打断的，才自动续导；
 			// 仅仅是残留一份没导完的断点不触发（那是用户自己没继续）。
 			if a.resumePending.Load() && shouldAutoResume(true, loadCheckpoint(), a.serverCode) && !a.busy.Load() {
 				a.resumePending.Store(false)
 				fmt.Println("  ↻ 导入任务被异常断开，自动续导…")
 				if err := a.cmdReload1(nil); err != nil {
-					fmt.Printf("  ✘ 自动续导失败：%v\n", err)
+					fmt.Printf("  自动续导失败：%v\n", err)
 					fmt.Println("     可以手动输入 reload1 再试")
 				}
 			}
@@ -857,19 +857,19 @@ func (a *App) repl() {
 			fmt.Println("  已把连接标记为断开（下次导入会自动重连）")
 		case "reload", "补导":
 			if err := a.runReload(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "reconnect":
 			// 手动重连（排障用）
 			if err := a.reconnect(); err != nil {
-				fmt.Println("  ✘ 重连失败:", err)
+				fmt.Println("  重连失败:", err)
 			}
 		case "say":
 			// 用聊天入口发一句话（以 / 开头时相当于尝试用聊天执行命令）
 			if len(fields) >= 2 {
 				raw := strings.TrimSpace(strings.TrimPrefix(line, fields[0]))
 				if err := a.conn.Say(raw); err != nil {
-					fmt.Println("  ✘ 发言失败:", err)
+					fmt.Println("  发言失败:", err)
 				} else {
 					fmt.Printf("  已发言：%s\n", raw)
 					time.Sleep(1500 * time.Millisecond)
@@ -881,7 +881,7 @@ func (a *App) repl() {
 				raw := strings.TrimSpace(strings.TrimPrefix(line, fields[0]))
 				before, bf := a.conn.CmdEcho(), a.conn.CmdFail()
 				if err := a.conn.SendCommand(raw); err != nil {
-					fmt.Println("  ✘ 发送失败:", err)
+					fmt.Println("  发送失败:", err)
 				} else {
 					time.Sleep(1200 * time.Millisecond)
 					fmt.Printf("  已发送：%s  回执 +%d  失败 +%d\n",
@@ -902,26 +902,26 @@ func (a *App) repl() {
 			a.stopImport()
 		case "testcheck", "校验":
 			if err := a.cmdTestCheck(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "test", "测试":
 			// 导入内嵌的标准建筑，坐标当场询问
 			if err := a.cmdTest(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "reload1", "续导":
 			// 读磁盘断点，把上一份任务接着导完（不重头来）
 			if err := a.cmdReload1(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "structpush":
 			if err := a.cmdStructPush(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "movep":
 			for i := 0; i < 3; i++ {
 				if err := a.conn.SendMovePlayerOnce(); err != nil {
-					fmt.Println("  ✘ " + err.Error())
+					fmt.Println("  " + err.Error())
 					break
 				}
 				time.Sleep(120 * time.Millisecond)
@@ -931,7 +931,7 @@ func (a *App) repl() {
 			// 完全照 Fatalder 的最小 AuthInput 发两条
 			for i := 0; i < 2; i++ {
 				if err := a.conn.SendMinimalAuthInput(); err != nil {
-					fmt.Println("  ✘ " + err.Error())
+					fmt.Println("  " + err.Error())
 					break
 				}
 				time.Sleep(150 * time.Millisecond)
@@ -941,7 +941,7 @@ func (a *App) repl() {
 			// 单独发一次完整 PlayerAuthInput，用来判断它本身会不会被踢
 			for i := 0; i < 3; i++ {
 				if err := a.conn.SendAuthTickOnce(); err != nil {
-					fmt.Println("  ✘ " + err.Error())
+					fmt.Println("  " + err.Error())
 					break
 				}
 				time.Sleep(120 * time.Millisecond)
@@ -963,20 +963,20 @@ func (a *App) repl() {
 				for i := 0; i < rounds; i++ {
 					if err := a.conn.SendMoveLoopOnce(); err != nil {
 						failAt = i + 1
-						fmt.Printf("  ✘ 第 %d 次失败：%s\n", i+1, err.Error())
+						fmt.Printf("  第 %d 次失败：%s\n", i+1, err.Error())
 						break
 					}
 					time.Sleep(dial.AuthLoopInterval())
 				}
 				if failAt == 0 {
-					fmt.Printf("  ✔ %d 次全部发出\n", rounds)
+					fmt.Printf("  %d 次全部发出\n", rounds)
 				}
 				time.Sleep(2 * time.Second)
 				msg4, ok4, _, _ := a.conn.SendCommandResult("gamerule sendcommandfeedback", dial.CmdTimeout())
 				if ok4 {
-					fmt.Println("  ✔ 连接存活：" + msg4)
+					fmt.Println("  连接存活：" + msg4)
 				} else {
-					fmt.Println("  ✘ 连接已断（无回执）")
+					fmt.Println("  连接已断（无回执）")
 				}
 			}
 		case "aievent":
@@ -992,62 +992,62 @@ func (a *App) repl() {
 				}
 			}
 			if err := a.conn.SendAIEvent(fields[1], fields[2], payload); err != nil {
-				fmt.Println("  ✘ 发送失败: " + err.Error())
+				fmt.Println("  发送失败: " + err.Error())
 			} else {
-				fmt.Printf("  ✔ 已发 ModEventC2S module=%s event=%s payload=%v\n", fields[1], fields[2], payload)
+				fmt.Printf("  已发 ModEventC2S module=%s event=%s payload=%v\n", fields[1], fields[2], payload)
 				time.Sleep(3 * time.Second)
 				msg5, ok5, _, _ := a.conn.SendCommandResult("gamerule sendcommandfeedback", dial.CmdTimeout())
 				if ok5 {
-					fmt.Println("  ✔ 连接存活：" + msg5)
+					fmt.Println("  连接存活：" + msg5)
 				} else {
-					fmt.Println("  ✘ 连接已断（无回执）")
+					fmt.Println("  连接已断（无回执）")
 				}
 			}
 		case "signopen":
 			// 正确姿势：贴近告示牌 → 空手 → 点告示牌本体 → 等 OpenSign → 写文本
 			if err := a.cmdSignOpen(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "pbsign":
 			// 复刻 PB 的告示牌写入流程（手持告示牌 + 点击垫底方块 → 再注入 NBT）
 			if err := a.cmdPBSign(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "testitem":
 			// 验证容器方块实体 NBT 能否写带 NBT 的物品（改名/附魔）
 			if err := a.cmdTestItem(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "testsignhere":
 			// 在机器人脚下摆告示牌并写文字（验证导入通道能否写告示牌）
 			if err := a.cmdTestSignHere(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "gamestart", "开局上报":
 			if a.cred == nil || a.cred.UID == "" {
-				fmt.Println("  ✘ 还没登录")
+				fmt.Println("  还没登录")
 			} else {
 				gp := naccount.GameStartPayload(a.cred.ServerID, a.serverCode, "", "", 1)
 				for _, mth := range []string{"GameStart", "game_start", "StartGame", "GameStarted"} {
 					out, err := naccount.LinkSendGameStart(a.cred.UID, a.cred.Token, mth, gp, 0)
 					if err != nil {
-						fmt.Printf("  %-12s ✘ %v\n", mth, err)
+						fmt.Printf("  %-12s %v\n", mth, err)
 						continue
 					}
 					s := out
 					if len(s) > 200 {
 						s = s[:200]
 					}
-					fmt.Printf("  %-12s ✔ %s\n", mth, s)
+					fmt.Printf("  %-12s %s\n", mth, s)
 				}
 			}
 		case "anticheat", "反作弊探测":
 			if a.cred == nil || a.cred.UID == "" {
-				fmt.Println("  ✘ 还没登录（先登录再试）")
+				fmt.Println("  还没登录（先登录再试）")
 			} else {
 				st, resp, err := naccount.AnticheatProbe(a.cred.UID, a.cred.Token, nil)
 				if err != nil {
-					fmt.Println("  ✘ " + err.Error())
+					fmt.Println("  " + err.Error())
 				} else {
 					fmt.Printf("  HTTP %d  响应 %d hex 字符\n", st, len(resp))
 					if len(resp) > 300 {
@@ -1059,17 +1059,17 @@ func (a *App) repl() {
 			}
 		case "signab", "告示牌实验":
 			if err := a.cmdSignAB(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "testsign":
 			// 验证导入通道能否写告示牌文字：testsign <x> <y> <z> <文字>
 			if err := a.cmdTestSign(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "aiexec":
 			// 用 aiCommand/ExecuteCommandEvent 发一条命令（绕过标准 CommandRequest）
 			//
-			// ⚠️ 必须用原始行文本，不能用 splitArgs 的结果：
+			// ️ 必须用原始行文本，不能用 splitArgs 的结果：
 			// splitArgs 会把引号吃掉，导致带 JSON 的命令（replaceitem 的组件、
 			// 带空格的自定义名）发出去时变成 {minecraft:custom_name:名字} —— 服务端直接判语法错。
 			// 实测：文件里 4 个双引号，经 splitArgs 后剩 0 个。
@@ -1079,9 +1079,9 @@ func (a *App) repl() {
 				break
 			}
 			if err := a.conn.SendAICommandRaw(cmd); err != nil {
-				fmt.Println("  ✘ 发送失败: " + err.Error())
+				fmt.Println("  发送失败: " + err.Error())
 			} else {
-				fmt.Println("  ✔ 已发 aiCommand/ExecuteCommandEvent: " + cmd)
+				fmt.Println("  已发 aiCommand/ExecuteCommandEvent: " + cmd)
 			}
 		case "authloop":
 			// 原地不动、纯按 20Hz 发 AuthInput，用来区分「格式问题」还是「时序问题」。
@@ -1099,20 +1099,20 @@ func (a *App) repl() {
 				for i := 0; i < rounds; i++ {
 					if err := a.conn.SendAuthAt(x, y, z, 0, 0); err != nil {
 						failAt = i + 1
-						fmt.Printf("  ✘ 第 %d 次发送失败：%s\n", i+1, err.Error())
+						fmt.Printf("  第 %d 次发送失败：%s\n", i+1, err.Error())
 						break
 					}
 					time.Sleep(dial.AuthLoopInterval())
 				}
 				if failAt == 0 {
-					fmt.Printf("  ✔ %d 次全部发出\n", rounds)
+					fmt.Printf("  %d 次全部发出\n", rounds)
 				}
 				time.Sleep(2 * time.Second)
 				msg3, ok3, _, _ := a.conn.SendCommandResult("gamerule sendcommandfeedback", dial.CmdTimeout())
 				if ok3 {
-					fmt.Println("  ✔ 连接存活：" + msg3)
+					fmt.Println("  连接存活：" + msg3)
 				} else {
-					fmt.Println("  ✘ 连接已断（无回执）")
+					fmt.Println("  连接已断（无回执）")
 				}
 			}
 		case "authhere":
@@ -1128,16 +1128,16 @@ func (a *App) repl() {
 					if e1 == nil && e2 == nil && e3 == nil {
 						fmt.Printf("  按服务端坐标发 AuthInput：%.2f %.2f %.2f\n", px, py, pz)
 						if err := a.conn.SendAuthAt(px, py, pz, 0, 0); err != nil {
-							fmt.Println("  ✘ 发送失败:", err)
+							fmt.Println("  发送失败:", err)
 						} else {
-							fmt.Println("  ✔ 已发出")
+							fmt.Println("  已发出")
 						}
 						time.Sleep(2 * time.Second)
 						msgS, okS, _, _ := a.conn.SendCommandResult("gamerule sendcommandfeedback", dial.CmdTimeout())
 						if okS {
-							fmt.Println("  ✔ 连接存活：" + msgS)
+							fmt.Println("  连接存活：" + msgS)
 						} else {
-							fmt.Println("  ✘ 连接已断（无回执）")
+							fmt.Println("  连接已断（无回执）")
 						}
 						break
 					}
@@ -1147,15 +1147,15 @@ func (a *App) repl() {
 			x, y, z := a.conn.Position()
 			fmt.Printf("  按本地坐标发 AuthInput：%.2f %.2f %.2f\n", x, y, z)
 			if err := a.conn.SendAuthAt(x, y, z, 0, 0); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 				break
 			}
 			time.Sleep(3 * time.Second)
 			msg2, ok2, _, _ := a.conn.SendCommandResult("gamerule sendcommandfeedback", dial.CmdTimeout())
 			if ok2 {
-				fmt.Println("  ✔ 发完 AuthInput 后连接还活着：" + msg2)
+				fmt.Println("  发完 AuthInput 后连接还活着：" + msg2)
 			} else {
-				fmt.Println("  ✘ 发完 AuthInput 后没回执（大概率已断链）")
+				fmt.Println("  发完 AuthInput 后没回执（大概率已断链）")
 			}
 		case "authpos":
 			if len(fields) < 4 {
@@ -1169,7 +1169,7 @@ func (a *App) repl() {
 				}
 			}
 			if err := a.conn.SendAuthAt(pf[0], pf[1], pf[2], 0, 0); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 				break
 			}
 			fmt.Printf("  已发 AuthInput @ %.1f %.1f %.1f\n", pf[0], pf[1], pf[2])
@@ -1197,10 +1197,10 @@ func (a *App) repl() {
 				}
 			}
 			if err := a.conn.MoveNear(tf[0], tf[1], tf[2], time.Duration(to)*time.Second); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			} else {
 				x, y, z := a.conn.Position()
-				fmt.Printf("  ✔ 已到位 %.1f %.1f %.1f\n", x, y, z)
+				fmt.Printf("  已到位 %.1f %.1f %.1f\n", x, y, z)
 			}
 		case "rtid":
 			if len(fields) < 2 {
@@ -1228,15 +1228,15 @@ func (a *App) repl() {
 			fmt.Printf("  %s %v → runtimeID=%d\n", name, states, dial.BlockRuntimeIDOf(name, states))
 		case "pushsign":
 			if err := a.cmdPushSign(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "signpb":
 			if err := a.cmdSignPB(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "fixitems":
 			if err := a.cmdFixItems(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "sleep":
 			sec := 30
@@ -1249,11 +1249,11 @@ func (a *App) repl() {
 			time.Sleep(time.Duration(sec) * time.Second)
 		case "waitready":
 			if err := a.cmdWaitReady(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "clear":
 			if err := a.cmdClear(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "inv":
 			for _, l := range a.conn.InvDump() {
@@ -1268,17 +1268,17 @@ func (a *App) repl() {
 			fmt.Printf("  位置 %.2f %.2f %.2f\n", x, y, z)
 		case "structget":
 			if err := a.cmdStructGet(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "export":
 			// 把服务端一块区域导出成 .mcworld
 			if err := a.cmdExport(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		case "probe":
 			// 排障：点一个方块，打印服务端回了哪些包（判定 OpenSign 通不通）
 			if err := a.cmdProbe(fields[1:]); err != nil {
-				fmt.Println("  ✘ " + err.Error())
+				fmt.Println("  " + err.Error())
 			}
 		default:
 			fmt.Println("  不认识的命令，输入 help 看帮助")
@@ -1452,7 +1452,7 @@ func (a *App) acquireChain(uid, token, pub, serverID string) (string, string, er
 			return "", "", fmt.Errorf("Bunker 登录失败：%w", err)
 		}
 		a.bunkerBotComponent = resp.BotComponentInt64()
-		fmt.Printf("  ✔ Bunker 登录成功，bot 组件 %d 个，地址 %s\n", len(a.bunkerBotComponent), resp.RentalServerIP)
+		fmt.Printf("  Bunker 登录成功，bot 组件 %d 个，地址 %s\n", len(a.bunkerBotComponent), resp.RentalServerIP)
 		addr := resp.RentalServerIP
 		if a.addrOverride != "" {
 			addr = a.addrOverride
@@ -1473,7 +1473,7 @@ func (a *App) acquireChain(uid, token, pub, serverID string) (string, string, er
 			return "", "", fmt.Errorf("取地址失败：%w", aerr)
 		}
 		full := fmt.Sprintf("%s:%d", addr.Host, addr.Port)
-		fmt.Printf("  ✔ 地址 %s\n", full)
+		fmt.Printf("  地址 %s\n", full)
 		return chain, full, nil
 	}
 
@@ -1481,18 +1481,18 @@ func (a *App) acquireChain(uid, token, pub, serverID string) (string, string, er
 	cachedChain := a.cred.ChainJSON
 	cachedAddr := a.cred.Address
 	if cachedChain != "" && cachedAddr != "" && a.cred.ServerID == serverID {
-		fmt.Printf("  ⚠ 换链失败（%v）\n", err)
+		fmt.Printf("  换链失败（%v）\n", err)
 		fmt.Printf("  上次的链与地址还在：%s\n", cachedAddr)
 		if a.autoMode {
 			// 自动重连里绝不能问人：问了就会把用户的下一行输入吃掉，
 			// 表现为「不认识的命令」+ 连接一直起不来。
-			fmt.Println("  ✔ 自动重连：直接复用缓存的链（不询问）")
+			fmt.Println("  自动重连：直接复用缓存的链（不询问）")
 			return cachedChain, cachedAddr, nil
 		}
 		fmt.Print("  直接复用？（Y/n）：")
 		ans := strings.ToLower(strings.TrimSpace(a.ask()))
 		if ans == "" || ans == "y" || ans == "yes" {
-			fmt.Println("  ✔ 使用缓存的链")
+			fmt.Println("  使用缓存的链")
 			return cachedChain, cachedAddr, nil
 		}
 	}
@@ -1554,7 +1554,7 @@ func (a *App) askRealName() error {
 		fmt.Print("  身份证号（仅本机保存）：")
 		id := strings.TrimSpace(a.ask())
 		if err := naccount.ValidateIDCard(id); err != nil {
-			fmt.Printf("  ✘ %v，请重新输入\n", err)
+			fmt.Printf("  %v，请重新输入\n", err)
 			continue
 		}
 		if a.cred == nil {
@@ -1562,7 +1562,7 @@ func (a *App) askRealName() error {
 		}
 		a.cred.RealNameName = name
 		a.cred.RealNameID = strings.ToUpper(id)
-		fmt.Printf("  ✔ 已录入实名：%s（%s）\n",
+		fmt.Printf("  已录入实名：%s（%s）\n",
 			naccount.MaskName(name), naccount.MaskID(strings.ToUpper(id)))
 		return nil
 	}
@@ -1599,7 +1599,7 @@ func (a *App) bindPhone(acc *naccount.Accounts) error {
 	if !ok {
 		return fmt.Errorf("%s", msg)
 	}
-	fmt.Println("  ✔ 验证码已发送")
+	fmt.Println("  验证码已发送")
 	fmt.Print("  短信验证码：")
 	code := strings.TrimSpace(a.ask())
 	return naccount.BindPhone(acc, mobile, code)
@@ -1616,7 +1616,7 @@ func (a *App) retryPolicy() naccount.RetryPolicy {
 	}
 	p.OnRetry = func(attempt int, err *naccount.APIError, wait time.Duration) {
 		fmt.Println()
-		fmt.Printf("  ⚠ 第 %d 次失败：%s\n", attempt, err.FriendlyMessage())
+		fmt.Printf("  第 %d 次失败：%s\n", attempt, err.FriendlyMessage())
 		fmt.Printf("  将等待 %s 后自动重试（最多 %d 次，Ctrl+C 可中断）\n",
 			humanWait(wait), p.MaxAttempts)
 	}
@@ -1674,11 +1674,11 @@ func (a *App) ensureOP() error {
 	// 里面的 op 字段就是答案，不需要发任何探针命令。
 	if has, known := a.conn.HasOP(); known {
 		if has {
-			fmt.Println("  ✔ 服务端权限表：op = true")
+			fmt.Println("  服务端权限表：op = true")
 			a.announceOP()
 			return nil
 		}
-		fmt.Println("  ⚠ 服务端权限表：op = false")
+		fmt.Println("  服务端权限表：op = false")
 		return a.waitForOP()
 	}
 
@@ -1698,14 +1698,14 @@ func (a *App) ensureOP() error {
 	}
 	switch probe() {
 	case 1:
-		fmt.Println("  ✔ 已有 OP 权限")
+		fmt.Println("  已有 OP 权限")
 		a.announceOP()
 		return nil
 	case 0:
-		fmt.Println("  ⚠ 没有 OP 权限")
+		fmt.Println("  没有 OP 权限")
 		return a.waitForOP()
 	}
-	fmt.Println("  ⚠ 无法确认 OP 权限（服务端没推权限表，命令也没有回执）")
+	fmt.Println("  无法确认 OP 权限（服务端没推权限表，命令也没有回执）")
 	fmt.Println("    继续执行，导入可能因权限不足失败")
 	return nil
 }
@@ -1728,13 +1728,13 @@ func (a *App) waitForOP() error {
 
 		// 服务端一旦改了权限会重新推权限表
 		if has, known := a.conn.HasOP(); known && has {
-			fmt.Println("  ✔ 已获得 OP 权限")
+			fmt.Println("  已获得 OP 权限")
 			a.announceOP()
 			return nil
 		}
 		time.Sleep(5 * time.Second)
 		if has, known := a.conn.HasOP(); known && has {
-			fmt.Println("  ✔ 已获得 OP 权限")
+			fmt.Println("  已获得 OP 权限")
 			a.announceOP()
 			return nil
 		}
@@ -1753,12 +1753,12 @@ func (a *App) waitChannelReady() {
 	deadline := time.Now().Add(4 * time.Minute)
 	for time.Now().Before(deadline) {
 		if _, known := a.conn.HasOP(); known {
-			fmt.Println("  ✔ 命令通道已就绪（已收到服务端权限表）")
+			fmt.Println("  命令通道已就绪（已收到服务端权限表）")
 			return
 		}
 		time.Sleep(2 * time.Second)
 	}
-	fmt.Println("  ⚠ 4 分钟没等到服务端权限表，继续执行（导入可能不生效）")
+	fmt.Println("  4 分钟没等到服务端权限表，继续执行（导入可能不生效）")
 }
 
 // multiFlag 支持重复出现的字符串参数
@@ -1858,7 +1858,7 @@ func (a *App) runLoad(path string, origin [3]int) error {
 	if err != nil {
 		return fmt.Errorf("解析失败：%w", err)
 	}
-	fmt.Printf("  ✔ %s\n", v.Describe())
+	fmt.Printf("  %s\n", v.Describe())
 	// 整份文件一个进度条
 	prog := newProgress(v.Blocks(), time.Now(), a.conn, a.notifyTarget, a.noNotify, a.notifyFormat, a.speed)
 	a.prog = prog
@@ -1889,7 +1889,7 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 	nz := (l + tileL - 1) / tileL
 	pieces := nx * ny * nz
 	nonAir, totalCells := src.Stat()
-	a.info("  ✔ %d×%d×%d（非空气 %d / %d 格）\n", w, h, l, nonAir, totalCells)
+	a.info("  %d×%d×%d（非空气 %d / %d 格）\n", w, h, l, nonAir, totalCells)
 	if a.last == nil {
 		a.last = &lastImport{}
 	}
@@ -1904,7 +1904,7 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 	absPath, _ := filepath.Abs(path)
 	doneTiles := loadTileProgress(absPath)
 	if doneTiles >= pieces && pieces > 0 {
-		fmt.Printf("  ✔ 这份文件上次已经全部导完（%d/%d 片）\n", doneTiles, pieces)
+		fmt.Printf("  这份文件上次已经全部导完（%d/%d 片）\n", doneTiles, pieces)
 		fmt.Printf("    要重新导一遍，先删掉 %s 里对应的记录，或换个落点\n",
 			tileProgressPath())
 		return nil
@@ -1931,7 +1931,7 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 					X0: tx, Y0: ty, Z0: tz, W: tw, H: th, L: tl,
 				})
 				if err != nil {
-					fmt.Printf("  ✘ 这一片解析失败，跳过：%v\n", err)
+					fmt.Printf("  这一片解析失败，跳过：%v\n", err)
 					continue
 				}
 				org := [3]int{origin[0] + tx, origin[1] + ty, origin[2] + tz}
@@ -1947,22 +1947,22 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 					// 登录/凭据/连接类错误：先自己把会话拉回来，拉回来就重导这一片；
 					// 拉不回来才中止（已完成片数已落盘，重跑会接着补）。
 					if fatalImportError(err) {
-						fmt.Printf("  ⚠ 掉线：%v\n  尝试自动恢复…\n", err)
+						fmt.Printf("  掉线：%v\n  尝试自动恢复…\n", err)
 						if rerr := a.reconnect(); rerr != nil {
-							fmt.Printf("  ✘ 导入中止：%v\n", rerr)
+							fmt.Printf("  导入中止：%v\n", rerr)
 							return fmt.Errorf("导入中止（断点已保存，重新运行会接着补）：%w", err)
 						}
-						fmt.Println("  ✔ 已重新进服，重导这一片…")
+						fmt.Println("  已重新进服，重导这一片…")
 						if err2 := a.importVolume(v, org); err2 != nil {
 							if fatalImportError(err2) {
-								fmt.Printf("  ✘ 导入中止：%v\n", err2)
+								fmt.Printf("  导入中止：%v\n", err2)
 								return fmt.Errorf("导入中止（断点已保存，重新运行会接着补）：%w", err2)
 							}
-							fmt.Printf("  ✘ 这一片导入失败，跳过：%v\n", err2)
+							fmt.Printf("  这一片导入失败，跳过：%v\n", err2)
 							continue
 						}
 					} else {
-						fmt.Printf("  ✘ 这一片导入失败，跳过：%v\n", err)
+						fmt.Printf("  这一片导入失败，跳过：%v\n", err)
 						continue
 					}
 				}
@@ -1972,7 +1972,7 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 	}
 	saveTileProgress(absPath, pieces) // 标记为全部完成，下次重跑能认出来
 	fmt.Print("\n")
-	fmt.Printf("\n  ✔ 整份导入完成，共 %d 片，用时 %.1f 秒\n", pieces, time.Since(tileStart).Seconds())
+	fmt.Printf("\n  整份导入完成，共 %d 片，用时 %.1f 秒\n", pieces, time.Since(tileStart).Seconds())
 	if a.tickingPerJob {
 		fmt.Printf("     常加载区域：建 %d 个 / 删 %d 个（始终不超过 1 个）\n",
 			a.tickingAdded, a.tickingRemoved)
@@ -2010,10 +2010,10 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 	if maxY > worldMaxY || minY < worldMinY {
 		out := 0
 		if minY < worldMinY {
-			a.info("  ⚠ 建筑底部 y=%d 低于世界下限 %d\n", minY, worldMinY)
+			a.info("  建筑底部 y=%d 低于世界下限 %d\n", minY, worldMinY)
 		}
 		if maxY > worldMaxY {
-			a.info("  ⚠ 建筑顶部 y=%d 超过世界上限 %d（高 %d 格，世界只有 %d 格）\n",
+			a.info("  建筑顶部 y=%d 超过世界上限 %d（高 %d 格，世界只有 %d 格）\n",
 				maxY, worldMaxY, v.Height, worldMaxY-worldMinY+1)
 			a.info("    超出部分会被服务端拒绝；建议把它拆成几段分别导入，或换一份高度正常的文件\n")
 			out = 1
@@ -2046,7 +2046,7 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 		time.Sleep(150 * time.Millisecond)
 		_ = a.conn.SendCommand("gamerule commandblocksenabled false")
 		time.Sleep(150 * time.Millisecond)
-		a.info("  ✔ 命令方块输出已关闭，命令方块运行已关闭\n")
+		a.info("  命令方块输出已关闭，命令方块运行已关闭\n")
 	}
 
 	cfg := building.PlanConfig{Origin: origin, SkipEmpty: true}
@@ -2128,7 +2128,7 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 		if hasCB {
 			_ = a.conn.SendCommand("gamerule commandblocksenabled false")
 			time.Sleep(150 * time.Millisecond)
-			a.info("  ✔ 命令方块运行已关闭（不影响已放置的方块）\n")
+			a.info("  命令方块运行已关闭（不影响已放置的方块）\n")
 		}
 
 		// 导入完把 feedback 还原（交互命令要继续能看回执）
@@ -2139,7 +2139,7 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 		q0 := a.quiet
 		a.quiet = false
 		defer func() { a.quiet = q0 }()
-		fmt.Printf("\n  ✔ 导入完成，用时 %.1f 秒，回执 %d 条 / 失败 %d 条，NBT 写入 %d 个\n",
+		fmt.Printf("\n  导入完成，用时 %.1f 秒，回执 %d 条 / 失败 %d 条，NBT 写入 %d 个\n",
 			st, a.conn.CmdEcho(), a.conn.CmdFail(), v.NBTCount())
 	}
 	if a.tickingPerJob && !a.inTile {
@@ -2234,7 +2234,7 @@ func (a *App) loginWith(method naccount.Method) error {
 				return fmt.Errorf("上行短信验证失败：%w", serr)
 			}
 		} else {
-			fmt.Println("  ✔ 验证码已发送")
+			fmt.Println("  验证码已发送")
 			fmt.Print("  请输入短信验证码：")
 			code := strings.TrimSpace(a.ask())
 			fmt.Println("  正在校验…")
@@ -2270,7 +2270,7 @@ func (a *App) loginWith(method naccount.Method) error {
 			}
 			ae := naccount.AsAPIError(err)
 			if ae.Kind == naccount.ErrSessionKicked {
-				fmt.Printf("  ⚠ %s，正在重新登录…（第 %d 次）\n", ae.Message, try)
+				fmt.Printf("  %s，正在重新登录…（第 %d 次）\n", ae.Message, try)
 				time.Sleep(2 * time.Second)
 				continue
 			}
@@ -2310,10 +2310,10 @@ func (a *App) loginWith(method naccount.Method) error {
 	cred.DisplayName = a.displayName
 
 	if err := naccount.SaveCredential(cred); err != nil {
-		fmt.Printf("  ⚠ 凭据保存失败（不影响本次使用）：%v\n", err)
+		fmt.Printf("  凭据保存失败（不影响本次使用）：%v\n", err)
 	}
 	a.cred = cred
-	fmt.Printf("  ✔ 登录成功，uid = %s，机器人名字 = %s\n\n", uid, a.displayName)
+	fmt.Printf("  登录成功，uid = %s，机器人名字 = %s\n\n", uid, a.displayName)
 	return nil
 }
 
@@ -2414,7 +2414,7 @@ func (a *App) runMCCommand(cmd string) {
 		return
 	}
 	if a.conn == nil || a.conn.Dead() {
-		fmt.Println("  ✘ 连接已断开")
+		fmt.Println("  连接已断开")
 		return
 	}
 
@@ -2427,7 +2427,7 @@ func (a *App) runMCCommand(cmd string) {
 		if a.ensureFeedbackOn() {
 			a.feedbackVerified = true
 		} else {
-			fmt.Println("  ⚠ sendcommandfeedback 没确认成功，回执可能只有 executeResult")
+			fmt.Println("  sendcommandfeedback 没确认成功，回执可能只有 executeResult")
 		}
 	}
 
@@ -2441,9 +2441,9 @@ func (a *App) runMCCommand(cmd string) {
 			}
 		}
 	case hasResult && !ok:
-		fmt.Println("  ✘ 执行失败（executeResult=false，服务端没给文本：目标不存在 / 语法错 / 没权限）")
+		fmt.Println("  执行失败（executeResult=false，服务端没给文本：目标不存在 / 语法错 / 没权限）")
 	case hasResult && ok:
-		fmt.Println("  ✔ 执行成功（服务端没返回文本）")
+		fmt.Println("  执行成功（服务端没返回文本）")
 	default:
 		fmt.Println("  （服务端没有回执；命令可能没被执行，或会话被限流）")
 	}
@@ -2467,7 +2467,7 @@ func (a *App) announce(content string) {
 	text := name + " " + content
 	cmd := `tellraw @a {"rawtext":[{"text":"` + strings.ReplaceAll(strings.ReplaceAll(text, `\`, `\\`), `"`, `\"`) + `"}]}`
 	if err := a.conn.SendCommand(cmd); err != nil {
-		fmt.Printf("  ⚠ OP 播报失败：%v\n", err)
+		fmt.Printf("  OP 播报失败：%v\n", err)
 		return
 	}
 	fmt.Printf("  📢 已在游戏内播报：%s\n", text)
@@ -2497,7 +2497,7 @@ func (a *App) runLoadRegion(path string, origin, size [3]int) error {
 	if err != nil {
 		return fmt.Errorf("解析失败：%w", err)
 	}
-	fmt.Printf("  ✔ %s\n", v.Describe())
+	fmt.Printf("  %s\n", v.Describe())
 	return a.importVolume(v, origin)
 }
 
@@ -2638,7 +2638,7 @@ func (a *App) reconnect() error {
 			return nil
 		} else {
 			lastErr = err
-			fmt.Printf("  ⚠ 直接重连失败：%v\n", err)
+			fmt.Printf("  直接重连失败：%v\n", err)
 		}
 
 		// 第 2 层：邮箱账号用保存的账号密码重新登录
@@ -2647,16 +2647,16 @@ func (a *App) reconnect() error {
 			fmt.Println("  尝试用保存的邮箱账号密码重新登录…")
 			if lerr := a.loginWithSavedPassword(); lerr != nil {
 				lastErr = lerr
-				fmt.Printf("  ⚠ 账号密码登录失败：%v\n", lerr)
+				fmt.Printf("  账号密码登录失败：%v\n", lerr)
 			} else {
-				fmt.Println("  ✔ 账号密码登录成功，重新取链…")
+				fmt.Println("  账号密码登录成功，重新取链…")
 				if c2, cerr := a.connect(); cerr == nil {
 					a.conn = c2
 					a.afterReconnect()
 					return nil
 				} else {
 					lastErr = cerr
-					fmt.Printf("  ⚠ 登录成功但连不上服务器：%v\n", cerr)
+					fmt.Printf("  登录成功但连不上服务器：%v\n", cerr)
 				}
 			}
 		} else if a.cred != nil && a.cred.Method == string(naccount.MethodPhone) {
@@ -2675,9 +2675,9 @@ func (a *App) reconnect() error {
 		return fmt.Errorf("自动恢复失败（已试过换链缓存 + 账号密码重登），当前不是交互终端，无法引导登录；请手动启动 nc 重新登录")
 	}
 	if lastErr != nil {
-		fmt.Printf("  ⚠ 自动恢复失败：%v\n", lastErr)
+		fmt.Printf("  自动恢复失败：%v\n", lastErr)
 	}
-	fmt.Println("  ⚠ 请重新登录")
+	fmt.Println("  请重新登录")
 	a.cred = nil
 	a.relogin = true
 	if lerr := a.ensureLogin(); lerr != nil {
@@ -2701,7 +2701,7 @@ func (a *App) afterReconnect() {
 	if !a.feedback {
 		_ = a.conn.SendCommand("gamerule sendcommandfeedback false")
 	}
-	fmt.Println("  ✔ 已重新进服")
+	fmt.Println("  已重新进服")
 }
 
 // loginWithSavedPassword 用凭据里保存的邮箱账号密码重新登录
@@ -2722,9 +2722,9 @@ func (a *App) loginWithSavedPassword() error {
 	a.cred = saved
 	a.displayName = x
 	if err := naccount.SaveCredential(saved); err != nil {
-		fmt.Printf("  ⚠ 凭据保存失败：%v\n", err)
+		fmt.Printf("  凭据保存失败：%v\n", err)
 	}
-	fmt.Printf("  ✔ 重新登录成功，uid = %s\n", uid)
+	fmt.Printf("  重新登录成功，uid = %s\n", uid)
 	return nil
 }
 
@@ -2817,15 +2817,15 @@ func (a *App) cmdOpenContainer(args []string) {
 	}
 	var x, y, z int
 	if _, err := fmt.Sscanf(args[0], "%d", &x); err != nil {
-		fmt.Println("  ✘ x 不是数字")
+		fmt.Println("  x 不是数字")
 		return
 	}
 	if _, err := fmt.Sscanf(args[1], "%d", &y); err != nil {
-		fmt.Println("  ✘ y 不是数字")
+		fmt.Println("  y 不是数字")
 		return
 	}
 	if _, err := fmt.Sscanf(args[2], "%d", &z); err != nil {
-		fmt.Println("  ✘ z 不是数字")
+		fmt.Println("  z 不是数字")
 		return
 	}
 	name := "minecraft:chest"
@@ -2840,11 +2840,11 @@ func (a *App) cmdOpenContainer(args []string) {
 	start := time.Now()
 	win, err := a.conn.OpenContainerByName(pos, name)
 	if err != nil {
-		fmt.Printf("  ✘ 打不开：%v（耗时 %v）\n", err, time.Since(start).Round(time.Millisecond))
+		fmt.Printf("  打不开：%v（耗时 %v）\n", err, time.Since(start).Round(time.Millisecond))
 		fmt.Println("     这说明服务端没回应点击 —— 改名/附魔的正规链路走不通")
 		return
 	}
-	fmt.Printf("  ✔ 已打开，窗口 ID = %d（耗时 %v）\n", win, time.Since(start).Round(time.Millisecond))
+	fmt.Printf("  已打开，窗口 ID = %d（耗时 %v）\n", win, time.Since(start).Round(time.Millisecond))
 	fmt.Println("     说明点击有效，可以做铁砧改名 / 容器写入")
 	_ = a.conn.CloseContainer(win)
 }

@@ -43,6 +43,6 @@ func (a *App) cmdSignPB(args []string) error {
 	if err := a.conn.WriteSignPB(pos, nbt, block); err != nil {
 		return err
 	}
-	fmt.Println("  ✔ 已按 PB 姿势写完（用 export 回读验证）")
+	fmt.Println("  已按 PB 姿势写完（用 export 回读验证）")
 	return nil
 }

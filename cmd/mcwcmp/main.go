@@ -55,7 +55,7 @@ func main() {
 	}
 	v, err := building.Open(os.Args[1])
 	if err != nil {
-		fmt.Println("✘ 失败:", err)
+		fmt.Println("失败:", err)
 		os.Exit(1)
 	}
 	cmdTotal, cmdWithText := 0, 0

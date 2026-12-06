@@ -51,7 +51,7 @@ func (a *App) cmdTestSign(args []string) error {
 	if err := a.conn.SendBlockNBT(nb, x, y, z); err != nil {
 		return fmt.Errorf("SendBlockNBT 失败: %w", err)
 	}
-	fmt.Printf("  ✔ 已写入告示牌 NBT (%d,%d,%d) 文字=%q，等服务端回声…\n", x, y, z, text)
+	fmt.Printf("  已写入告示牌 NBT (%d,%d,%d) 文字=%q，等服务端回声…\n", x, y, z, text)
 	time.Sleep(1500 * time.Millisecond)
 
 	// ③ 读服务端回推的方块实体数据
@@ -65,7 +65,7 @@ func (a *App) cmdTestSign(args []string) error {
 		}
 	}
 	if !found {
-		fmt.Println("  ✘ 服务端没有推回该位置的 BlockActorData（缓存里没有）")
+		fmt.Println("  服务端没有推回该位置的 BlockActorData（缓存里没有）")
 	}
 	return nil
 }

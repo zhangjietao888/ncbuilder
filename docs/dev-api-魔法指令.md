@@ -31,7 +31,7 @@
 
 ### 1.3 现役文档站（推荐，结构化、可静态抓取）
 
-**根入口：<https://mc.163.com/newdev/docs/>** （HTTP 200，有完整导航）
+根入口：<https://mc.163.com/newdev/docs/> （HTTP 200，有完整导航）
 
 顶层导航（原文）：
 
@@ -47,13 +47,13 @@
 | PresetAPI | <https://mc.163.com/newdev/docs/api/PresetAPI.html> |
 | ShaderSDK | <https://mc.163.com/newdev/docs/api/ShaderSDK/gaishu.html> |
 
-路径规律：新版站点**接口页 = 拼音路径**（如 `jiekou/shijie/zhiling.html`、`jiekou/shiti/mofazhiling.html`），**指南页保留中文路径**（URL 编码），同时也提供纯拼音别名（例如 `mcguide/20-wanfakaifa/15-zidingyiyouxineirong/9-zidingyizhiling.html` 与中文路径版内容一致）。
+路径规律：新版站点**接口页 = 拼音路径**（如 `jiekou/shijie/zhiling.html`、`jiekou/shiti/mofazhiling.html`），指南页保留中文路径（URL 编码），同时也提供纯拼音别名（例如 `mcguide/20-wanfakaifa/15-zidingyiyouxineirong/9-zidingyizhiling.html` 与中文路径版内容一致）。
 
 ### 1.4 与「指令 / 聊天」直接相关的文档节点
 
 | 文档 | URL | 用途 |
 |---|---|---|
-| **魔法指令功能**（开发指南） | <https://mc.163.com/newdev/docs/mcguide/20-%E7%8E%A9%E6%B3%95%E5%BC%80%E5%8F%91/13-%E6%A8%A1%E7%BB%84SDK%E7%BC%96%E7%A8%8B/12-%E9%AD%94%E6%B3%95%E6%8C%87%E4%BB%A4%E5%8A%9F%E8%83%BD.html> | **本次最核心的一页**，见第五节 |
+| **魔法指令功能**（开发指南） | <https://mc.163.com/newdev/docs/mcguide/20-%E7%8E%A9%E6%B3%95%E5%BC%80%E5%8F%91/13-%E6%A8%A1%E7%BB%84SDK%E7%BC%96%E7%A8%8B/12-%E9%AD%94%E6%B3%95%E6%8C%87%E4%BB%A4%E5%8A%9F%E8%83%BD.html> | 本次最核心的一页，见第五节 |
 | 自定义指令（开发指南） | <https://mc.163.com/newdev/docs/mcguide/20-%E7%8E%A9%E6%B3%95%E5%BC%80%E5%8F%91/15-%E8%87%AA%E5%AE%9A%E4%B9%89%E6%B8%B8%E6%88%8F%E5%86%85%E5%AE%B9/9-%E8%87%AA%E5%AE%9A%E4%B9%89%E6%8C%87%E4%BB%A4.html> | `netease_commands` JSON 注册 + 事件用法 |
 | 自定义指令（旧站同页，内容一致） | <https://mc.163.com/dev/mcmanual/mc-dev/mcguide/20-%E7%8E%A9%E6%B3%95%E5%BC%80%E5%8F%91/15-%E8%87%AA%E5%AE%9A%E4%B9%89%E6%B8%B8%E6%88%8F%E5%86%85%E5%AE%B9/9-%E8%87%AA%E5%AE%9A%E4%B9%89%E6%8C%87%E4%BB%A4.html> | HTTP 200，207KB，正文完整 |
 | 接口 · 世界 · **指令** | <https://mc.163.com/newdev/docs/api/jiekou/shijie/zhiling.html> | `CommandCompServer` 全部接口 |
@@ -71,7 +71,7 @@
 | URL | 状态 | 说明 |
 |---|---|---|
 | `https://mc.163.com/m/dev/` | 200 | 营销页，可抓 |
-| `https://mc.163.com/m/dev/apidocs.html` | 200 | **JS 渲染，正文空壳**，无目录 |
+| `https://mc.163.com/m/dev/apidocs.html` | 200 | JS 渲染，正文空壳，无目录 |
 | `https://mc.163.com/newdev/docs/` | 200 | 可用 |
 | `https://mc.163.com/newdev/docs/sitemap.xml` | **404** | 文档站无 sitemap |
 | `https://mc.163.com/newdev/docs/llms.txt` | **404** | 无 llms.txt |
@@ -153,7 +153,7 @@
 | `type` | str | 参数类型，具体见 `CustomCommandTriggerServerEvent` 事件的备注 |
 | `default` | any | 参数默认值，可填写任意json数据格式 |
 
-变体机制（原文）：`args1`、`args2`……`args9` 可额外配置多套参数，**加上原来的 args 最多 10 套**；玩家实际走哪一套，由 `CustomCommandTriggerServerEvent` 的 `variant` 字段给出。
+变体机制（原文）：`args1`、`args2`……`args9` 可额外配置多套参数，加上原来的 args 最多 10 套；玩家实际走哪一套，由 `CustomCommandTriggerServerEvent` 的 `variant` 字段给出。
 
 ### 2.2 `SetCommand` —— 用代码执行/触发指令（含自定义指令）
 
@@ -218,7 +218,7 @@ print "GetCommandPermissionLevel oplevel={}".format(opLevel)
 | 端 | 服务端 |
 | 出处 | <https://mc.163.com/newdev/docs/api/jiekou/shiti/mofazhiling.html> |
 
-这是**「魔法指令」在 ModAPI 里唯一一组正式接口**，只有开/关两个方法，**没有**「注册魔法指令」的 Python 接口（注册在内容管理平台，见第五节）。
+这是**「魔法指令」在 ModAPI 里唯一一组正式接口**，只有开/关两个方法，没有「注册魔法指令」的 Python 接口（注册在内容管理平台，见第五节）。
 
 `Disable`
 - 描述（原文）：关闭官方魔法指令功能。需要在 `ClientLoadAddonsFinishServerEvent` 事件中调用。仅在联机大厅中生效。
@@ -248,9 +248,9 @@ comp.Enable()
 
 任务里点名的 `CustomCommand`、`RegisterCommand`、`AddCommand` 这类名字：
 
-- **`RegisterCommand` / `AddCommand`：未找到**（接口索引表 <https://mc.163.com/newdev/docs/api/jiekou/api-suoyinbiao.html> 全文检索无此条目）。
-- **`CustomCommand`：只作为事件前缀存在**，即 `CustomCommandTriggerServerEvent`，不存在同名接口。
-- 与「注册指令」对应的真实机制是 **JSON 文件**（2.1）与 **内容管理平台配置**（5.3），不是 Python 函数。
+- `RegisterCommand` / `AddCommand`：未找到（接口索引表 <https://mc.163.com/newdev/docs/api/jiekou/api-suoyinbiao.html> 全文检索无此条目）。
+- `CustomCommand`：只作为事件前缀存在，即 `CustomCommandTriggerServerEvent`，不存在同名接口。
+- 与「注册指令」对应的真实机制是 **JSON 文件**（2.1）与 内容管理平台配置（5.3），不是 Python 函数。
 
 ---
 
@@ -292,7 +292,7 @@ comp.NotifyOneMessage(playerId, "test", "§c")
 |---|---|---|---|
 | `AddCommonPhrases` | `id:int`, `content:str` | `bool` | 添加常用短语；单人模式单模组最多 12 条，**联机大厅和网络服无条数限制**；文本限 20 字 |
 | `RemoveCommonPhrases` | `id:int` | `bool` | 移除常用短语 |
-| `Enable` | 无 | `bool` | 启用；**需要在 `ClientLoadAddonsFinishServerEvent` 中调用**；仅联机大厅和网络服生效 |
+| `Enable` | 无 | `bool` | 启用；需要在 `ClientLoadAddonsFinishServerEvent` 中调用；仅联机大厅和网络服生效 |
 | `Disable` | 无 | `bool` | 关闭；同上限制 |
 | `RegisterChatPrefix` | `prefix:str`, `prefixColor:str` | `bool` | 注册聊天前缀；仅主界面消息框与聊天界面游戏频道生效；建议在 `AddServerPlayerEvent` 里调用；前缀限 10 字 |
 | `SetShowOfficialPhrases` | `show:bool` | `bool` | 是否显示官方常用短语；仅联机大厅和网络服生效 |
@@ -307,7 +307,7 @@ comp.RegisterChatPrefix("魔王", serverApi.GenerateColor('RED'))
 
 ### 3.4 监听方式（`ListenForEvent`）
 
-自定义指令、聊天事件都是**引擎系统事件**，用 `serverApi.GetEngineNamespace()` / `GetEngineSystemName()` 监听；魔法指令是**独立系统名** `aiCommand`（见 4.10）。官方 `ServerChatEvent` 示例原文：
+自定义指令、聊天事件都是**引擎系统事件**，用 `serverApi.GetEngineNamespace()` / `GetEngineSystemName()` 监听；魔法指令是独立系统名 `aiCommand`（见 4.10）。官方 `ServerChatEvent` 示例原文：
 
 ```python
 # 监听引擎的事件 ：self指ServerSystem类的实例 ServerChatEvent是系统事件
@@ -347,7 +347,7 @@ self.ListenForEvent(serverApi.GetEngineNamespace(),
 
 | 键 | 类型 | 解释 |
 |---|---|---|
-| `entityId` | str | 触发指令的实体id，**若由命令方块触发，则不会含有此字段** |
+| `entityId` | str | 触发指令的实体id，若由命令方块触发，则不会含有此字段 |
 | `dimension` | int | 指令触发的维度id，0-主世界；1-下界；2-末地；或其他自定义维度 |
 | `blockPos` | tuple | 触发指令的实体或命令方块的整数坐标 |
 
@@ -386,7 +386,7 @@ self.ListenForEvent(serverApi.GetEngineNamespace(),
 | 端 | 服务端 |
 | 描述（原文） | 服务端全局命令事件，包括聊天栏发送、`SetCommand` 接口、命令方块（矿车）、行为包动画执行命令 |
 
-参数（原文）：`entityId`(str，执行命令的实体id，**如果没有此键，则是命令方块执行的命令**)、`command`(str，将要被执行的命令)、`blockPos`(tuple(int,int,int))、`dimension`(int)、`cancel`(bool，设为 True 可取消命令执行)。返回值：无。
+参数（原文）：`entityId`(str，执行命令的实体id，如果没有此键，则是命令方块执行的命令)、`command`(str，将要被执行的命令)、`blockPos`(tuple(int,int,int))、`dimension`(int)、`cancel`(bool，设为 True 可取消命令执行)。返回值：无。
 
 官方示例参数（原文）：
 
@@ -418,7 +418,7 @@ self.ListenForEvent(serverApi.GetEngineNamespace(),
 | 参数 | `entityId`(str 玩家ID)、`command`(str 指令字符串)、`cancel`(bool 是否取消) |
 | 返回 | 无 |
 
-备注（原文）：「该事件是玩家请求执行指令时触发的Hook，**该事件不响应命令方块的指令和通过 modSDK 调用的指令**，阻止玩家的该条指令只需要将 cancel 设置为 True」。
+备注（原文）：「该事件是玩家请求执行指令时触发的Hook，该事件不响应命令方块的指令和通过 modSDK 调用的指令，阻止玩家的该条指令只需要将 cancel 设置为 True」。
 
 > 这条备注很关键：`CommandEvent` 只抓玩家手输，`GlobalCommandServerEvent` 才抓 `SetCommand` / 命令方块路径。
 
@@ -527,7 +527,7 @@ class MySystem(ServerSystem):
 ### 4.11 事件计数
 
 - 指令/聊天/输入相关的**事件条目：10 个**（4.1–4.10 中 4.1~4.9 为 9 个标准事件 + 4.10 的 `aiCommand` 通道）。
-- 另有 **1 个仅在索引表出现、无独立说明段**的同类事件：`PlayerChatButtonClickClientEvent` 已单列（4.7），故上表已含。
+- 另有 1 个仅在索引表出现、无独立说明段的同类事件：`PlayerChatButtonClickClientEvent` 已单列（4.7），故上表已含。
 
 ---
 
@@ -551,8 +551,8 @@ class MySystem(ServerSystem):
 | 提示语规则 | 仅中文，字数不超过 20 字，不可与本资源其余提示语重名 |
 | 事件名规则 | 仅可输入字母和数字，限制长度在 20 位以内，不可与本资源其余事件名重名 |
 | 命名空间建议 | 事件名最好保证在中国版的所有组件注册的魔法指令中保持唯一……增加一些特定的前缀或者后缀（作用类似组件的命名空间），并且不要出现特别短的事件名 |
-| 命中行为 | 如果玩家的提示输入，与注册的指令**完全相同**，将**不再生成指令**，而是执行开发者定义的功能。 |
-| 测试环境 | 魔法指令功能**无法在开发者启动器的 Mod PC 开发包中使用**。目前只能在**手机测试版**中使用。 |
+| 命中行为 | 如果玩家的提示输入，与注册的指令**完全相同**，将不再生成指令，而是执行开发者定义的功能。 |
+| 测试环境 | 魔法指令功能**无法在开发者启动器的 Mod PC 开发包中使用**。目前只能在手机测试版中使用。 |
 | 手机测试版特性 | 手机测试版的魔法指令，不会消耗次数；即使提示语不能命中内容管理平台中配置的魔法指令，也不会尝试使用 AI 生成指令。即此版本仅用于测试开发者配置的魔法指令。 |
 | 审核 | 在注册提示语时，请保持文明，提示语也是审核的一环 |
 | 提示语设计禁忌 | 提示语最好不好出现纯原生的效果，例如「给我一些钻石」，会影响原生的魔法指令功能的使用；提示语最好仅与注册提示语的组件关联；由于玩家会尝试通过语音转文字功能使用魔法指令，请注意不要注册容易出现发音错误的提示语 |
@@ -566,7 +566,7 @@ class MySystem(ServerSystem):
 
 ### 5.3 「玩法上线时间」这类外部信息
 
-搜索引擎另给出百度百科《我的世界:移动版》条目，称「2023 年底 v2.9.5.234858 版本……魔法指令玩法上线……借助 AI 功能，允许玩家通过语音输入实现指令操作」。**该条为第三方来源，非官方文档，本文不作为接口依据**，仅记录于此：<https://baike.baidu.com/item/%E6%88%91%E7%9A%84%E4%B8%96%E7%95%8C%EF%BC%9A%E7%A7%BB%E5%8A%A8%E7%89%88/68077959>
+搜索引擎另给出百度百科《我的世界:移动版》条目，称「2023 年底 v2.9.5.234858 版本……魔法指令玩法上线……借助 AI 功能，允许玩家通过语音输入实现指令操作」。该条为第三方来源，非官方文档，本文不作为接口依据，仅记录于此：<https://baike.baidu.com/item/%E6%88%91%E7%9A%84%E4%B8%96%E7%95%8C%EF%BC%9A%E7%A7%BB%E5%8A%A8%E7%89%88/68077959>
 
 ### 5.4 与「自定义指令」的关系
 
@@ -580,22 +580,22 @@ class MySystem(ServerSystem):
 | 开关 | 无（装了包就有） | `AiCommandComponentServer.Enable/Disable`（仅联机大厅） |
 | 可用环境 | Mod PC / 手机 / 服务器 | **仅手机平台、非网络游戏模式**；Mod PC 不可用 |
 
-一句话：**魔法指令不是「自定义指令的别名」，而是「中文提示 → 指令」的另一条入口，且它命中开发者配置后完全绕过指令解析，直接进事件。**
+一句话：魔法指令不是「自定义指令的别名」，而是「中文提示 → 指令」的另一条入口，且它命中开发者配置后完全绕过指令解析，直接进事件。
 
 ---
 
 ## 六、对 nc 机器人的可用点
 
-先明确 nc 是什么（来自本仓库 `README.md`：基岩版客户端，Go + gophertunnel，只做「进服」，`internal/netease` 实现 PyRpc 进服握手）。所以 nc 是**协议层客户端**，不是模组宿主，它的能力边界是「发什么包」，而本文档里的接口全部是**服务端 Python 模组侧**的。据此分三层说：
+先明确 nc 是什么（来自本仓库 `README.md`：基岩版客户端，Go + gophertunnel，只做「进服」，`internal/netease` 实现 PyRpc 进服握手）。所以 nc 是**协议层客户端**，不是模组宿主，它的能力边界是「发什么包」，而本文档里的接口全部是服务端 Python 模组侧的。据此分三层说：
 
 ### 6.1 直接可用（不需要碰 SDK）
 
-1. **发指令文本 → 服务端 `GlobalCommandServerEvent` 可见**
+1. 发指令文本 → 服务端 `GlobalCommandServerEvent` 可见
    文档明确 `GlobalCommandServerEvent` 覆盖「**聊天栏发送**、`SetCommand` 接口、命令方块（矿车）、行为包动画执行命令」（4.2）。也就是说 nc 只要像正常客户端那样把指令/聊天发出去，装了模组的服务器就能收到并可 `cancel`。这是 nc 侧唯一「一定能对上号」的链路。
-2. **发聊天文本 → 服务端 `ServerChatEvent` 可见**
+2. 发聊天文本 → 服务端 `ServerChatEvent` 可见
    `ServerChatEvent` 是「玩家发送聊天信息时触发」（4.4），并可改写 `message` / 加前缀 / `cancel`。nc 发出的聊天在模组服上同样会被这条事件接住。
-3. **注意 `CommandEvent` 抓不到 mod 发起的指令**
-   4.3 的备注写明它「不响应命令方块的指令和通过 modSDK 调用的指令」——反过来说，**玩家（含 nc 这种客户端）手打的指令会走 `CommandEvent`**，这是判断「nc 发的指令到底有没有被当成玩家输入」的最干净探针。
+3. 注意 `CommandEvent` 抓不到 mod 发起的指令
+   4.3 的备注写明它「不响应命令方块的指令和通过 modSDK 调用的指令」——反过来说，玩家（含 nc 这种客户端）手打的指令会走 `CommandEvent`，这是判断「nc 发的指令到底有没有被当成玩家输入」的最干净探针。
 
 ### 6.2 需要目标服务器配合才有（nc 单方面做不到）
 
@@ -605,13 +605,13 @@ class MySystem(ServerSystem):
 
 ### 6.3 借用不了（明确否定，别在这上面花时间）
 
-1. **魔法指令通道 nc 无法直接使用。** 理由三条，全部有原文支撑：
+1. 魔法指令通道 nc 无法直接使用。 理由三条，全部有原文支撑：
    - 入口是**手机端 UI + 语音/中文提示**，不是协议包（5.2、5.1「魔法指令可以用于手机平台」）；
-   - 开发侧注册在**内容管理平台**，且**需要功能白名单**（5.1）——不是代码里能开的东西；
+   - 开发侧注册在**内容管理平台**，且需要功能白名单（5.1）——不是代码里能开的东西；
    - `ListenForEvent('Minecraft','aiCommand', ...)` 的 `eventName` 必须先在平台上配好，否则事件永不触发；而 nc 侧没有任何 API 能构造这个「提示语 → 事件名」的映射。
-   - 唯一相关接口 `AiCommandComponentServer.Enable/Disable` 是**服务端模组**调用、**仅联机大厅生效**（2.4），nc 无法调用它，也无法通过它伪造一次魔法指令。
-2. **不存在「客户端 SDK 指令接口」可借。** 索引表全文无 `RegisterCommand`/`AddCommand`（2.5），也没有客户端侧的指令注册接口；`SetCommand` 只有服务端模块（2.2）。
-3. **`GetEngineCompFactory()` 这类入口只在 Python 模组进程里存在**，nc 是独立进程的外部客户端，两者不共享运行时。
+   - 唯一相关接口 `AiCommandComponentServer.Enable/Disable` 是**服务端模组**调用、仅联机大厅生效（2.4），nc 无法调用它，也无法通过它伪造一次魔法指令。
+2. 不存在「客户端 SDK 指令接口」可借。 索引表全文无 `RegisterCommand`/`AddCommand`（2.5），也没有客户端侧的指令注册接口；`SetCommand` 只有服务端模块（2.2）。
+3. `GetEngineCompFactory()` 这类入口只在 Python 模组进程里存在，nc 是独立进程的外部客户端，两者不共享运行时。
 
 ### 6.4 给 nc 的落地建议（按可行性排序）
 
@@ -628,14 +628,14 @@ class MySystem(ServerSystem):
 |---|---|---|---|
 | 1 | `RegisterCommand` / `AddCommand` 接口 | 接口索引表 <https://mc.163.com/newdev/docs/api/jiekou/api-suoyinbiao.html> 全文 | **不存在**。中国版注册指令靠 JSON 文件与内容管理平台，不是 Python 函数 |
 | 2 | `CustomCommand` 接口 | 同上 | 无此接口；只有事件 `CustomCommandTriggerServerEvent` |
-| 3 | 「魔法指令」的 Python 注册接口（形如 `RegisterAICommand` / `AddMagicCommand`） | <https://mc.163.com/newdev/docs/api/jiekou/shiti/mofazhiling.html>（该分类下**只有 Enable/Disable 两条**） | **不存在**。注册只能在开发者内容管理平台的「组件管理」里做，且需白名单 |
+| 3 | 「魔法指令」的 Python 注册接口（形如 `RegisterAICommand` / `AddMagicCommand`） | <https://mc.163.com/newdev/docs/api/jiekou/shiti/mofazhiling.html>（该分类下**只有 Enable/Disable 两条**） | 不存在。注册只能在开发者内容管理平台的「组件管理」里做，且需白名单 |
 | 4 | `aiCommand` 系统的独立事件文档页 | 事件索引表、事件·世界/实体/玩家/方块/物品/控制/UI/联机大厅各页 | **未找到**。`Minecraft/aiCommand` 只在「魔法指令功能」指南里出现，事件表里查不到 |
 | 5 | 魔法指令回调的完整参数表（除 `playerId` 外还有什么） | 同上指南页 | **未找到**，原文只写了「回调函数的参数包含了 playerId 参数」 |
 | 6 | 客户端侧的 `CustomCommandTrigger*ClientEvent` | 事件索引表全文 | **未找到**。自定义指令只有服务端触发事件 |
 | 7 | `CommandBlockContainerOpenEvent` 的完整参数表 | <https://mc.163.com/newdev/docs/api/shijian/fangkuai.html> 正文抽取 | 只取到「触发时机：玩家点击命令方块，尝试打开命令方块的设置界面」，字段被相邻条目挤压，**参数未取全** |
 | 8 | 「魔法指令」提示语的平台配置界面截图/字段定义 | <https://mcdev.webapp.163.com/#/login> | **登录墙**，只能确认入口存在，页面内容不可见 |
 | 9 | `apidocs.html` 的目录树 | <https://mc.163.com/m/dev/apidocs.html> | HTTP 200 但**正文空壳**（JS 渲染），只吐出「模组API文档 / 概述」两个词 |
-| 10 | 旧版 `mcdocs/1-ModAPI/...` 路径的接口页 | `https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/接口/命令/SetCommand.html` 等 | HTTP 200 但**全部返回同一个 6802 字节壳页**，旧 ModAPI 路径已废弃，须走 `newdev` 站 |
+| 10 | 旧版 `mcdocs/1-ModAPI/...` 路径的接口页 | `https://mc.163.com/dev/mcmanual/mc-dev/mcdocs/1-ModAPI/接口/命令/SetCommand.html` 等 | HTTP 200 但全部返回同一个 6802 字节壳页，旧 ModAPI 路径已废弃，须走 `newdev` 站 |
 | 11 | 官方对「魔法指令」上线版本/日期的说明 | 更新信息 3.10 / 3.9 页、`newdev` 搜索 | 版本更新页里无「魔法指令」上线条目；上线时间只见于第三方百科（5.3），**不算官方出处** |
 | 12 | nc 与这些接口之间的任何官方桥接（协议包级说明） | 本文档站全部页面 | **不存在**。官方文档只覆盖 ModAPI / Apollo / PresetAPI / ShaderSDK，无 Bedrock 协议层文档 |
 

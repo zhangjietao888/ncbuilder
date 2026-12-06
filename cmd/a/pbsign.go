@@ -40,7 +40,7 @@ func (a *App) cmdPBSign(args []string) error {
 
 	ai := func(cmd string) {
 		if err := a.conn.SendAICommandRaw(cmd); err != nil {
-			fmt.Printf("  ⚠ %s → %v\n", cmd, err)
+			fmt.Printf("  %s → %v\n", cmd, err)
 		}
 		time.Sleep(400 * time.Millisecond)
 	}
@@ -56,7 +56,7 @@ func (a *App) cmdPBSign(args []string) error {
 	// ③ 手上拿告示牌 + 选中 0 号槽
 	ai("/replaceitem entity @s slot.hotbar 0 oak_sign")
 	if err := a.conn.PBSelectHotbar(0); err != nil {
-		fmt.Println("  ⚠ 选中快捷栏失败:", err)
+		fmt.Println("  选中快捷栏失败:", err)
 	}
 	time.Sleep(400 * time.Millisecond)
 
@@ -66,18 +66,18 @@ func (a *App) cmdPBSign(args []string) error {
 	// ⑤ 点击垫底方块的 face=4，把手里的告示牌"亲手"放到 (x,y,z)
 	rtid, ok := blockmap.NEMCRuntimeID("minecraft:emerald_block")
 	if !ok {
-		fmt.Println("  ⚠ 查不到 emerald_block 的运行时 ID，用 0")
+		fmt.Println("  查不到 emerald_block 的运行时 ID，用 0")
 	}
 	if err := a.conn.PBPlaceBlock(protocol.BlockPos{int32(x + 1), int32(y), int32(z)}, 4, 0, rtid); err != nil {
 		return fmt.Errorf("PBPlaceBlock 失败: %w", err)
 	}
-	fmt.Printf("  ✔ 已点击垫底方块 (face=4) 放置告示牌，rtid=%d\n", rtid)
+	fmt.Printf("  已点击垫底方块 (face=4) 放置告示牌，rtid=%d\n", rtid)
 	time.Sleep(800 * time.Millisecond)
 
 	// ⑥ 覆写成正确的告示牌种类（PB：覆写不会导致 NBT 注入失败）
 	if os.Getenv("NC_PBS_FAST") != "" {
 		if err := a.conn.SendAICommandRaw(fmt.Sprintf("/setblock %d %d %d minecraft:standing_sign", x, y, z)); err != nil {
-			fmt.Println("  ⚠ setblock 覆写失败:", err)
+			fmt.Println("  setblock 覆写失败:", err)
 		}
 	} else {
 		ai(fmt.Sprintf("/setblock %d %d %d minecraft:standing_sign", x, y, z))
@@ -149,7 +149,7 @@ func (a *App) cmdPBSign(args []string) error {
 	if err := a.conn.SendRawBlockActorData(x, y, z, m); err != nil {
 		return fmt.Errorf("发 BlockActorData 失败: %w", err)
 	}
-	fmt.Printf("  ✔ 已发 BlockActorData，文字=%q\n", text)
+	fmt.Printf("  已发 BlockActorData，文字=%q\n", text)
 	// ⑧ PB 收尾：立刻备份该格再恢复（place_sign.go 的 BackupStructure/RevertStructure）。
 	// 结构备份/恢复走的是服务端自己的方块复制通道，而我们已经证实
 	// /structure save + /structure load 能把告示牌文字完整搬运，所以这一步有可能把 NBT 保住。
@@ -158,7 +158,7 @@ func (a *App) cmdPBSign(args []string) error {
 		ai(fmt.Sprintf("/structure save %s %d %d %d %d %d %d", name, x, y, z, x, y, z))
 		time.Sleep(600 * time.Millisecond)
 		ai(fmt.Sprintf("/structure load %s %d %d %d", name, x, y, z))
-		fmt.Println("  ✔ 已做 structure save + load 收尾")
+		fmt.Println("  已做 structure save + load 收尾")
 		time.Sleep(600 * time.Millisecond)
 	}
 	wait := 1200 * time.Millisecond

@@ -153,16 +153,16 @@ func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin,
 
 	// handleBreak 断线后的统一处理：停 → 存 → 冷却 → 重连
 	handleBreak := func(i int, why string) error {
-		a.info("\n  ⚠ %s，已停止导入\n", why)
+		a.info("\n  %s，已停止导入\n", why)
 		cp.Job = i
 		saveCheckpoint(*cp)
 		a.info("  进度已保存（已完整导完 %d 个 32×32 区块）\n", len(cp.Done32))
 		countdownSleep(reconnectCooldown)
 		if rerr := a.reconnect(); rerr != nil {
-			a.info("  ✘ 重连失败：%v\n", rerr)
+			a.info("  重连失败：%v\n", rerr)
 			return rerr
 		}
-		a.info("  ✔ 已重连，继续补导\n")
+		a.info("  已重连，继续补导\n")
 		lastReconnect = time.Now()
 		return nil
 	}
@@ -180,9 +180,9 @@ func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin,
 				importReconnectEvery, importReconnectCooldown)
 			countdownSleep(importReconnectCooldown)
 			if rerr := a.reconnect(); rerr != nil {
-				fmt.Printf("  ⚠ 定时重连失败：%v（继续用旧连接）\n", rerr)
+				fmt.Printf("  定时重连失败：%v（继续用旧连接）\n", rerr)
 			} else {
-				fmt.Println("  ✔ 定时重连完成，继续导入")
+				fmt.Println("  定时重连完成，继续导入")
 			}
 			lastReconnect = time.Now()
 		}
@@ -309,7 +309,7 @@ func (a *App) addTickingAreaForJob(j building.Job) error {
 		return nil
 	}
 
-	a.info("  ⚠ 任务 #%d 的常加载区域建不起来（%s / %s），这块可能丢方块\n",
+	a.info("  任务 #%d 的常加载区域建不起来（%s / %s），这块可能丢方块\n",
 		j.Index, strings.TrimSpace(msg), strings.TrimSpace(msg2))
 	return fmt.Errorf("tickingarea add 失败：%s", strings.TrimSpace(msg2))
 }
@@ -395,7 +395,7 @@ func (a *App) cmdReload1(args []string) error {
 	if ok, why := checkpointUsable(cp, a.serverCode); !ok {
 		return fmt.Errorf("不能续导：%s（换服/换任务请用 load1 重新起一份）", why)
 	} else if why != "" {
-		fmt.Printf("  ⚠ %s\n", why)
+		fmt.Printf("  %s\n", why)
 	}
 	if _, err := os.Stat(cp.File); err != nil {
 		return fmt.Errorf("断点里记的文件不在了：%s", cp.File)
@@ -450,7 +450,7 @@ func (a *App) cmdReload1(args []string) error {
 	// 多重判定：取三者里最保守的（宁可重导一片，不跳过没导的）
 	// 但切法变了（片数不同）时，旧片号指向的已不是同一块区域，必须作废。
 	if cp.Tiles > 0 && cp.Tiles != total {
-		fmt.Printf("  ⚠ 切法变了：断点记的是 %d 片，现在是 %d 片 → 旧片号作废，按机器人位置重新判定\n", cp.Tiles, total)
+		fmt.Printf("  切法变了：断点记的是 %d 片，现在是 %d 片 → 旧片号作废，按机器人位置重新判定\n", cp.Tiles, total)
 		counter, cpDone = 0, 0
 	}
 	start := counter
@@ -497,7 +497,7 @@ func (a *App) cmdReload1(args []string) error {
 		if attempt > 1 || a.conn == nil || a.conn.Dead() {
 			fmt.Printf("  … 续导第 %d 次尝试：先自动重连\n", attempt)
 			if err := a.reconnect(); err != nil {
-				fmt.Printf("  ⚠ 重连没成：%v（%v 后再试）\n", err, reconnectCooldown)
+				fmt.Printf("  重连没成：%v（%v 后再试）\n", err, reconnectCooldown)
 				time.Sleep(reconnectCooldown)
 				continue
 			}
@@ -514,14 +514,14 @@ func (a *App) cmdReload1(args []string) error {
 			clearCheckpoint()
 			clearTileProgress(key)
 			a.resumePending.Store(false)
-			fmt.Println("  ✔ 续导完成")
+			fmt.Println("  续导完成")
 			return nil
 		}
 		if !fatalImportError(runErr) {
 			return runErr
 		}
 		a.resumePending.Store(true) // 连接层打断：登记，等看门狗重连后自动续导
-		fmt.Printf("  ⚠ 中途被打断：%v\n", runErr)
+		fmt.Printf("  中途被打断：%v\n", runErr)
 		if next := loadCheckpoint(); next != nil {
 			cp = next
 		}

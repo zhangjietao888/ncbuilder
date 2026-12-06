@@ -75,7 +75,7 @@ func (a *App) cmdSignAB(args []string) error {
 	}
 	var all []placed
 
-	fmt.Printf("  ▸ 开始 5 组告示牌 NBT 实验，基准点 (%d,%d,%d)\n", x, y, z)
+	fmt.Printf("  开始 5 组告示牌 NBT 实验，基准点 (%d,%d,%d)\n", x, y, z)
 
 	for i, c := range cases {
 		// 设置/清理环境变量
@@ -87,7 +87,7 @@ func (a *App) cmdSignAB(args []string) error {
 
 		// ① 放一块告示牌
 		if err := a.conn.SendCommand(fmt.Sprintf("setblock %d %d %d minecraft:standing_sign", px, y, z)); err != nil {
-			fmt.Printf("  ✘ %s 放置失败: %v\n", c.label, err)
+			fmt.Printf("  %s 放置失败: %v\n", c.label, err)
 			continue
 		}
 		time.Sleep(400 * time.Millisecond)
@@ -101,15 +101,15 @@ func (a *App) cmdSignAB(args []string) error {
 		m := dial.BuildSignNBT(int32(px), int32(y), int32(z), c.text, "")
 		raw, encErr := nbt.MarshalEncoding(m, nbt.LittleEndian)
 		if encErr != nil {
-			fmt.Printf("  ✘ %s 编码失败: %v\n", c.label, encErr)
+			fmt.Printf("  %s 编码失败: %v\n", c.label, encErr)
 			continue
 		}
 		nb.Raw = raw
 		if err := a.conn.SendBlockNBT(nb, px, y, z); err != nil {
-			fmt.Printf("  ✘ %s 写入失败: %v\n", c.label, err)
+			fmt.Printf("  %s 写入失败: %v\n", c.label, err)
 			continue
 		}
-		fmt.Printf("  ✓ %-16s (%d,%d,%d) 写入 %q\n", c.label, px, y, z, c.text)
+		fmt.Printf("  %-16s (%d,%d,%d) 写入 %q\n", c.label, px, y, z, c.text)
 		all = append(all, placed{c: c, pos: pos})
 
 		// 清理环境变量，避免影响下一组
@@ -136,7 +136,7 @@ func (a *App) cmdSignAB(args []string) error {
 	}
 
 	// ③ 导出覆盖区域（含全部 5 块）
-	fmt.Println("  ▸ 导出校验区域…")
+	fmt.Println("  导出校验区域…")
 	minX := x - 2
 	maxX := x + len(cases)*2 + 2
 	dir, err := os.MkdirTemp("", "nc-signab-")
@@ -195,11 +195,11 @@ func (a *App) cmdSignAB(args []string) error {
 		fmt.Printf("  │ %-14s │ %-8s │ %-8s │ %-6s │\n", p.c.label, want, actual, verdict)
 	}
 	fmt.Println("  └────────────────┴──────────┴──────────┴────────┘")
-	fmt.Printf("\n  ▸ %d/%d 组保住了文本\n", kept, len(all))
+	fmt.Printf("\n  %d/%d 组保住了文本\n", kept, len(all))
 	if kept > 0 {
-		fmt.Println("  ✅ 找到可用组合 —— 用对应开关重新导入告示牌即可")
+		fmt.Println("  找到可用组合 —— 用对应开关重新导入告示牌即可")
 	} else {
-		fmt.Println("  ❌ 五组全被清空 —— 说明服务端清洗与这些字段无关，得走编辑会话（OpenSign）")
+		fmt.Println("  五组全被清空 —— 说明服务端清洗与这些字段无关，得走编辑会话（OpenSign）")
 	}
 	return nil
 }

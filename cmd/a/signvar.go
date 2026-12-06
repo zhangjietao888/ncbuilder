@@ -105,7 +105,7 @@ func buildSignVariant(variant int, text string, x, y, z int32) map[string]any {
 // cmdSignVar 用法：signvar <x> <y> <z> <文字> <变体号>
 func (a *App) cmdSignVar(args []string) {
 	if a.conn == nil || a.conn.Dead() {
-		fmt.Println("  ✘ 还没连上服务器")
+		fmt.Println("  还没连上服务器")
 		return
 	}
 	if len(args) < 5 {
@@ -129,13 +129,13 @@ func (a *App) cmdSignVar(args []string) {
 		Position: pos,
 		NBTData:  nbtMap,
 	}); err != nil {
-		fmt.Printf("  ✘ 发送失败：%v\n", err)
+		fmt.Printf("  发送失败：%v\n", err)
 		return
 	}
 	time.Sleep(1500 * time.Millisecond)
 	if a.conn.Dead() {
-		fmt.Println("  ✘ 发完连接断了（这个形状被拒）")
+		fmt.Println("  发完连接断了（这个形状被拒）")
 		return
 	}
-	fmt.Println("  ✔ 发完连接还活着")
+	fmt.Println("  发完连接还活着")
 }

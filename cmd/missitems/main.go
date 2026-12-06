@@ -59,12 +59,12 @@ func itemsOf(nb building.BlockNBT) []it {
 func main() {
 	a, err := building.Open(os.Args[1])
 	if err != nil {
-		fmt.Println("✘", err)
+		fmt.Println("", err)
 		return
 	}
 	b, err := building.Open(os.Args[2])
 	if err != nil {
-		fmt.Println("✘", err)
+		fmt.Println("", err)
 		return
 	}
 	srcIdx := map[[3]int][]it{}

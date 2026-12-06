@@ -382,7 +382,7 @@ func main() {
 		}
 	}
 	if !opened {
-		say("✘ 铁砧始终没打开")
+		say("铁砧始终没打开")
 		return
 	}
 
@@ -403,7 +403,7 @@ func main() {
 		mu.Unlock()
 	}
 	if item0.Stack.Count == 0 {
-		say("✘ 背包里没有物品")
+		say("背包里没有物品")
 		return
 	}
 
@@ -476,11 +476,11 @@ func main() {
 	}
 	mu.Unlock()
 	if n2 == 0 {
-		say("✘ 没有收到 ItemStackResponse")
+		say("没有收到 ItemStackResponse")
 	} else if last2.Status == protocol.ItemStackResponseStatusOK {
-		say("✅ 改名成功：%s", *newName)
+		say("改名成功：%s", *newName)
 	} else {
-		say("✘ 改名被拒 status=%d", last2.Status)
+		say("改名被拒 status=%d", last2.Status)
 	}
 }
 

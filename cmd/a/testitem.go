@@ -33,13 +33,13 @@ func (a *App) cmdTestItem(args []string) error {
 	// 先把箱子摆上（AI 命令通道）
 	cmd := fmt.Sprintf("/setblock %d %d %d minecraft:chest", x, y, z)
 	if err := a.conn.SendAICommandRaw(cmd); err != nil {
-		fmt.Println("  ⚠ 发 setblock 失败:", err)
+		fmt.Println("  发 setblock 失败:", err)
 	}
 	time.Sleep(700 * time.Millisecond)
 
 	// 构造 chest 的方块实体 NBT：Items 里放一把带改名 + 附魔的钻石剑
 	//
-	// ⚠️ 2026-12-03 实测：导出 hexdump 显示物品被存成 tag:{tag:{Damage:0}} —— 双层嵌套。
+	// ️ 2026-12-03 实测：导出 hexdump 显示物品被存成 tag:{tag:{Damage:0}} —— 双层嵌套。
 	// 说明我们自己写入时多包了一层 "tag"。这里做成两种模式做对照：
 	//   NC_ITEM_MODE=tag（默认，display/ench 放在 tag 里）
 	//   NC_ITEM_MODE=direct（display/ench 直接挂在物品上，不再包 tag）
@@ -90,7 +90,7 @@ func (a *App) cmdTestItem(args []string) error {
 	if err := a.conn.SendRawBlockActorData(x, y, z, m); err != nil {
 		return fmt.Errorf("SendRawBlockActorData 失败: %w", err)
 	}
-	fmt.Printf("  ✔ 已发容器 BlockActorData (%d,%d,%d)，物品名=%q + 锋利5\n", x, y, z, name)
+	fmt.Printf("  已发容器 BlockActorData (%d,%d,%d)，物品名=%q + 锋利5\n", x, y, z, name)
 	time.Sleep(1500 * time.Millisecond)
 
 	found := false

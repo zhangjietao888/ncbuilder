@@ -193,9 +193,9 @@ func (a *App) cmdProbe(args []string) error {
 	time.Sleep(time.Duration(waitMS) * time.Millisecond)
 	got := dump("ClickBlock 之后 2.5s")
 	if got[packet.IDOpenSign] > 0 {
-		fmt.Println("  ✅ 服务端回了 OpenSign —— 点击姿势是对的，编辑器被打开了")
+		fmt.Println("  服务端回了 OpenSign —— 点击姿势是对的，编辑器被打开了")
 	} else {
-		fmt.Println("  ❌ 服务端没有回 OpenSign —— 这次点击没被当成「打开告示牌编辑器」")
+		fmt.Println("  服务端没有回 OpenSign —— 这次点击没被当成「打开告示牌编辑器」")
 	}
 
 	if doEdit {

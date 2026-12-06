@@ -36,7 +36,7 @@ replaceitem block %d %d %d slot.container %d %s %d %d %s
 已用钻石剑个1替换了…第3个槽位                     ← 不带 NBT 就成功
 ```
 
-**第 7 个参数（NBT）只要非空就 fail。** prism 模板里那个 `%s` 在本服只能传空串。
+第 7 个参数（NBT）只要非空就 fail。 prism 模板里那个 `%s` 在本服只能传空串。
 
 ### ② BlockActorData 写文本 → 被清空
 
@@ -61,7 +61,7 @@ StartItemUseOn（开容器/铁砧用的那个）→ 直接断连
 
 ```
 nc> openctr 25121 130 25120 minecraft:chest
-  ✘ 打不开：发 StartItemUseOn 失败: write packet …（连接被服务端断开）
+  失败 打不开：发 StartItemUseOn 失败: write packet …（连接被服务端断开）
 ```
 
 ## 结论

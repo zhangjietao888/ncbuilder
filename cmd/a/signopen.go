@@ -37,7 +37,7 @@ func (a *App) cmdSignOpen(args []string) error {
 
 	ai := func(cmd string) {
 		if err := a.conn.SendAICommandRaw(cmd); err != nil {
-			fmt.Printf("  ⚠ %s → %v\n", cmd, err)
+			fmt.Printf("  %s → %v\n", cmd, err)
 		}
 		time.Sleep(400 * time.Millisecond)
 	}
@@ -51,7 +51,7 @@ func (a *App) cmdSignOpen(args []string) error {
 
 	// ③ 空手
 	if err := a.conn.ClearHandPub(); err != nil {
-		fmt.Println("  ⚠ 清空手持失败:", err)
+		fmt.Println("  清空手持失败:", err)
 	}
 	time.Sleep(250 * time.Millisecond)
 
@@ -62,18 +62,18 @@ func (a *App) cmdSignOpen(args []string) error {
 	got := false
 	for _, face := range []int32{0, 1, 4, 5, 2, 3} {
 		if err := a.conn.OpenSignAt(pos, face, rtid); err != nil {
-			fmt.Printf("  ✘ 点击(face=%d)失败: %v\n", face, err)
+			fmt.Printf("  点击(face=%d)失败: %v\n", face, err)
 			return nil
 		}
 		front, ok := a.conn.WaitSignOpenPub(pos, 1200*time.Millisecond)
 		if ok {
-			fmt.Printf("  ✔ face=%d 收到 OpenSign（front=%v）\n", face, front)
+			fmt.Printf("  face=%d 收到 OpenSign（front=%v）\n", face, front)
 			got = true
 			break
 		}
 	}
 	if !got {
-		fmt.Println("  ✘ 六个面都试过，没有 OpenSign")
+		fmt.Println("  六个面都试过，没有 OpenSign")
 	}
 
 	// ⑤ 写文本
@@ -82,7 +82,7 @@ func (a *App) cmdSignOpen(args []string) error {
 		if err := a.conn.SendRawBlockActorData(x, y, z, m); err != nil {
 			return fmt.Errorf("发 BlockActorData 失败: %w", err)
 		}
-		fmt.Printf("  ✔ 已发文字=%q\n", text)
+		fmt.Printf("  已发文字=%q\n", text)
 		time.Sleep(800 * time.Millisecond)
 	}
 	return nil

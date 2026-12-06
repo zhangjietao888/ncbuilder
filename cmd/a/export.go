@@ -199,7 +199,7 @@ func (a *App) cmdExport(args []string) error {
 	// 这里最多补两次：先把机器人往上抬 8 格（换加载视角）再重新抓。
 	if len(blocks) == 0 {
 		for attempt := 1; attempt <= 2; attempt++ {
-			fmt.Printf("  ⚠ 区域为空，%d 秒后重试（第 %d 次）…\n", 4*attempt, attempt)
+			fmt.Printf("  区域为空，%d 秒后重试（第 %d 次）…\n", 4*attempt, attempt)
 			time.Sleep(time.Duration(4*attempt) * time.Second)
 			_ = a.conn.SendCommand(fmt.Sprintf("tp %d %d %d", (x1+x2)/2, (y1+y2)/2+8+attempt*4, (z1+z2)/2))
 			time.Sleep(4 * time.Second)
@@ -209,7 +209,7 @@ func (a *App) cmdExport(args []string) error {
 			printExportProgressDone()
 			if err2 == nil && len(b2) > 0 {
 				blocks, entities = b2, e2
-				fmt.Printf("  ✔ 重试成功：抓到 %d 个方块\n", len(blocks))
+				fmt.Printf("  重试成功：抓到 %d 个方块\n", len(blocks))
 				break
 			}
 		}
@@ -238,7 +238,7 @@ func (a *App) cmdExport(args []string) error {
 	if info, err := os.Stat(path); err == nil {
 		size = info.Size()
 	}
-	fmt.Printf("  ✔ 导出完成：方块 %d 个（写出 %d），带 NBT 的方块实体 %d 个（写出 %d），耗时 %s\n",
+	fmt.Printf("  导出完成：方块 %d 个（写出 %d），带 NBT 的方块实体 %d 个（写出 %d），耗时 %s\n",
 		len(blocks), n, len(entities), entN, elapsed.Round(time.Millisecond))
 	fmt.Printf("    文件：%s（%s，%s布局）\n", path, humanSize(size), layoutLabel(layout))
 	// 排障：确认原始载荷落盘开关真的生效了（NC_GRAB_RAW=<目录>）

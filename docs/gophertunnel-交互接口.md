@@ -56,7 +56,7 @@ gophertunnel 里"玩家交互"实际有四条并行管线，先把它们分开�
   → 想在这个包里塞交互，**必须同时把对应的 bit 置起来**，否则结构不会被编码。
 - `protocol.UseItemTransactionData.Marshal`（`protocol/inventory.go:240-251`）写字段顺序是
   ActionType → TriggerType → BlockPosition → BlockFace → HotBarSlot → HeldItem → Position → ClickedPosition → BlockRuntimeID → ClientPrediction。
-  注意 **`LegacyRequestID` / `LegacySetItemSlots` / `Actions` 三个字段不参与 Marshal**（在 `packet/inventory_transaction.go:48-56` 里由外层写），
+  注意 `LegacyRequestID` / `LegacySetItemSlots` / `Actions` 三个字段不参与 Marshal（在 `packet/inventory_transaction.go:48-56` 里由外层写），
   所以把 `UseItemTransactionData` 塞进 `PlayerAuthInput.ItemInteractionData` 时这几个字段是空的 —— 这是设计如此。
 - 老管线里 `InventoryTransaction` 的 `TransactionData` 是接口（`protocol.InventoryTransactionData`，`protocol/inventory.go:67-70`），
   类型 ID 由 `lookupTransactionDataType`（`protocol/inventory.go:92-108`）映射：0=Normal、1=Mismatch、2=UseItem、3=UseItemOnEntity、4=ReleaseItem。
@@ -102,7 +102,7 @@ gophertunnel 里"玩家交互"实际有四条并行管线，先把它们分开�
   │                    ContainerInfo[].SlotInfo[] 给出新数量/新 netID
 ```
 
-- `ItemStackResponse.Marshal`（`protocol/item_stack.go:226-232`）**只有 Status==0（OK）才写 ContainerInfo**。
+- `ItemStackResponse.Marshal`（`protocol/item_stack.go:226-232`）只有 Status==0（OK）才写 ContainerInfo。
   所以解析时看到 Status≠0 就直接当"这次操作被拒"。
 - `StackResponseSlotInfo.Marshal` 里有一条强制校验（`protocol/item_stack.go:276-278`）：
   `Slot != HotbarSlot` 会直接 `InvalidValue` 报错。构造回包时两个字段必须相等。
@@ -121,13 +121,13 @@ gophertunnel 里"玩家交互"实际有四条并行管线，先把它们分开�
 ```
 
 `ModalFormResponse.ResponseData` 与 `CancelReason` 都是 `protocol.Optional[...]`（`packet/modal_form_response.go:22-24`），
-所以"玩家点 X 关掉表单"时 **ResponseData 是 absent，不是 `null` 字节数组**——两种"取消"要分清。
+所以"玩家点 X 关掉表单"时 ResponseData 是 absent，不是 `null` 字节数组——两种"取消"要分清。
 
 ---
 
 ## 二、逐个包详解
 
-> 每个包给五项：**ID / 方向 / 源码位置 / 字段表 / 用途（含"nc 能拿来干什么"）**。
+> 每个包给五项：ID / 方向 / 源码位置 / 字段表 / 用途（含"nc 能拿来干什么"）。
 > 字段类型一律照抄源码，`protocol.X` 表示结构体来自 `minecraft/protocol/`。
 
 ---
@@ -166,7 +166,7 @@ gophertunnel 里"玩家交互"实际有四条并行管线，先把它们分开�
 **触发时机**：点方块/点实体/丢物品/吃食物/拉弓（释放）时由客户端发；服务端做权威背包同步时也发。
 
 **能拿来干什么**：
-- 读：`Actions[].NewItem.StackNetworkID` 是**唯一可靠的 StackNetworkID 来源**（`InventoryContent` 在网易服上给不全）→ nc 的 `invTracker` 就是干这个的（`internal/dial/inventory.go:33-43`）。
+- 读：`Actions[].NewItem.StackNetworkID` 是唯一可靠的 StackNetworkID 来源（`InventoryContent` 在网易服上给不全）→ nc 的 `invTracker` 就是干这个的（`internal/dial/inventory.go:33-43`）。
 - 写：构造 `UseItemTransactionData{ActionType:0, BlockPosition, BlockFace, HotBarSlot, HeldItem, BlockRuntimeID}` 即可"点方块"（`cmd/clicktest/main.go:122-132`、`cmd/anvil/main.go:332-344` 是现成样例）。
 - 坑：`BlockRuntimeID` 必须是**该服**的 NEMC 运行时 ID（nc 用 `internal/blockmap.NEMCRuntimeID`），填 0 交互会被静默丢弃（`cmd/anvil/main.go:326-331` 注释）。
 
@@ -179,7 +179,7 @@ gophertunnel 里"玩家交互"实际有四条并行管线，先把它们分开�
 | ID | `144`（0x90，`id.go:147`） |
 | 方向 | **C2S only** |
 | 源码 | `packet/player_auth_input.go`（结构体 107-158，ID 161-163，Marshal 165-200；bitset 大小常量 8 行；InputFlag 常量 10-76；InputMode 78-82；PlayMode 84-95；InteractionModel 97-101） |
-| 代码里明确写了 | "The client will send this packet once every tick."（第 106 行）→ **每 tick 一包，不能只发一次**（`cmd/anvil/main.go:203` 注释也踩过这个坑） |
+| 代码里明确写了 | "The client will send this packet once every tick."（第 106 行）→ 每 tick 一包，不能只发一次（`cmd/anvil/main.go:203` 注释也踩过这个坑） |
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -209,7 +209,7 @@ gophertunnel 里"玩家交互"实际有四条并行管线，先把它们分开�
 - nc 已有：`cmd/anvil/main.go:204-240` 起了一个 50ms ticker 持续发 `PlayerAuthInput`，把交互挂到下一个 tick 的 `ItemInteractionData` 上；这是"在服务器权威移动服上让点击生效"的正确姿势。
 - 可增强：`BlockActions` 是**服务端权威挖掘**的入口（`InputFlagPerformBlockActions`），
   每个 `PlayerBlockAction.Action` 取值来自 `protocol/player.go:8-47` 的 `PlayerAction*` 常量，
-  且 `PlayerBlockAction.Marshal`（`protocol/player.go:132-139`）**只对 StartBreak(0)/AbortBreak(1)/CrackBreak(18)/PredictDestroyBlock(26)/ContinueDestroyBlock(27) 这 5 个 action 写 BlockPos+Face**，其它 action 只有 `Action int32` 一个字段。
+  且 `PlayerBlockAction.Marshal`（`protocol/player.go:132-139`）只对 StartBreak(0)/AbortBreak(1)/CrackBreak(18)/PredictDestroyBlock(26)/ContinueDestroyBlock(27) 这 5 个 action 写 BlockPos+Face，其它 action 只有 `Action int32` 一个字段。
   → 想挖方块就走这个，而不是 `PlayerAction` 包。
 
 ---
@@ -232,11 +232,11 @@ gophertunnel 里"玩家交互"实际有四条并行管线，先把它们分开�
 
 常用 `ActionType`（`protocol/player.go:8-47`）：
 `0` StartBreak、`1` AbortBreak、`2` StopBreak、`3` GetUpdatedBlock、`4` DropItem、`7` Respawn、`18` CrackBreak、
-**`25` StartBuildingBlock**、`26` PredictDestroyBlock、`27` ContinueDestroyBlock、**`28` StartItemUseOn**、**`29` StopItemUseOn**、`30` HandledTeleport、`31` MissedSwing、`34` StartFlying、`35` StopFlying、`37` StartUsingItem。
+**`25` StartBuildingBlock**、`26` PredictDestroyBlock、`27` ContinueDestroyBlock、`28` StartItemUseOn、`29` StopItemUseOn、`30` HandledTeleport、`31` MissedSwing、`34` StartFlying、`35` StopFlying、`37` StartUsingItem。
 
 **触发时机**：破坏方块起止、丢物品、重生、开始/停止"用物品点方块"、开始飞行等。
 
-**能拿来干什么**：`StartItemUseOn`/`StopItemUseOn` 是"点击方块"的**前置信号**，很多服要求先来一发再认 `InventoryTransaction`（`cmd/anvil/main.go:321-349` 就是 StartItemUseOn → 塞 interaction → StopItemUseOn）；
+**能拿来干什么**：`StartItemUseOn`/`StopItemUseOn` 是"点击方块"的前置信号，很多服要求先来一发再认 `InventoryTransaction`（`cmd/anvil/main.go:321-349` 就是 StartItemUseOn → 塞 interaction → StopItemUseOn）；
 `StartBuildingBlock(25)` 是放置方块动作（`cmd/clicktest/main.go:133-137`）。丢物品（`DropItem=4`）能配合 `InventoryTransaction` 做"丢出"。
 
 ---
@@ -256,7 +256,7 @@ gophertunnel 里"玩家交互"实际有四条并行管线，先把它们分开�
 | `TargetEntityRuntimeID` | `uint64` | 目标实体；OpenInventory 时为空 |
 | `Position` | `protocol.Optional[mgl32.Vec3]` | MouseOverEntity 时为悬停相对位置；LeaveVehicle 时为下车落点 |
 
-**能拿来干什么**：`InteractActionOpenInventory(6)` 是**让服务端把玩家主背包同步下来的开关**。
+**能拿来干什么**：`InteractActionOpenInventory(6)` 是让服务端把玩家主背包同步下来的开关。
 nc 已在 `cmd/itempeek/main.go:127-132` 用 `Interact{ActionType:6}` + `ContainerClose{WindowID:0}` 强制刷一次背包。
 （`ContainerClose.WindowID=0` 关的是主背包窗口，配合 Open 形成一次"打开-关闭"刷新。）
 
@@ -310,7 +310,7 @@ nc 已在 `cmd/itempeek/main.go:127-132` 用 `Interact{ActionType:6}` + `Contain
 
 `protocol.StackRequestSlotInfo`（`protocol/item_stack.go:604-613`）：`Container FullContainerName`、`Slot byte`、`StackNetworkID int32`。
 
-**能拿来干什么**：这是**背包自动化的唯一正路**——挪物品、合成、附魔、铁砧改名、从创造栏取物。
+**能拿来干什么**：这是背包自动化的唯一正路——挪物品、合成、附魔、铁砧改名、从创造栏取物。
 nc 已在 `cmd/anvil/main.go:415-421`（Take 请求：背包→铁砧输入槽）和 `456-468`（CraftRecipeOptional + Consume + Place：改名）验证过整条链路。
 
 ---
@@ -332,7 +332,7 @@ nc 已在 `cmd/anvil/main.go:415-421`（Take 请求：背包→铁砧输入槽�
 `StackResponseContainerInfo`（235-242）：`Container FullContainerName`、`SlotInfo []StackResponseSlotInfo`。
 `StackResponseSlotInfo`（251-268）：`Slot byte`、`HotbarSlot byte`、`Count byte`、`StackNetworkID int32`、`CustomName string`、`FilteredCustomName string`、`DurabilityCorrection int32`。
 
-**能拿来干什么**：判断一次背包操作成功/失败、**拿到新 StackNetworkID 和真实 Count**（服务端权威值），
+**能拿来干什么**：判断一次背包操作成功/失败、拿到新 StackNetworkID 和真实 Count（服务端权威值），
 比等 `InventorySlot` 更快更准。`CustomName` 还能直接读到铁砧改名结果。
 
 ---
@@ -349,7 +349,7 @@ nc 已在 `cmd/anvil/main.go:415-421`（Take 请求：背包→铁砧输入槽�
 |---|---|---|
 | `WindowID` | `byte` | 必须与 `ContainerOpen` 里的一致 |
 | `ContainerType` | `byte` | 用于客户端校验关闭请求是否合法 |
-| `ServerSide` | `bool` | 是否服务端强制关闭；**置错客户端会忽略并回 PacketViolationWarning** |
+| `ServerSide` | `bool` | 是否服务端强制关闭；置错客户端会忽略并回 PacketViolationWarning |
 
 **能拿来干什么**：
 - 读：`WindowID` 变化是判断"当前打开了哪个窗口"的状态机依据。
@@ -372,8 +372,8 @@ nc 已在 `cmd/anvil/main.go:415-421`（Take 请求：背包→铁砧输入槽�
 | `AddBlockNBT` | `bool` | 是否连方块 NBT 一起带走（带 NBT 的物品放下后与原方块等值） |
 | `HotBarSlot` | `byte` | 拾取时手持的槽位；空则放入此槽 |
 
-**能拿来干什么**：创造模式下"吸取方块"（中键）。自动化里可用于**快速获得带 NBT 的方块物品**（如带内容的箱子、带文本的告示牌），
-是复制容器内容再放下的最短路径。注：**本地 gophertunnel 副本没有 `PlayerBlockPickRequest` 这个包**
+**能拿来干什么**：创造模式下"吸取方块"（中键）。自动化里可用于快速获得带 NBT 的方块物品（如带内容的箱子、带文本的告示牌），
+是复制容器内容再放下的最短路径。注：本地 gophertunnel 副本没有 `PlayerBlockPickRequest` 这个包
 （全目录 grep `PlayerBlockPickRequest|IDPlayerBlockPickRequest` 无匹配），所谓"玩家方块拾取"就是本包。
 
 ---
@@ -392,7 +392,7 @@ nc 已在 `cmd/anvil/main.go:415-421`（Take 请求：背包→铁砧输入槽�
 | `HotBarSlot` | `byte` | 手持槽位；空则放入 |
 | `WithData` | `bool` | 是否请求实体元数据（metadata） |
 
-**能拿来干什么**：拿到"能刷出该实体的刷怪蛋"。注意字段是 **uniqueID**，取值要用 `AddActor` / `SetActorData` 里的 `EntityUniqueID`，
+**能拿来干什么**：拿到"能刷出该实体的刷怪蛋"。注意字段是 uniqueID，取值要用 `AddActor` / `SetActorData` 里的 `EntityUniqueID`，
 而 `PlayerAction.EntityRuntimeID` 那套是 runtimeID，两者不能混（这是最容易踩的坑）。
 `WithData=true` 的返回物会带实体 NBT，做 NPC/生物镜像时有用。
 
@@ -403,7 +403,7 @@ nc 已在 `cmd/anvil/main.go:415-421`（Take 请求：背包→铁砧输入槽�
 任务清单里列了这个包，但**本地副本不存在**（`packet/` 全目录 grep 无匹配，`id.go` 也无对应常量）。
 Bedrock 侧"玩家方块拾取"就是 2.1.8 的 `BlockPickRequest(34)`；
 `EntityPickRequest` 则是 2.1.9 的 `ActorPickRequest(35)`（gophertunnel 的命名差异）。
-→ **写代码时按本地名字来，别按 wiki 上的名字 import，会编译不过。**
+→ 写代码时按本地名字来，别按 wiki 上的名字 import，会编译不过。
 
 ---
 
@@ -424,7 +424,7 @@ Bedrock 侧"玩家方块拾取"就是 2.1.8 的 `BlockPickRequest(34)`；
 
 编码用 `nbt.NetworkLittleEndian`（第 27 行）。
 
-**能拿来干什么**：这是**写告示牌 / 写容器内容 / 写命令方块**的唯一出入口，nc 用得最重：
+**能拿来干什么**：这是写告示牌 / 写容器内容 / 写命令方块的唯一出入口，nc 用得最重：
 - `internal/dial/blocknbt.go:76`、`182`（写 NBT 方块）
 - `internal/dial/dial.go:542-571`（调试：手工用 `protocol.NewReader` + `rd.NBT(&m, nbt.NetworkLittleEndian)` 解出来看）
 - 读箱子内容的另一条路：容器方块的 `Items` 列表就在 NBT 里（`internal/dial/blocknbt.go:331 itemsFromNBT`）
@@ -446,7 +446,7 @@ Bedrock 侧"玩家方块拾取"就是 2.1.8 的 `BlockPickRequest(34)`；
 | `Flags` | `uint32` | 1=Neighbours、2=Network、4=NoGraphics、8=Priority（7-12）；一般只发 2 |
 | `Layer` | `uint32` | 世界层（0 是默认层） |
 
-**能拿来干什么**：**判定"我放的方块成功了没有"的最快信号**（`cmd/placeprobe/main.go:90`、`cmd/anvil/main.go:167` 都靠它）。
+**能拿来干什么**：判定"我放的方块成功了没有"的最快信号（`cmd/placeprobe/main.go:90`、`cmd/anvil/main.go:167` 都靠它）。
 配合本地 `blockmap` 反查 runtimeID → 方块名，就能做"放置结果断言"。
 写方向也行（S2C 表里有），但**改本地世界视图没意义**，服务端不受影响。
 
@@ -469,7 +469,7 @@ Bedrock 侧"玩家方块拾取"就是 2.1.8 的 `BlockPickRequest(34)`；
 | `EntityUniqueID` | `uint64` | 涉及的坠落方块实体 uniqueID |
 | `TransitionType` | `uint64` | 1=BlockToEntity、2=EntityToBlock（7-10） |
 
-**能拿来干什么**：只在**沙砾/铁砧下落、活塞推方块**这类"方块↔实体"过渡时出现。
+**能拿来干什么**：只在沙砾/铁砧下落、活塞推方块这类"方块↔实体"过渡时出现。
 做"活塞机器 / 掉落沙自动化"时的状态信号；普通放置不用管它。
 调试价值：它出现说明该位置有实体参与，此时 `UpdateBlock` 可能不单独发。
 
@@ -503,7 +503,7 @@ Bedrock 侧"玩家方块拾取"就是 2.1.8 的 `BlockPickRequest(34)`；
 | 9800 / 9801 | `AllPlayersSleeping` / `SleepingPlayers` | 睡觉状态 |
 | 0x4000 | `ParticleLegacyEvent` | 兼容旧事件（`EventData` 里再套一层） |
 
-**能拿来干什么**：服务端**真正承认**的破坏/激活信号。相比监听 `UpdateBlock`（会被相邻更新干扰），
+**能拿来干什么**：服务端真正承认的破坏/激活信号。相比监听 `UpdateBlock`（会被相邻更新干扰），
 `LevelEventParticlesDestroyBlock(2001)` 只在真破坏时发，做"挖矿脚本是否生效"的判定更干净。
 `EventData` 带 runtimeID，能反查被破坏的是什么方块。
 
@@ -520,7 +520,7 @@ Bedrock 侧"玩家方块拾取"就是 2.1.8 的 `BlockPickRequest(34)`；
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `WindowID` | `byte` | 新窗口号；后续 `ContainerClose` 要用它 |
-| `ContainerType` | `byte` | 窗口类型（`protocol/container.go:70-109`，`ContainerTypeInventory = iota - 1` 起算 → **0=Chest、1=Workbench、2=Furnace、3=Enchantment、4=BrewingStand、5=Anvil…**） |
+| `ContainerType` | `byte` | 窗口类型（`protocol/container.go:70-109`，`ContainerTypeInventory = iota - 1` 起算 → 0=Chest、1=Workbench、2=Furnace、3=Enchantment、4=BrewingStand、5=Anvil…） |
 | `ContainerPosition` | `protocol.BlockPos` | 容器方块位置；必须真是容器方块 |
 | `ContainerEntityUniqueID` | `int64` | 实体容器（马、船箱）时使用 |
 
@@ -548,7 +548,7 @@ Bedrock 侧"玩家方块拾取"就是 2.1.8 的 `BlockPickRequest(34)`；
 熔炉：`0`=TickCount、`1`=LitTime、`2`=LitDuration、`4`=FuelAux（第 7-13 行，3 是占位）。
 酿造台：`0`=BrewTime、`1`=FuelAmount、`2`=FuelTotal（15-19）。
 
-**能拿来干什么**：**读熔炉烧到哪了**（`Key=0` 是当前燃烧剩余 tick，`Key=1/2` 判断是否在烧）。
+**能拿来干什么**：读熔炉烧到哪了（`Key=0` 是当前燃烧剩余 tick，`Key=1/2` 判断是否在烧）。
 做自动熔炼/自动酿造时，这是唯一能拿到进度的地方（`InventoryContent` 只给物品，不给进度）。
 
 ---
@@ -568,7 +568,7 @@ Bedrock 侧"玩家方块拾取"就是 2.1.8 的 `BlockPickRequest(34)`；
 | `Container` | `protocol.FullContainerName` | 容器标识（动态容器支持） |
 | `StorageItem` | `protocol.ItemInstance` | 作为容器载体的物品（bundle/潜影盒），非动态容器时留空 |
 
-**能拿来干什么**：**读箱子内容的正解**。开箱后会紧跟一包 `InventoryContent`，`Content[i]` 就是第 i 格。
+**能拿来干什么**：读箱子内容的正解。开箱后会紧跟一包 `InventoryContent`，`Content[i]` 就是第 i 格。
 注意 `StackNetworkID==0` 表示空格；`Content` 可能比真实槽数长，按 `len(Content)` 遍历即可。
 nc 已在 `internal/dial/inventory.go:44-61` 用它兜底填背包快照。
 
@@ -590,7 +590,7 @@ nc 已在 `internal/dial/inventory.go:44-61` 用它兜底填背包快照。
 | `StorageItem` | `protocol.ItemInstance` | 载体物品（同上） |
 | `NewItem` | `protocol.ItemInstance` | 覆盖该槽的新物品 |
 
-**能拿来干什么**：单格增量更新——**监听它就能实时跟背包/箱子变化**，比反复读 `InventoryContent` 省事。
+**能拿来干什么**：单格增量更新——监听它就能实时跟背包/箱子变化，比反复读 `InventoryContent` 省事。
 做"物品被消耗/获得"的即时检测（如自动合成后确认产出）就靠它。
 nc 在 `internal/dial/inventory.go:62-72` 用它更新快照。
 
@@ -611,7 +611,7 @@ nc 在 `internal/dial/inventory.go:62-72` 用它更新快照。
 | `FormID` | `uint32` | 表单 ID；客户端提交时原样带回 |
 | `FormData` | `[]byte` | JSON（`io.ByteSlice` 编码）——类型由 JSON 里的 `type` 决定：`modal`/`form`/`custom_form` |
 
-**能拿来干什么**：服务器菜单（商店/传送/领地）的入口。**读它 = 拿到服务器 UI 的原始 JSON**，
+**能拿来干什么**：服务器菜单（商店/传送/领地）的入口。读它 = 拿到服务器 UI 的原始 JSON，
 可以自动解析出按钮列表，再发 `ModalFormResponse` 自动点按钮（典型用途：自动领奖、自动确认弹窗）。
 `FormData` 是原始字节，自己 `json.Unmarshal` 即可，库里不解析。
 
@@ -630,7 +630,7 @@ nc 在 `internal/dial/inventory.go:62-72` 用它更新快照。
 | `CancelReason` | `protocol.Optional[uint8]` | 0=UserClosed、1=UserBusy |
 
 **能拿来干什么**：自动应答服务器表单。构造时二者都是 `protocol.Optional`，
-用 `protocol.Option(...)` 赋值——**别直接赋值 `[]byte`，会类型不匹配**。
+用 `protocol.Option(...)` 赋值——别直接赋值 `[]byte`，会类型不匹配。
 "玩家点 X"= `ResponseData` absent + `CancelReason=0`。
 
 #### 2.3.3 `ServerSettingsRequest`
@@ -639,10 +639,10 @@ nc 在 `internal/dial/inventory.go:62-72` 用它更新快照。
 |---|---|
 | ID | `102`（0x66，`id.go:105`） |
 | 方向 | **C2S**（`pool.go:317`） |
-| 源码 | `packet/server_settings_request.go`（结构体 9-11，ID 14-16，Marshal 18 —— **无字段，Marshal 是空实现**） |
+| 源码 | `packet/server_settings_request.go`（结构体 9-11，ID 14-16，Marshal 18 —— 无字段，Marshal 是空实现） |
 
 **能拿来干什么**：请求服务器设置页（等同 `ServerSettingsResponse` 的触发器）。
-自动化里作用有限，唯一用途是**迫使服务端下发 `ServerSettingsResponse(103)`**，
+自动化里作用有限，唯一用途是迫使服务端下发 `ServerSettingsResponse(103)`，
 从里面拿服务器级自定义设置 JSON。
 
 #### 2.3.4 `CommandRequest`
@@ -661,9 +661,9 @@ nc 在 `internal/dial/inventory.go:62-72` 用它更新快照。
 | `Version` | `string` | 命令版本（当前无功能） |
 
 `Origin` 取值 `protocol/command.go:233-250`：`0`=Player、`1`=Block、`2`=MinecartBlock、`3`=DevConsole、`4`=Test、`5`=AutomationPlayer、`6`=ClientAutomation、`7`=DedicatedServer、`8`=Entity、`9`=Virtual、`10`=GameArgument、`11`=EntityServer、`12`=Precompiled、`13`=GameDirectorEntityServer、`14`=Script、`15`=Executor。
-**`PlayerUniqueID` 只在 Origin 为 DevConsole(3)/Test(4) 时才写**（注释 267-270 行）。
+`PlayerUniqueID` 只在 Origin 为 DevConsole(3)/Test(4) 时才写（注释 267-270 行）。
 
-**能拿来干什么**：标准命令通道。**nc 的现实结论**：租赁服上这条路径会被直接踢（`internal/dial/dial.go:249-253` 注释），
+**能拿来干什么**：标准命令通道。nc 的现实结论：租赁服上这条路径会被直接踢（`internal/dial/dial.go:249-253` 注释），
 所以 nc 默认走网易 AI 命令通道；只有官方服务器（`--legacy-command`）才用它。
 留着它的价值：对**非网易**的第三方服务端（如 Nukkit/PMMP）必须走这条。
 
@@ -683,10 +683,10 @@ nc 在 `internal/dial/inventory.go:62-72` 用它更新快照。
 | `OutputMessages` | `[]protocol.CommandOutputMessage` | 输出消息列表（`protocol/command.go:285-298`：`Success bool`、`Message string`、`Parameters []string`） |
 | `DataSet` | `protocol.Optional[string]` | 语义未知（注释 36 行 TODO） |
 
-**编码细节（重要）**：`OutputType` 在线上是**字符串**，`Marshal` 里用 `commandOutputTypeToString`/`FromString` 转换（45-53、55-87）。
+**编码细节（重要）**：`OutputType` 在线上是字符串，`Marshal` 里用 `commandOutputTypeToString`/`FromString` 转换（45-53、55-87）。
 写代码时给 `byte`，库负责转 "none"/"lastoutput"/"silent"/"alloutput"/"dataset"。
 
-**能拿来干什么**：**读命令执行结果**（成功/失败 + 消息 + 参数）。
+**能拿来干什么**：读命令执行结果（成功/失败 + 消息 + 参数）。
 `/testfor`、`/querytarget` 这类"命令返回值"就靠 `Parameters` 拿。
 注意 nc 在租赁服上收不到这个包（走的是 netease 回执），所以 `internal/dial/dial.go` 用 `netease.CommandResult` 替代。
 
@@ -709,7 +709,7 @@ nc 在 `internal/dial/inventory.go:62-72` 用它更新快照。
 | `DynamicEnums` | `[]protocol.DynamicEnum` | 可运行时变更的枚举 |
 | `Constraints` | `[]protocol.CommandEnumConstraint` | 枚举约束 |
 
-**能拿来干什么**：**枚举服务器有哪些命令、参数长什么样**——做自适应脚本的关键（不同服 `/fill`、`/setblock` 的可用性和参数不同）。
+**能拿来干什么**：枚举服务器有哪些命令、参数长什么样——做自适应脚本的关键（不同服 `/fill`、`/setblock` 的可用性和参数不同）。
 包体可能很大（注释 10-11 行警告），别高频重发。
 用途举例：启动时抓一次 `Commands[].Name`，就能判断该服是否启用 `/tickingarea`、`/structure`，从而选不同建图策略。
 
@@ -727,7 +727,7 @@ nc 在 `internal/dial/inventory.go:62-72` 用它更新快照。
 | `Position` | `protocol.SubChunkPos` | 中心子区块坐标（X/Z 是区块坐标，Y 是绝对子区块索引） |
 | `Offsets` | `[]protocol.SubChunkOffset` | 相对中心的偏移列表（`[3]int8`，`protocol/sub_chunk.go:82-89`） |
 
-**能拿来干什么**：**按需拉地形**（1.18.10+ 的 sub-chunk 请求系统）。
+**能拿来干什么**：按需拉地形（1.18.10+ 的 sub-chunk 请求系统）。
 nc 的 `buildSubChunkRequest`（`internal/dial/dial.go:1170-1179`）对每个 `LevelChunk` 生成 `y=-4..19` 共 24 个子区块请求，
 这是"没有完整 `LevelChunk` 数据时也能读到方块"的手段。
 
@@ -748,7 +748,7 @@ nc 的 `buildSubChunkRequest`（`internal/dial/dial.go:1170-1179`）对每个 `L
 
 `protocol.SubChunkEntry`（`protocol/sub_chunk.go:29-46`）：`Offset SubChunkOffset`、`Result byte`（1=Success、2=ChunkNotFound、3=InvalidDimension、4=PlayerNotFound、5=IndexOutOfBounds、6=SuccessAllAir）、`RawPayload []byte`、`HeightMapType byte`、`HeightMapData []int8`、`RenderHeightMapType byte`、`RenderHeightMapData []int8`、`BlobHash uint64`。
 
-**能拿来干什么**：**离线重建地形/方块数据的入口**（`RawPayload` 是序列化子区块，需自己按 block palette 解包）。
+**能拿来干什么**：离线重建地形/方块数据的入口（`RawPayload` 是序列化子区块，需自己按 block palette 解包）。
 nc 目前只发请求不收结果（`AutoSubChunk` 只写不读），把这里补上就能做"目标方块存在性校验"。
 
 ---
@@ -773,7 +773,7 @@ nc 目前只发请求不收结果（`AutoSubChunk` 只写不读），把这里�
 | `DisableRelativeVolume` | `bool` | true 则满音量（忽略距离衰减） |
 | `EntityUniqueID` | `int64` | 声源实体 uniqueID（多数服直接填 runtimeID） |
 
-**能拿来干什么**：**行为推断信号**。`SoundEventBreak(5)`+`Position` = 有人在附近挖方块；
+**能拿来干什么**：行为推断信号。`SoundEventBreak(5)`+`Position` = 有人在附近挖方块；
 `SoundEventChestOpen(67)` = 附近有人开箱（配合 `Position` 定位箱子）；
 `SoundEventItemUseOn(0)` = 有人在用物品。
 做"周边玩家行为感知 / 刷怪判定（怪物 `SoundEventAmbient`）"很实用，且比解析实体移动便宜得多。
@@ -837,10 +837,10 @@ nc 目前只发请求不收结果（`AutoSubChunk` 只写不读），把这里�
 | `Position` | `mgl32.Vec3` | 绝对位置 |
 | `Rotation` | `mgl32.Vec3` | X/Y/Z 旋转（`ByteFloat` 编码，第 39-41 行） |
 
-**能拿来干什么**：**非玩家实体的位置跟踪**（玩家走 `MovePlayer`，掉落物/怪物走这个）。
+**能拿来干什么**：非玩家实体的位置跟踪（玩家走 `MovePlayer`，掉落物/怪物走这个）。
 自动化用途：定位掉落物（捡物）、判断怪物是否靠近、跟踪被推的方块实体。
 注意 `Rotation` 是 `ByteFloat`：写侧 `byte(x / (360.0/256.0))`（`protocol/writer.go:80-82`），
-读侧 `float32(v) * (360.0/256.0)`（`protocol/reader.go:163-167`）→ **每步 ≈1.40625°，满量程 0°-358.59° 后回绕**，
+读侧 `float32(v) * (360.0/256.0)`（`protocol/reader.go:163-167`）→ 每步 ≈1.40625°，满量程 0°-358.59° 后回绕，
 不能用它做精细朝向判断（要精确朝向请用 `MovePlayer`/`PlayerAuthInput` 的 float 角度）。
 
 #### 2.4.5 `SetActorData`
@@ -860,7 +860,7 @@ nc 目前只发请求不收结果（`AutoSubChunk` 只写不读），把这里�
 
 `protocol.EntityProperties` 定义在 `protocol/entity_properties.go`；元数据 key 含义见 `protocol/entity_metadata.go`。
 
-**能拿来干什么**：**读实体状态**（血量不在里面，但着火/潜行/骑乘/名字/皮肤等都在）。
+**能拿来干什么**：读实体状态（血量不在里面，但着火/潜行/骑乘/名字/皮肤等都在）。
 对自动化最有用的是：判断目标实体是否已死亡/消失、读玩家名牌（找特定玩家）、读实体变体（刷怪蛋/村民职业）。
 `EntityMetadata` 是 `map[uint32]any`，值类型随 key 变化，需要配 `protocol.EntityMetadata` 里的类型表读，别硬转型。
 
@@ -870,7 +870,7 @@ nc 目前只发请求不收结果（`AutoSubChunk` 只写不读），把这里�
 
 | 类型 | 位置 | 关键点 |
 |---|---|---|
-| `protocol.ItemInstance` | `protocol/item.go:13-20` | `StackNetworkID int32` + `Stack ItemStack`；**空物品时 StackNetworkID 恒为 0** |
+| `protocol.ItemInstance` | `protocol/item.go:13-20` | `StackNetworkID int32` + `Stack ItemStack`；空物品时 StackNetworkID 恒为 0 |
 | `protocol.ItemStack` | `protocol/item.go:24-39` | 内嵌 `ItemType`，另有 `BlockRuntimeID int32`、`Count uint16`、`NBTData map[string]any`、`CanBePlacedOn/CanBreak []string`、`HasNetworkID bool` |
 | `protocol.ItemType` | `protocol/item.go:43-50` | `NetworkID int32`（可为负）+ `MetadataValue uint32` |
 | `protocol.FullContainerName` | `protocol/container.go:112-118` | `ContainerID byte` + `DynamicContainerID Optional[uint32]` |
@@ -905,7 +905,7 @@ nc 目前只发请求不收结果（`AutoSubChunk` 只写不读），把这里�
 
 | 包 | 位置 | 说明 |
 |---|---|---|
-| `PlayerAuthInput` | `cmd/anvil/main.go:204-240` | 50ms ticker 持续上报 + 挂 `ItemInteractionData`。**dial 里没有这个 ticker**，其它命令无法复用 |
+| `PlayerAuthInput` | `cmd/anvil/main.go:204-240` | 50ms ticker 持续上报 + 挂 `ItemInteractionData`。dial 里没有这个 ticker，其它命令无法复用 |
 | `PlayerAction` | `cmd/anvil/main.go:321-349`；`cmd/clicktest/main.go:133-137`；`cmd/signput/main.go:140` | StartItemUseOn/StopItemUseOn/StartBuildingBlock |
 | `InventoryTransaction`（写） | `cmd/clicktest/main.go:122-132`；`cmd/signput/main.go:130` | 构造 `UseItemTransactionData` 点方块 |
 | `ItemStackRequest` | `cmd/anvil/main.go:415-421, 456-468` | Take / CraftRecipeOptional+Consume+Place |
@@ -928,47 +928,47 @@ nc 目前只发请求不收结果（`AutoSubChunk` 只写不读），把这里�
 
 ## 四、可以直接增强的 10 个点（排序 + 理由 + 落地成本）
 
-排序依据：**对 nc「自动建图 / 容器交互 / 状态判定」主线的收益 ÷ 落地成本**。
+排序依据：对 nc「自动建图 / 容器交互 / 状态判定」主线的收益 ÷ 落地成本。
 
 ### 1. 把 `ItemStackRequest` 构造封装进 `internal/dial`（`MoveItem / ClickSlot / Rename`）
 - **理由**：现在唯一能挪物品的代码锁在 `cmd/anvil/main.go:411-468`，其它命令想用就得复制粘贴 container 常量（`41-47`）与 `sri()`（`77-83`）。这是 nc 做「自动整理背包 / 自动合成 / 自动铁砧」的前置基建，不封装所有上层都得重写一遍。
-- **落地**：新增 `internal/dial/itemstack.go`：`func (c *Conn) MoveItem(src, dst protocol.StackRequestSlotInfo, count byte) (protocol.ItemStackResponse, error)`，内部维护自增 `RequestID` + 等 `ItemStackResponse` 的 channel（按 `RequestID` 路由）。**成本：半天**，无风险（纯新增，不动现有路径）。
+- **落地**：新增 `internal/dial/itemstack.go`：`func (c *Conn) MoveItem(src, dst protocol.StackRequestSlotInfo, count byte) (protocol.ItemStackResponse, error)`，内部维护自增 `RequestID` + 等 `ItemStackResponse` 的 channel（按 `RequestID` 路由）。成本：半天，无风险（纯新增，不动现有路径）。
 
 ### 2. `ContainerOpen` / `InventoryContent` 收成「容器读取 API」
-- **理由**：`invTracker` 把**所有窗口**的内容塞进一个 `map[byte]ItemInstance`（`inventory.go:44-51`、`62-66`），箱子内容和主背包会互相覆盖 —— 现在读箱子只能靠调用方自己过滤 `WindowID`，而 dial 不暴露窗口状态。做完「点容器 → 拿 WindowID → 读该窗口 `Content` → 关窗」的完整闭环，nc 才有真正的容器搬运能力。
-- **落地**：`invTracker` 改成 `map[uint32]map[uint32]protocol.ItemInstance`（窗口→槽位），新增 `c.Container(windowID)`、`c.OpenContainer(pos)`（内部：`Interact`/`PlayerAuthInput` 点方块 → 等 `ContainerOpen` 带超时 → 返回 WindowID）。**成本：1 天**，中等风险（要处理 `ContainerOpen` 超时与窗口号复用）。
+- **理由**：`invTracker` 把所有窗口的内容塞进一个 `map[byte]ItemInstance`（`inventory.go:44-51`、`62-66`），箱子内容和主背包会互相覆盖 —— 现在读箱子只能靠调用方自己过滤 `WindowID`，而 dial 不暴露窗口状态。做完「点容器 → 拿 WindowID → 读该窗口 `Content` → 关窗」的完整闭环，nc 才有真正的容器搬运能力。
+- **落地**：`invTracker` 改成 `map[uint32]map[uint32]protocol.ItemInstance`（窗口→槽位），新增 `c.Container(windowID)`、`c.OpenContainer(pos)`（内部：`Interact`/`PlayerAuthInput` 点方块 → 等 `ContainerOpen` 带超时 → 返回 WindowID）。成本：1 天，中等风险（要处理 `ContainerOpen` 超时与窗口号复用）。
 
 ### 3. `PlayerAuthInput` 心跳 ticker 上提到 dial（默认开启）
 - **理由**：`cmd/anvil/main.go:203` 的注释已经写明"只发一次会被服务端当异常包丢掉"。目前每个需要交互的命令都得自己起 ticker（`anvil` 起了，`clicktest` 没起、所以它的点击依赖老管线）。把 ticker 放进 `Conn` 并暴露 `c.SetPendingInteraction(*protocol.UseItemTransactionData)`，所有交互类命令立刻统一。
-- **落地**：`Conn` 加 `tick uint64`、`pending *protocol.UseItemTransactionData`、`flags protocol.Bitset`；`Dial` 成功后起 50ms goroutine。**成本：4 小时**；风险：与 `SkipJoinSequence` 场景要能关（加 `Options.NoAuthInput`）。
+- **落地**：`Conn` 加 `tick uint64`、`pending *protocol.UseItemTransactionData`、`flags protocol.Bitset`；`Dial` 成功后起 50ms goroutine。成本：4 小时；风险：与 `SkipJoinSequence` 场景要能关（加 `Options.NoAuthInput`）。
 
 ### 4. 加 `LevelEvent(2001)` + `UpdateBlock` 的「方块变更事件总线」
 - **理由**：nc 现在判定"我放的方块成了没有"要靠 `cmd/placeprobe` 单独跑；`LevelEventParticlesDestroyBlock` 的 `EventData` 还带被破坏方块的 runtimeID，比 `UpdateBlock` 更干净（不受相邻更新干扰）。做成总线后，建图流程可以「发命令 → 等事件 → 断言」，而不是「sleep 然后祈祷」。
-- **落地**：`Conn` 加 `blockEvents chan BlockChange{X,Y,Z,RuntimeID,Kind}`（缓冲 4096，满则丢最旧），`PacketHook` 里分流 `*packet.UpdateBlock`、`*packet.LevelEvent`（只认 2001/2014/3600-3602）。**成本：半天**。
+- **落地**：`Conn` 加 `blockEvents chan BlockChange{X,Y,Z,RuntimeID,Kind}`（缓冲 4096，满则丢最旧），`PacketHook` 里分流 `*packet.UpdateBlock`、`*packet.LevelEvent`（只认 2001/2014/3600-3602）。成本：半天。
 
 ### 5. 补 `BlockPickRequest` → 拿带 NBT 的方块物品
-- **理由**：nc 现在写容器/告示牌靠 `BlockActorData` 造 NBT，字段拼错就静默失败（`blocknbt.go` 里大量 `toEncodable`/`str`/`num` 兜底就是证据）。用 `BlockPickRequest{AddBlockNBT:true}` 可以让**服务端给出正确的 NBT 结构**，再照着抄 —— 这是最低成本的「NBT 格式 oracle」。
-- **落地**：`c.PickBlock(pos)` → 发 `BlockPickRequest{Position:pos, AddBlockNBT:true, HotBarSlot:0}` → 等 `InventorySlot`（槽 0）→ 返回 `ItemInstance.Stack.NBTData`。**成本：2 小时**（读取侧已有 `InventorySlot` 处理）。
+- **理由**：nc 现在写容器/告示牌靠 `BlockActorData` 造 NBT，字段拼错就静默失败（`blocknbt.go` 里大量 `toEncodable`/`str`/`num` 兜底就是证据）。用 `BlockPickRequest{AddBlockNBT:true}` 可以让服务端给出正确的 NBT 结构，再照着抄 —— 这是最低成本的「NBT 格式 oracle」。
+- **落地**：`c.PickBlock(pos)` → 发 `BlockPickRequest{Position:pos, AddBlockNBT:true, HotBarSlot:0}` → 等 `InventorySlot`（槽 0）→ 返回 `ItemInstance.Stack.NBTData`。成本：2 小时（读取侧已有 `InventorySlot` 处理）。
 
 ### 6. `ContainerSetData` 读熔炉/酿造进度
-- **理由**：自动化熔炼/酿造的必要条件，且**没别的地方能拿到进度**（`InventoryContent` 只有物品）。字段只有三个（`WindowID/Key/Value`），解析成本极低。
-- **落地**：`invTracker` 加 `containerData map[byte]map[int32]int32`；暴露 `c.FurnaceProgress(windowID)`。**成本：2 小时**。
+- **理由**：自动化熔炼/酿造的必要条件，且没别的地方能拿到进度（`InventoryContent` 只有物品）。字段只有三个（`WindowID/Key/Value`），解析成本极低。
+- **落地**：`invTracker` 加 `containerData map[byte]map[int32]int32`；暴露 `c.FurnaceProgress(windowID)`。成本：2 小时。
 
 ### 7. `ModalFormRequest/Response` 自动化应答器
 - **理由**：租赁服的商店/传送/领地菜单全是表单；现在 nc 遇到表单只能干等（`Dial` 里没有任何 `ModalForm` 处理）。加一个「表单回调」即可把服务器 UI 变成脚本 API（自动点"确认"、自动选菜单项）。
-- **落地**：`Options.OnForm func(*packet.ModalFormRequest) (response []byte, ok bool)`；`PacketHook` 里命中就回 `ModalFormResponse{FormID, ResponseData: protocol.Option(response)}`。**成本：3 小时**；注意 `ResponseData` 是 `Optional[[]byte]`，必须用 `protocol.Option`。
+- **落地**：`Options.OnForm func(*packet.ModalFormRequest) (response []byte, ok bool)`；`PacketHook` 里命中就回 `ModalFormResponse{FormID, ResponseData: protocol.Option(response)}`。成本：3 小时；注意 `ResponseData` 是 `Optional[[]byte]`，必须用 `protocol.Option`。
 
 ### 8. `AvailableCommands` 做「服务器能力探测」
 - **理由**：nc 的所有建图动作都建立在 `/fill`、`/setblock`、`/tickingarea`、`/structure` 上，不同服开关不同，现在只能靠试错（`cmd/anvil/main.go:247` 那种"先发再看断不断"很脆）。登录后抓一次 `AvailableCommands` 就能静态判断能力集。
-- **落地**：解析成 `map[string]protocol.Command` 存 `Conn`；`c.HasCommand(name)`。**成本：3 小时**（包体大，注意只在 `StartGame` 后抓一次，别缓存整个包）。
+- **落地**：解析成 `map[string]protocol.Command` 存 `Conn`；`c.HasCommand(name)`。成本：3 小时（包体大，注意只在 `StartGame` 后抓一次，别缓存整个包）。
 
 ### 9. `SubChunk` 接收 → 本地方块缓存（补全 `AutoSubChunk` 的读侧）
-- **理由**：`buildSubChunkRequest` 已经在发请求（`dial.go:1170`），但**没有任何代码接收 `SubChunk`**（全仓 `packet.SubChunk` 只出现在 `_pbref`）。也就是说现在的 `AutoSubChunk` 是"发出去没人收"，纯浪费带宽。补上接收侧就能做「目标坐标是否空气/是否已是目标方块」的判定，避免重复 `setblock`。
-- **落地**：`PacketHook` 加 `*packet.SubChunk` 分支 → 解析 `SubChunkEntry.RawPayload`（需要 block palette/storage 解包，工作量大头在这）。**成本：2-3 天**（成本最高的一项，但也是唯一能脱离命令做世界读的手段）。
+- **理由**：`buildSubChunkRequest` 已经在发请求（`dial.go:1170`），但没有任何代码接收 `SubChunk`（全仓 `packet.SubChunk` 只出现在 `_pbref`）。也就是说现在的 `AutoSubChunk` 是"发出去没人收"，纯浪费带宽。补上接收侧就能做「目标坐标是否空气/是否已是目标方块」的判定，避免重复 `setblock`。
+- **落地**：`PacketHook` 加 `*packet.SubChunk` 分支 → 解析 `SubChunkEntry.RawPayload`（需要 block palette/storage 解包，工作量大头在这）。成本：2-3 天（成本最高的一项，但也是唯一能脱离命令做世界读的手段）。
 
 ### 10. `ActorEvent` / `Animate` / `LevelSoundEvent` 三人组做「周边行为感知」
-- **理由**：三者都带 `EntityRuntimeID`/`Position`，能低成本回答"附近有人在挖/在放/在打/开箱"。对 nc 的实用价值是**反检测与协作**：例如检测到管理员靠近（`MoveActorAbsolute` + `PlayerList` 名字）就停手。
-- **落地**：`Conn` 加一个 `Perception` 结构（最近 N 秒的事件环形缓冲），`PacketHook` 分流三个包；上层 `c.NearbyActivity(radius)`。**成本：1 天**（价值偏软，所以排最后）。
+- **理由**：三者都带 `EntityRuntimeID`/`Position`，能低成本回答"附近有人在挖/在放/在打/开箱"。对 nc 的实用价值是反检测与协作：例如检测到管理员靠近（`MoveActorAbsolute` + `PlayerList` 名字）就停手。
+- **落地**：`Conn` 加一个 `Perception` 结构（最近 N 秒的事件环形缓冲），`PacketHook` 分流三个包；上层 `c.NearbyActivity(radius)`。成本：1 天（价值偏软，所以排最后）。
 
 > **落地优先级建议**：1 → 2 → 3 是「让 nc 具备通用交互能力」的地基，先做；
 > 4 → 6 → 7 是「让 nc 能确认结果」的观测层，第二批；

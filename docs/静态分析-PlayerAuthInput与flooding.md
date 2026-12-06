@@ -70,7 +70,7 @@ IsWaxed / PersistFormatting / LockedForEditingBy / HideGlowOutline / IgnoreLight
 | mRawMoveVector | 0x8c | 0x90 | 4 |
 | mItemUseTransaction | 0xc0 | 0xc0 | 0 |
 
-**整体恒定差 4 字节，顺序完全一致。** 说明：
+整体恒定差 4 字节，顺序完全一致。 说明：
 - 我们对 nc 的字段顺序/偏移判断是正确的
 - **断链不是结构布局问题**
 

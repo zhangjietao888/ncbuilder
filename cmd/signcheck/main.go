@@ -133,9 +133,9 @@ func main() {
 				continue
 			}
 			if strings.Contains(string(payload), want) {
-				fmt.Printf("  ✅ 载荷里找到 %q\n", want)
+				fmt.Printf("  载荷里找到 %q\n", want)
 			} else {
-				fmt.Printf("  ❌ 载荷里没有 %q\n", want)
+				fmt.Printf("  载荷里没有 %q\n", want)
 			}
 		}
 	}

@@ -48,7 +48,7 @@ const wrapKey = "V"
 //	[I;1,2,3]
 //	{list:[{a:1},{a:2}]}
 //
-// ⚠ 已知坑（Tnze/go-mc v1.20.2）：TAG_LongArray 的元素**必须带 L 后缀**。
+// 已知坑（Tnze/go-mc v1.20.2）：TAG_LongArray 的元素**必须带 L 后缀**。
 // 写 `[L;4,5]` 会报 "unexpected element type in TAG_Array"，必须写 `[L;4L,5L]`。
 // I/B 数组反过来不带后缀（`[I;1,2,3]`、`[B;1b,2b]`）。这不是我们的问题，
 // 是那个库解析器的推断逻辑如此；这里用测试把这个行为钉住，避免以后被误改。

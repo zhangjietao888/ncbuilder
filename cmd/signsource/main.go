@@ -15,7 +15,7 @@ import (
 func main() {
 	v, err := building.Open(os.Args[1])
 	if err != nil {
-		fmt.Println("✘", err)
+		fmt.Println("", err)
 		return
 	}
 	fmt.Printf("  体积 %d×%d×%d，NBT 条目 %d 条\n", v.Width, v.Height, v.Length, len(v.NBT))

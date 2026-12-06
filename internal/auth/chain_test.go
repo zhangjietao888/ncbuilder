@@ -12,7 +12,7 @@ func TestBuildChainVerifies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := BuildChain(key, Identity{UID: "2724730299", DisplayName: "测试号", ServerID: "10000000"})
+	c, err := BuildChain(key, Identity{UID: "1234567890", DisplayName: "测试号", ServerID: "10000000"})
 	if err != nil {
 		t.Fatalf("签链失败: %v", err)
 	}
@@ -28,11 +28,11 @@ func TestBuildChainVerifies(t *testing.T) {
 
 func TestChainTamperFails(t *testing.T) {
 	key, _ := GenerateKey()
-	c, _ := BuildChain(key, Identity{UID: "2724730299", DisplayName: "a", ServerID: "10000000"})
+	c, _ := BuildChain(key, Identity{UID: "1234567890", DisplayName: "a", ServerID: "10000000"})
 
 	parts := strings.Split(c.Tokens[1], ".")
 	pb, _ := base64.RawURLEncoding.DecodeString(parts[1])
-	tamperedPayload := strings.Replace(string(pb), `"uid":2724730299`, `"uid":9999999999`, 1)
+	tamperedPayload := strings.Replace(string(pb), `"uid":1234567890`, `"uid":9999999999`, 1)
 	if tamperedPayload == string(pb) {
 		t.Fatal("篡改没生效，测试本身有问题")
 	}
@@ -61,12 +61,12 @@ func TestBuildChainRequiresNumericUID(t *testing.T) {
 
 func TestParseIdentityRoundTrip(t *testing.T) {
 	key, _ := GenerateKey()
-	c, _ := BuildChain(key, Identity{UID: "2724730299", DisplayName: "零号", ServerID: "10000000"})
+	c, _ := BuildChain(key, Identity{UID: "1234567890", DisplayName: "零号", ServerID: "10000000"})
 	d, err := ParseIdentity(c.Tokens[1])
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.UID != 2724730299 {
+	if d.UID != 1234567890 {
 		t.Errorf("uid = %d", d.UID)
 	}
 	if d.DisplayName != "零号" {
@@ -76,7 +76,7 @@ func TestParseIdentityRoundTrip(t *testing.T) {
 		t.Errorf("netease_sid = %q（租赁服应为 <sid>:RentalGame）", d.NetEaseSID)
 	}
 	// XUID = 10000000 + uid
-	if d.XUID != "2734730299" {
+	if d.XUID != "1244567890" {
 		t.Errorf("XUID = %q", d.XUID)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -254,7 +255,16 @@ func (dialer Dialer) DialContext(ctx context.Context, address string) (*Conn, er
 	}
 	defer cs.ticker.Stop()
 	if err = cs.discoverMTU(ctx); err != nil {
-		return nil, dialer.error("dial", fmt.Errorf("discover mtu: %w", err))
+		// MTU 探测失败不等于连接不可用。
+		//
+		// 协议不匹配是真错，必须放弃；其余情况（超时、读错误、收不下包）
+		// 都只是「没探到最优 MTU」，用保守值继续反而是对的 ——
+		// 否则会出现最难查的那种现象：服务端那边机器人已经进服了，
+		// 本地却报连不上（OpenConnectionRequest 已经让服务端建了会话）。
+		if strings.Contains(err.Error(), "mismatched protocol") {
+			return nil, dialer.error("dial", fmt.Errorf("discover mtu: %w", err))
+		}
+		cs.mtu = fallbackMTU
 	} else if err = cs.openConnection(ctx); err != nil {
 		return nil, dialer.error("dial", fmt.Errorf("open connection: %w", err))
 	}
@@ -366,6 +376,10 @@ func (state *connState) discoverMTU(ctx context.Context) error {
 		// 1 packet.
 		n, err := state.conn.Read(b)
 		if err != nil {
+			// 超大包：丢掉继续读，不消耗重试次数
+			if isOversizedUDPRead(err) {
+				continue
+			}
 			if isTransientUDPReadError(err) && (state.maxTransientErrors == -1 || state.transientErrorCount < state.maxTransientErrors) {
 				state.transientErrorCount++
 				continue
@@ -434,6 +448,10 @@ func (state *connState) openConnection(ctx context.Context) error {
 		// packets.
 		n, err := state.conn.Read(b)
 		if err != nil {
+			// 超大包：丢掉继续读，不消耗重试次数
+			if isOversizedUDPRead(err) {
+				continue
+			}
 			if isTransientUDPReadError(err) && (state.maxTransientErrors == -1 || state.transientErrorCount < state.maxTransientErrors) {
 				state.transientErrorCount++
 				continue

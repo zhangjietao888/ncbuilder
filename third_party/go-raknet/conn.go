@@ -22,14 +22,23 @@ const (
 	minMTUSize = 400
 	maxMTUSize = 1492
 
-	// readBufSize 是收包缓冲区的大小。
+	// readBufSize 是收包缓冲区的大小，取 UDP 协议的理论上限。
 	//
-	// 用 maxMTUSize（1492）当缓冲会在 MTU 探测阶段偶发失败：
-	// 服务端的探测回包可能比 1492 大一点，Linux 的 UDP 收包直接返回
-	// EMSGSIZE（"message too long"），而那个错误不在临时错误列表里，
-	// 于是整次拨号失败。实测重连一次就好，属于纯偶发。
-	// 给足余量，让它能收下任何合理大小的探测回包。
-	readBufSize   = 2048
+	// 为什么取这么大：MTU 探测阶段本应只收到 OpenConnectionReply1（几十字节），
+	// 但服务端那边可能还留着上一次的会话，正往同一个端口推游戏数据
+	// （LevelChunk 之类，单个分包可达数 KB）。缓冲区不够时 Linux 的 UDP 收包
+	// 直接返回 EMSGSIZE（"message too long"），探测阶段就炸了。
+	//
+	// 实测现象：第一拨号 40ms 失败报 message too long，服务端那边机器人
+	// 其实已经进服了 —— 收的压根不是探测回包，是游戏数据。
+	//
+	// 65507 = 65535（UDP 长度上限） - 8（UDP 头） - 20（IP 头）。
+	// 一个连接一块 64KB 缓冲，代价可以忽略。
+	readBufSize = 65507
+
+	// fallbackMTU 是 MTU 探测失败时用的保守值。
+	// 1200 是 IPv6 的最小 MTU，任何链路都能过。
+	fallbackMTU   = 1200
 	maxWindowSize = 2048
 )
 

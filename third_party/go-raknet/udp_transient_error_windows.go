@@ -29,11 +29,21 @@ func isTransientUDPReadError(err error) bool {
 		switch errno {
 		case wsaeConnRefused, wsaeHostUnreach, wsaeNetUnreach, wsaeConnReset, wsaeConnAborted:
 			return true
-		case wsaeMsgSize:
-			// message too long：某个 UDP 数据报比读缓冲区大。
-			// MTU 探测阶段服务端的回包偶尔会超过 1492，重试一次就好。
-			return true
 		}
+	}
+	return false
+}
+
+// isOversizedUDPRead 判断错误是不是「收到了一个超过缓冲区的 UDP 数据报」。
+//
+// 和瞬时错误区分开：这种包丢掉继续读就行，不该消耗重试次数。
+func isOversizedUDPRead(err error) bool {
+	if err == nil {
+		return false
+	}
+	var errno syscall.Errno
+	if errors.As(err, &errno) {
+		return errno == wsaeMsgSize
 	}
 	return false
 }

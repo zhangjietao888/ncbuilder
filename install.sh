@@ -55,7 +55,16 @@ https://ghproxy.net/https://github.com/$REPO/releases/download/$TAG/$asset
 https://mirror.ghproxy.com/https://github.com/$REPO/releases/download/$TAG/$asset
 "
 
-ok=0
+# 离线安装：NC_LOCAL_TARBALL=/path/to/nc.tar.gz 时跳过下载
+if [ -n "${NC_LOCAL_TARBALL:-}" ]; then
+    [ -f "$NC_LOCAL_TARBALL" ] || fail "NC_LOCAL_TARBALL 指向的文件不存在：$NC_LOCAL_TARBALL"
+    cp "$NC_LOCAL_TARBALL" "$tmp/nc.tar.gz"
+    info "使用本地文件 $NC_LOCAL_TARBALL"
+    ok=1
+fi
+
+ok="${ok:-0}"
+if [ "$ok" -ne 1 ]; then
 for u in $sources; do
     info "尝试 $u"
     if dl "$u" "$tmp/nc.tar.gz" && [ -s "$tmp/nc.tar.gz" ]; then
@@ -69,6 +78,7 @@ for u in $sources; do
         warn "  文件不是 gzip，换下一个源"
     fi
 done
+fi
 [ "$ok" -eq 1 ] || fail "所有源都下载失败，检查网络后重试"
 
 # ---- 4. 解压 ----

@@ -12,13 +12,15 @@
 #   Termux   $PREFIX/bin/nc
 #   Linux    /usr/local/bin/nc（有权限时）或 ~/.local/bin/nc
 #
+# 装的是最新版本（releases/latest），发新版之后这条命令不用改。
+# 想装指定版本：NC_VERSION=v1.2.0 sh install.sh
+#
 # 二进制下载走三个源，前面失败自动换下一个。
 # 系统里已有 nc（netcat）时会装成 ncbuilder，不覆盖它。
 
 set -eu
 
 REPO="zhangjietao888/ncbuilder"
-TAG="v1.0.0"
 
 info() { printf '  %s\n' "$*"; }
 warn() { printf '  %s\n' "$*" >&2; }
@@ -49,10 +51,21 @@ fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
+# 用 releases/latest：GitHub 会自动指向最新那个 release，
+# 所以这条安装命令在发新版本之后不用改。
+# 想装指定版本：NC_VERSION=v1.2.0 sh install.sh
+if [ -n "${NC_VERSION:-}" ]; then
+    base="https://github.com/$REPO/releases/download/$NC_VERSION"
+    info "指定版本 $NC_VERSION"
+else
+    base="https://github.com/$REPO/releases/latest/download"
+    info "安装最新版本"
+fi
+
 sources="
-https://github.com/$REPO/releases/download/$TAG/$asset
-https://ghproxy.net/https://github.com/$REPO/releases/download/$TAG/$asset
-https://mirror.ghproxy.com/https://github.com/$REPO/releases/download/$TAG/$asset
+$base/$asset
+https://ghproxy.net/$base/$asset
+https://mirror.ghproxy.com/$base/$asset
 "
 
 # 离线安装：NC_LOCAL_TARBALL=/path/to/nc.tar.gz 时跳过下载

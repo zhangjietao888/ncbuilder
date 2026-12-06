@@ -31,7 +31,7 @@ func (a *App) writeAllNBT(path string, origin [3]int, progress func(done, total 
 		return 0, nil
 	}
 
-	// ② 逐个方块实体写入
+	// (2) 逐个方块实体写入
 	done := 0
 	total := len(v.NBT)
 	lastTP := [3]int{1 << 30, 0, 0}

@@ -3,9 +3,9 @@
 //
 // 和我们以前的 PB 方案有三点不同：
 //
-//	① 辅助方块是「告示牌自己」（cherry_wall_sign），不是石头/绿宝石垫块
-//	② 用 setblock 直接放辅助告示牌，不靠「手上拿告示牌亲手放」
-//	③ BlockActorData 只写 {"FrontText":{"Text":"..."}}，
+//	(1) 辅助方块是「告示牌自己」（cherry_wall_sign），不是石头/绿宝石垫块
+//	(2) 用 setblock 直接放辅助告示牌，不靠「手上拿告示牌亲手放」
+//	(3) BlockActorData 只写 {"FrontText":{"Text":"..."}}，
 //	   不写 SignTextColor / PersistFormatting / TextOwner / LockedForEditingBy
 //
 //	最后再把辅助告示牌覆写成目标方块。
@@ -47,15 +47,15 @@ func (a *App) cmdSignPrism(args []string) {
 	const helper = "minecraft:cherry_wall_sign"
 	const helperStates = `["minecraft:facing_direction"=4]`
 
-	fmt.Printf("  ① 清空 (%d,%d,%d)\n", x, y, z)
+	fmt.Printf("  (1) 清空 (%d,%d,%d)\n", x, y, z)
 	_ = a.conn.SendCommand(fmt.Sprintf("setblock %d %d %d air", x, y, z))
 	time.Sleep(400 * time.Millisecond)
 
-	fmt.Printf("  ② 放辅助告示牌 %s\n", helper)
+	fmt.Printf("  (2) 放辅助告示牌 %s\n", helper)
 	_ = a.conn.SendCommand(fmt.Sprintf("setblock %d %d %d %s %s", x, y, z, helper, helperStates))
 	time.Sleep(700 * time.Millisecond)
 
-	fmt.Println("  ③ 点击辅助告示牌（用 NC_CLICK_NAME 跳过抓取）")
+	fmt.Println("  (3) 点击辅助告示牌（用 NC_CLICK_NAME 跳过抓取）")
 	os.Setenv("NC_CLICK_NAME", helper)
 	os.Setenv("NC_CLICK_STATES", helperStates)
 	err := a.conn.ClickBlock(pos, 4)
@@ -67,7 +67,7 @@ func (a *App) cmdSignPrism(args []string) {
 	}
 	time.Sleep(900 * time.Millisecond)
 
-	fmt.Println("  ④ 发极简 BlockActorData（只写 FrontText.Text）")
+	fmt.Println("  (4) 发极简 BlockActorData（只写 FrontText.Text）")
 	nbtMap := map[string]any{
 		"FrontText": map[string]any{"Text": text},
 	}
@@ -80,7 +80,7 @@ func (a *App) cmdSignPrism(args []string) {
 	}
 	time.Sleep(900 * time.Millisecond)
 
-	fmt.Printf("  ⑤ 覆写成目标方块 %s\n", target)
+	fmt.Printf("  (5) 覆写成目标方块 %s\n", target)
 	_ = a.conn.SendCommand(fmt.Sprintf("setblock %d %d %d %s", x, y, z, target))
 	time.Sleep(500 * time.Millisecond)
 

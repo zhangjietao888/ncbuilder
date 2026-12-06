@@ -127,7 +127,7 @@ func linkGameStartOnce(addr, uid, token string, clientKey, blob []byte, priv *rs
 	send := newChaCha8(append(append([]byte{}, clientKey...), serverKey...))
 	recv := newChaCha8(append(append([]byte{}, serverKey...), clientKey...))
 
-	// ① LoginV2
+	// (1) LoginV2
 	block, err := aes.NewCipher(md5Sum(token))
 	if err != nil {
 		return "", err
@@ -153,7 +153,7 @@ func linkGameStartOnce(addr, uid, token string, clientKey, blob []byte, priv *rs
 		return "", fmt.Errorf("LoginV2 被拒: %s", trunc(first))
 	}
 
-	// ② GameStart
+	// (2) GameStart
 	body, _ := json.Marshal(payload)
 	if err := linkWrite(conn, send, packLinkMessage(serverID, method, string(body))); err != nil {
 		return "", err

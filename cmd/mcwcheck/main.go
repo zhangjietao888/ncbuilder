@@ -67,7 +67,7 @@ func main() {
 	fmt.Println("方块种类:")
 	for i, e := range list {
 		if i >= sample {
-			fmt.Printf("  … 共 %d 种\n", len(list))
+			fmt.Printf("  ... 共 %d 种\n", len(list))
 			break
 		}
 		fmt.Printf("  %-32s %d\n", e.k, e.v)

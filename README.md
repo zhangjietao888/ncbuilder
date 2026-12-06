@@ -17,6 +17,42 @@ go build -o nc.exe ./cmd/a
 go build -o nbtdiff.exe ./cmd/nbtdiff
 ```
 
+## Linux 和 Termux
+
+三个平台都是纯静态链接（没有 libc 依赖），解出来直接跑，不需要装任何东西。
+
+```
+Linux x86-64      nc-linux-amd64.tar.gz
+Linux ARM64       nc-linux-arm64.tar.gz
+Android / Termux  nc-android-arm64.tar.gz
+Windows x64       nc.exe
+```
+
+Linux 和 Termux 的用法一样：
+
+```bash
+tar -xzf nc-linux-arm64.tar.gz
+chmod +x nc          # Termux 上第一次可能需要
+./nc -u <账号> -P <密码> -c <服号> -p <租赁服密码>
+```
+
+Termux 上建议先装个基础环境：
+
+```bash
+pkg update
+pkg install tar
+```
+
+配置文件的位置按平台自动选：
+
+```
+Windows   %APPDATA%\a\
+Linux     ~/.config/a/
+Termux    ~/.config/a/            （XDG_DATA_HOME 没设时用 ~/.local/share）
+```
+
+断点、凭据、日志都在这个目录里，换机器把整个目录拷过去就能接着上次的进度。
+
 ## 用法
 
 第一次运行会依次问账号、密码、服号、租赁服密码：

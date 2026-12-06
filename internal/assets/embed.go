@@ -31,13 +31,31 @@ const (
 	DragonName    = "dragon.schematic"
 )
 
-// assetDir 样例目录（%LOCALAPPDATA%\nc\assets）
+// assetDir 样例目录。
+//
+// 按平台依次找：
+//
+//	Windows   %LOCALAPPDATA%\nc\assets
+//	Linux     $XDG_DATA_HOME/nc/assets 或 ~/.local/share/nc/assets
+//	  (Termux 上 $XDG_DATA_HOME 通常没设，会落到 ~/.local/share)
+//	兜底      系统缓存目录，再兜底临时目录
 func assetDir() string {
-	base := os.Getenv("LOCALAPPDATA")
-	if base == "" {
-		base = os.TempDir()
+	// Windows
+	if base := os.Getenv("LOCALAPPDATA"); base != "" {
+		return filepath.Join(base, "nc", "assets")
 	}
-	return filepath.Join(base, "nc", "assets")
+	// XDG（Linux / Termux）
+	if base := os.Getenv("XDG_DATA_HOME"); base != "" {
+		return filepath.Join(base, "nc", "assets")
+	}
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		return filepath.Join(home, ".local", "share", "nc", "assets")
+	}
+	// 最后兜底
+	if dir, err := os.UserCacheDir(); err == nil && dir != "" {
+		return filepath.Join(dir, "nc", "assets")
+	}
+	return filepath.Join(os.TempDir(), "nc", "assets")
 }
 
 // loadAsset 从样例目录读一个文件；读不到返回 nil（不报错）

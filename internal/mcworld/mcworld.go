@@ -6,14 +6,14 @@
 // 文件结构：
 //
 //	xxx.mcworld = ZIP
-//	  ├── level.dat     基岩 NBT（小端）
-//	  ├── levelname.txt
-//	  └── db/           LevelDB
+//	  +-- level.dat     基岩 NBT（小端）
+//	  +-- levelname.txt
+//	  +-- db/           LevelDB
 //
 // 方块数据在 LevelDB 的 SubChunkPrefix 记录里：
 //
 //	键 = 0x2f | 维度(int32 LE) | 区块X(int32 LE) | 区块Z(int32 LE) | 子区块Y(int8)
-//	值 = 调色板化子区块（16×16×16）
+//	值 = 调色板化子区块（16x16x16）
 //
 // 子区块值布局：
 //
@@ -192,7 +192,7 @@ func Write(path, levelName string, blocks []Block) (int, error) {
 		//   [9:13]   chunkZ (int32 LE)
 		//   [13]     chunkY (int8，可为负)
 		// 注意：这里必须正好 12 字节，多一个字节会把 chunkY 挤到 [14]，
-		// 读取端按 [13] 取值就会拿到 0 —— 表现为「所有方块的 Y 都从 0 起算」。
+		// 读取端按 [13] 取值就会拿到 0 -- 表现为「所有方块的 Y 都从 0 起算」。
 		key := []byte{KeySubChunkPrefix}
 		buf := make([]byte, 12)
 		binary.LittleEndian.PutUint32(buf[0:], 0)

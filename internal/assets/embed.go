@@ -1,10 +1,10 @@
 package assets
 
-// 内嵌的三种格式样例 —— 用来快速验证导入器在升级后是否仍然支持这些文件类型：
+// 内嵌的三种格式样例 -- 用来快速验证导入器在升级后是否仍然支持这些文件类型：
 //
-//	sample5.mcworld    网易 .mcworld（134×7×55，10903 方块）
-//	subway.bdx         凤凰 .bdx（86×31×111）
-//	dragon.schematic   Java .schematic（481×256×700）
+//	sample5.mcworld    网易 .mcworld（134x7x55，10903 方块）
+//	subway.bdx         凤凰 .bdx（86x31x111）
+//	dragon.schematic   Java .schematic（481x256x700）
 //
 // 开源版不再把这些文件编进二进制（它们合起来 15 MB，且含具体建筑内容）。
 // 改成运行时从 assets 目录按需读取：文件不在就返回空，`test` 命令会给出提示。
@@ -62,7 +62,7 @@ var DragonSchematic = loadAsset(DragonName)
 //
 // 为什么不能用 os.MkdirTemp：导入断点（%APPDATA%\a\import_state.json）记录的是
 // 源文件的绝对路径。如果用随机临时目录，每次运行路径都不一样，
-// reload1 会因为「断点里的文件不在了」而拒绝续导 —— 大建筑永远导不完。
+// reload1 会因为「断点里的文件不在了」而拒绝续导 -- 大建筑永远导不完。
 // 固定到 %LOCALAPPDATA%\nc\assets\<名字> 后，多次运行路径一致，断点可复用。
 func writeTemp(name string, data []byte) (string, error) {
 	dir := assetDir()

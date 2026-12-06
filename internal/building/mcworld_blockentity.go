@@ -9,11 +9,11 @@ package building
 // 值布局：**若干个小端 NBT compound 首尾相接**，没有计数前缀、没有长度前缀。
 // 每条记录自带宽高：id / x / y / z（x、z 是世界坐标，不是区块内坐标）：
 //
-//	0x0a 0x00 0x00 …id="Chest"… x=9 y=-62 z=17 … 0x00
-//	0x0a 0x00 0x00 …id="Chest"… x=3 y=-62 z=26 … 0x00
-//	…
+//	0x0a 0x00 0x00 ...id="Chest"... x=9 y=-62 z=17 ... 0x00
+//	0x0a 0x00 0x00 ...id="Chest"... x=3 y=-62 z=26 ... 0x00
+//	...
 //
-// 这条结论是拿源存档实测出来的（19 个 0x31 键 → 899 条记录，逐条解完正好吃满整个值，
+// 这条结论是拿源存档实测出来的（19 个 0x31 键 -> 899 条记录，逐条解完正好吃满整个值，
 // 没有剩余字节、没有解码错误）。同一份存档里另外三类 9 字节键（0x2b / 0x2c / 0x36）
 // 都不含 NBT，这里不处理。
 //
@@ -112,7 +112,7 @@ func nbtString(v any) string {
 	return s
 }
 
-// 方块实体 id → 方块名（存档里取不到方块名时的兜底）
+// 方块实体 id -> 方块名（存档里取不到方块名时的兜底）
 var nemcEntityBlockName = map[string]string{
 	"CommandBlock":   "minecraft:command_block",
 	"Chest":          "minecraft:chest",
@@ -147,10 +147,10 @@ var nemcEntityBlockName = map[string]string{
 //
 // 分类直接决定导入走哪条写路径（见 internal/dial/blocknbt.go）：
 //
-//	command_block → CommandBlockUpdate 包（命令、模式、条件、延迟都能带）
-//	container     → replaceitem 逐格写物品（服务端才认）
-//	sign          → 先 setblock air 再重新放，然后 BlockActorData
-//	other         → BlockActorData 直接注入 NBT
+//	command_block -> CommandBlockUpdate 包（命令、模式、条件、延迟都能带）
+//	container     -> replaceitem 逐格写物品（服务端才认）
+//	sign          -> 先 setblock air 再重新放，然后 BlockActorData
+//	other         -> BlockActorData 直接注入 NBT
 //
 // 判断顺序：id 优先（存档里 id 最可靠），方块名兜底。
 func classifyBlockEntity(id, name string, hasItems bool) string {

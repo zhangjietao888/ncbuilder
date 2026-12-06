@@ -1,8 +1,8 @@
-﻿# 网易 PlayerAuthInput 线格式（本轮关键修复）
+# 网易 PlayerAuthInput 线格式（本轮关键修复）
 
 ## 问题
 任何 `PlayerAuthInput` 发出去，服务端立刻 `reason=180(0xb4)` 踢线。
-实测隔离：只发 InventoryTransaction → 不断线；只发 AuthInput → 踢。说明是 AuthInput 的编码不对。
+实测隔离：只发 InventoryTransaction -> 不断线；只发 AuthInput -> 踢。说明是 AuthInput 的编码不对。
 
 ## 真因
 nc 原来用的 gophertunnel 布局（定长 bitset + InteractPitch/InteractYaw + CameraOrientation/RawMoveVector）
@@ -10,16 +10,16 @@ nc 原来用的 gophertunnel 布局（定长 bitset + InteractPitch/InteractYaw 
 
 `
 Float32 Pitch, Float32 Yaw, Vec3 Position, Vec2 MoveVector, Float32 HeadYaw,
-Varuint64 InputData,          ← 不是 65 位 bitset
+Varuint64 InputData,          <- 不是 65 位 bitset
 Varuint32 InputMode, PlayMode, InteractionModel,
 Varuint64 Tick, Vec3 Delta,
-Bool Unknown3,                ← 网易私有
+Bool Unknown3,                <- 网易私有
 [InputFlagPerformItemInteraction] PlayerInventoryAction ItemInteractionData
 [InputFlagPerformItemStackRequest] ItemStackRequest
 [InputFlagPerformBlockActions] BlockActions
 [InputFlagClientPredictedVehicle] Vec2 VehicleRotation, Varint64 ClientPredictedVehicle
 Vec2 AnalogueMoveVector,
-Bool Unknown5, Float32 Unknown1, Float32 Unknown2, Bool Unknown4, Bool Unknown6, ByteFloat Unknown7   ← 网易私有
+Bool Unknown5, Float32 Unknown1, Float32 Unknown2, Bool Unknown4, Bool Unknown6, ByteFloat Unknown7   <- 网易私有
 `
 
 ## 改动
@@ -29,7 +29,7 @@ Bool Unknown5, Float32 Unknown1, Float32 Unknown2, Bool Unknown4, Bool Unknown6,
   - `Marshal` 改成上面的网易布局
 
 ## 效果
-修复前：任何 AuthInput → 180 踢线
+修复前：任何 AuthInput -> 180 踢线
 修复后：AuthInput 被接受、连接保持、点击能送达（服务端回 UpdateBlock / BlockActorData / InventoryContent）
 
 ## 尚未解决

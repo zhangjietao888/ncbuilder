@@ -1,6 +1,6 @@
 package building
 
-// 网易 .mcworld 的整体读取：解 zip → 打开 LevelDB → 遍历子区块记录。
+// 网易 .mcworld 的整体读取：解 zip -> 打开 LevelDB -> 遍历子区块记录。
 
 import (
 	"archive/zip"

@@ -8,12 +8,12 @@ func TestNearestDye(t *testing.T) {
 		idx  int
 		note string
 	}{
-		{[3]uint8{0, 0, 0}, 3, "纯黑 → 黑色"},
-		{[3]uint8{255, 0, 0}, 5, "纯红 → 红色"},
+		{[3]uint8{0, 0, 0}, 3, "纯黑 -> 黑色"},
+		{[3]uint8{255, 0, 0}, 5, "纯红 -> 红色"},
 		{[3]uint8{176, 46, 38}, 5, "红色染料自己"},
-		{[3]uint8{255, 255, 255}, 0, "纯白 → 白色"},
+		{[3]uint8{255, 255, 255}, 0, "纯白 -> 白色"},
 		{[3]uint8{240, 240, 240}, 0, "白色染料自己"},
-		{[3]uint8{0, 255, 0}, 8, "纯绿 → 黄绿色（255,0,0 距离更近）"},
+		{[3]uint8{0, 255, 0}, 8, "纯绿 -> 黄绿色（255,0,0 距离更近）"},
 		{[3]uint8{250, 130, 30}, 6, "橙"},
 	}
 	for _, c := range cases {
@@ -30,7 +30,7 @@ func TestDecodeEncodeRoundtrip(t *testing.T) {
 		rgb, rgba := DecodeRGBA(v)
 		back := EncodeRGBA(rgba[0], rgba[1], rgba[2], rgba[3])
 		if back != v {
-			t.Errorf("roundtrip 失败: %d → %v/%v → %d", v, rgb, rgba, back)
+			t.Errorf("roundtrip 失败: %d -> %v/%v -> %d", v, rgb, rgba, back)
 		}
 	}
 }
@@ -61,7 +61,7 @@ func TestParseSideNewFormat(t *testing.T) {
 		t.Errorf("正面颜色应为黑(3)，得到 %d", f.ColorDyeIndex)
 	}
 	b := ParseSide(m, "BackText")
-	// 背面文字为空 → 按源码重置为黑色、不发光
+	// 背面文字为空 -> 按源码重置为黑色、不发光
 	if b.Text != "" {
 		t.Errorf("背面文字应为空，得到 %q", b.Text)
 	}

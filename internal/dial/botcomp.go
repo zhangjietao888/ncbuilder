@@ -8,7 +8,7 @@ package dial
 // 环境变量塞一个自造组件：
 //
 //	NC_BOT_COMPONENT="head=0,body=0,legs=0,feet=0"
-//	NC_BOT_COMPONENT="1"   → 视为 head=1 的简写
+//	NC_BOT_COMPONENT="1"   -> 视为 head=1 的简写
 //
 // 只用于排障，正常运行时不会命中。
 

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// 用合成体积做计划测试：40×45×40，全部实心
+// 用合成体积做计划测试：40x45x40，全部实心
 func solidVolume(w, h, l int) *Volume {
 	v := &Volume{Width: w, Height: h, Length: l, Palette: []string{"", "stone"}}
 	v.Index = make([]int32, w*h*l)
@@ -17,7 +17,7 @@ func solidVolume(w, h, l int) *Volume {
 
 func TestPlanJobSizes(t *testing.T) {
 	v := solidVolume(40, 45, 40)
-	cfg := DefaultPlanConfig() // 16×16 XZ, Y 20, 原点 0,0,0
+	cfg := DefaultPlanConfig() // 16x16 XZ, Y 20, 原点 0,0,0
 	jobs := PlanImport(v, cfg, nil)
 
 	if len(jobs) == 0 {
@@ -46,7 +46,7 @@ func TestPlanJobCount(t *testing.T) {
 
 	jobs := PlanImport(v, cfg, nil)
 	if len(jobs) != want {
-		t.Fatalf("任务数 %d，应为 %d（%d 块 × %d 层）", len(jobs), want, wantTiles, wantLayers)
+		t.Fatalf("任务数 %d，应为 %d（%d 块 x %d 层）", len(jobs), want, wantTiles, wantLayers)
 	}
 	if got := CountJobs(v, cfg); got != want {
 		t.Fatalf("CountJobs %d，应为 %d", got, want)
@@ -180,7 +180,7 @@ func TestPlanSkipEmpty(t *testing.T) {
 		}
 	}
 
-	cfg := DefaultPlanConfig() // Y 层 20 → 2 层：0..20 有方块，20..40 全空
+	cfg := DefaultPlanConfig() // Y 层 20 -> 2 层：0..20 有方块，20..40 全空
 	all := PlanImport(v, cfg, nil)
 	if len(all) != 2 {
 		t.Fatalf("不跳过时空任务应有 2 个，实际 %d", len(all))

@@ -2,8 +2,8 @@ package dial
 
 // 发包出口与几个「按连接取状态」的小工具。
 //
-// 为什么要有 sink：告示牌 / 容器的正规链路是多步的（对准 → 点击 → 等 OpenSign →
-// 回 BlockActorData，或 取物 → 改名 → Place → Close），离线要能断言「发了哪些包、
+// 为什么要有 sink：告示牌 / 容器的正规链路是多步的（对准 -> 点击 -> 等 OpenSign ->
+// 回 BlockActorData，或 取物 -> 改名 -> Place -> Close），离线要能断言「发了哪些包、
 // 什么顺序、字段对不对」。把出口抽成接口，单测里塞一个记录器就能跑，不需要真账号。
 
 import (
@@ -37,8 +37,8 @@ func (c *Conn) logf(format string, args ...any) {
 
 // netLog 交互链路日志：NC_LOG_NET=1 时输出。
 //
-// 排障顺序：先看有没有「→ 点击」，再看有没有「← OpenSign」，最后看
-// 「→ BlockActorData」。缺哪一段就说明卡在哪一步。
+// 排障顺序：先看有没有「-> 点击」，再看有没有「<- OpenSign」，最后看
+// 「-> BlockActorData」。缺哪一段就说明卡在哪一步。
 func (c *Conn) netLog(format string, args ...any) {
 	if os.Getenv("NC_LOG_NET") == "" {
 		return
@@ -46,7 +46,7 @@ func (c *Conn) netLog(format string, args ...any) {
 	c.logf("[net] "+format, args...)
 }
 
-// runtimeID 玩家运行时 ID（测试里没有底层连接 → 0）
+// runtimeID 玩家运行时 ID（测试里没有底层连接 -> 0）
 func (c *Conn) runtimeID() uint64 {
 	if c.inner == nil {
 		return 0
@@ -62,7 +62,7 @@ func (c *Conn) gameItems() []protocol.ItemEntry {
 	return c.inner.GameData().Items
 }
 
-// itemRuntimeID 物品名 → 运行时 ID
+// itemRuntimeID 物品名 -> 运行时 ID
 //
 // 只在「背包快照里查不到真实物品栈」时兜底用（例如刚进服还没收到交易包）。
 func (c *Conn) itemRuntimeID(name string) (int32, bool) {

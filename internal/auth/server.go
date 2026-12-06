@@ -6,12 +6,12 @@ package auth
 // 只有一个真正重要的接口：
 //
 //	POST /api/phoenix/login
-//	→ {"success":true, "chainInfo":"{\"chain\":[...]}", "ip_address":"1.2.3.4:13083", …}
+//	-> {"success":true, "chainInfo":"{\"chain\":[...]}", "ip_address":"1.2.3.4:13083", ...}
 //
 // 要点：
-//   · chainInfo 是**字符串**（里面再套 JSON），不是对象
-//   · ip_address 就是 RakNet 要连的地址
-//   · 其余三个接口只是兼容性需要
+//   . chainInfo 是**字符串**（里面再套 JSON），不是对象
+//   . ip_address 就是 RakNet 要连的地址
+//   . 其余三个接口只是兼容性需要
 
 import (
 	"bytes"
@@ -59,8 +59,8 @@ func NewServer(base string) *Server {
 // New 取一个 bearer secret（部分实现要求先拿它）
 //
 // 两种实现都要兼容：
-//   · JSON  {"success":true,"token":"..."}
-//   · 纯文本 直接回一个 uuid（PhoenixAuth 原版就是这样）
+//   . JSON  {"success":true,"token":"..."}
+//   . 纯文本 直接回一个 uuid（PhoenixAuth 原版就是这样）
 func (s *Server) New() (string, error) {
 	resp, err := s.HTTP.Get(s.BaseURL + "/api/new")
 	if err != nil {
@@ -164,5 +164,5 @@ func truncate(s string, n int) string {
 	if len(s) <= n {
 		return s
 	}
-	return s[:n] + "…"
+	return s[:n] + "..."
 }

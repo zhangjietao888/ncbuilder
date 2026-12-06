@@ -55,7 +55,7 @@ func TestNEMCTable(t *testing.T) {
 			t.Fatalf("哈希 0x%08x 查不到方块", id)
 		}
 		if e.Name != want {
-			t.Fatalf("哈希 0x%08x → %q，期望 %q", id, e.Name, want)
+			t.Fatalf("哈希 0x%08x -> %q，期望 %q", id, e.Name, want)
 		}
 	}
 }
@@ -63,7 +63,7 @@ func TestNEMCTable(t *testing.T) {
 // TestDecodeNEMCStoneSubChunk 实测载荷：子区块里被 /fill 成 stone 的那一块要全是 stone
 //
 // 这个子区块对应 (187,12,187)，而 /fill 的盒子是 3000..3015（跨到下一个区块），
-// 落在本区块里的只有 x/z 各 8 格、y 16 层，所以是 8×8×16 = 1024 个 stone。
+// 落在本区块里的只有 x/z 各 8 格、y 16 层，所以是 8x8x16 = 1024 个 stone。
 func TestDecodeNEMCStoneSubChunk(t *testing.T) {
 	raw, err := os.ReadFile("testdata/nemc_stone_subchunk.bin")
 	if err != nil {

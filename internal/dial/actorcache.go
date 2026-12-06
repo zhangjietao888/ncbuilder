@@ -3,7 +3,7 @@ package dial
 // 方块实体（BlockActorData）缓存。
 //
 // 为什么需要单独缓存：租赁服只在**区块第一次发给这个连接**时，把该区块里的方块实体
-// 用 BlockActorData 推过来。而那通常是「刚进服」的那几秒，抓取远没开始 ——
+// 用 BlockActorData 推过来。而那通常是「刚进服」的那几秒，抓取远没开始 --
 // 等用户敲 export 时，那批包早就在队列里被挤掉了。
 //
 // 所以这里挂在 PacketFunc 上（它对每个入站包都会回调，不受 ReadPacket 影响），
@@ -39,7 +39,7 @@ var (
 // actorCachePath 缓存落盘位置（跨会话累积）
 //
 // 为什么要落盘：服务端只在「区块首次发给这个连接」时推 BlockActorData，而这个账号是
-// AI 伙伴实体、tp 常常被拽回原位，一次会话只能覆盖它周围的一小片 —— 跑一次导出收不全
+// AI 伙伴实体、tp 常常被拽回原位，一次会话只能覆盖它周围的一小片 -- 跑一次导出收不全
 // 82 个命令方块的命令文本。把每次收到的攒到磁盘上，多跑几次就齐了。
 func actorCachePath() string {
 	dir, err := os.UserConfigDir()

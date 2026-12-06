@@ -62,7 +62,7 @@ func signSide(text string) map[string]any {
 		"HideGlowOutline":   uint8(0),
 		"IgnoreLighting":    uint8(0),
 		"PersistFormatting": persist,
-		"SignTextColor":     int32(-1), // 0xFFFFFFFF → 客户端显示为白
+		"SignTextColor":     int32(-1), // 0xFFFFFFFF -> 客户端显示为白
 		"TextOwner":         owner,
 	}
 }

@@ -36,7 +36,7 @@ func TestMidSplitRects(t *testing.T) {
 		if area != c.w*c.l {
 			t.Fatalf("%dx%d: 覆盖 %d != %d", c.w, c.l, area, c.w*c.l)
 		}
-		t.Logf("%dx%d max=%d → %d 片", c.w, c.l, c.max, len(rs))
+		t.Logf("%dx%d max=%d -> %d 片", c.w, c.l, c.max, len(rs))
 	}
 }
 
@@ -66,7 +66,7 @@ func TestSliceVolume(t *testing.T) {
 	if sub.Width != 3 || sub.Height != 2 || sub.Length != 3 {
 		t.Fatalf("尺寸错：%dx%dx%d", sub.Width, sub.Height, sub.Length)
 	}
-	// 原 (3,1,2) → 新 (1,1,1)
+	// 原 (3,1,2) -> 新 (1,1,1)
 	if got := sub.IndexAt(1, 1, 1); got != 2 {
 		t.Fatalf("玻璃格没切对：%d", got)
 	}
@@ -84,7 +84,7 @@ func TestSliceVolume(t *testing.T) {
 }
 
 func TestBuildTypeGroups(t *testing.T) {
-	// 8×4×8：下半石、上半玻璃，外加一个依附型（火把）
+	// 8x4x8：下半石、上半玻璃，外加一个依附型（火把）
 	v := &Volume{
 		Width: 8, Height: 4, Length: 8,
 		Palette: []string{"", "minecraft:stone", "minecraft:glass", "minecraft:torch"},
@@ -119,7 +119,7 @@ func TestBuildTypeGroups(t *testing.T) {
 	if gs[1].Name != "minecraft:glass" || gs[1].MinY != -58 {
 		t.Fatalf("第二组应为 glass@-58，得到 %s@%d", gs[1].Name, gs[1].MinY)
 	}
-	// 石头是 8×2×8 一整块 → 一条 fill 就够
+	// 石头是 8x2x8 一整块 -> 一条 fill 就够
 	if len(gs[0].Commands) != 1 {
 		t.Fatalf("stone 应压成 1 条 fill，得到 %d 条：%+v", len(gs[0].Commands), gs[0].Commands)
 	}

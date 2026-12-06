@@ -1,14 +1,14 @@
 package building
 
-// Java 版方块状态 → Bedrock 版方块状态 的映射。
+// Java 版方块状态 -> Bedrock 版方块状态 的映射。
 //
 // 为什么需要：Sponge schematic / .schem 的调色板来自 Java 版，状态名和取值都是 Java 的，
 // 比如
 //
-//	minecraft:lever[face=wall,facing=east,powered=true]      ← Java
-//	minecraft:lever["lever_direction"=1,"open_bit"=true]     ← Bedrock
+//	minecraft:lever[face=wall,facing=east,powered=true]      <- Java
+//	minecraft:lever["lever_direction"=1,"open_bit"=true]     <- Bedrock
 //
-// 直接把这些状态发给 Bedrock 服务端，服务端看不懂就退回默认状态 ——
+// 直接把这些状态发给 Bedrock 服务端，服务端看不懂就退回默认状态 --
 // 表现就是「拉杆方向一直是错的」。
 //
 // 这里只映射已经确认过的方块，其它方块原样返回（不改动，避免猜错）。
@@ -138,7 +138,7 @@ func SortedStateKeys(m map[string]string) []string {
 	return out
 }
 
-// IsAttached 判断方块是否为「依附型」——必须有支撑方块才能存在，
+// IsAttached 判断方块是否为「依附型」--必须有支撑方块才能存在，
 // 否则放下去立刻变成掉落物。
 //
 // 这类方块必须等支撑方块铺好之后再放，所以导入要分两趟：

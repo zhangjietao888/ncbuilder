@@ -1,6 +1,6 @@
 package main
 
-// test 命令：三种格式各导一份 → 合并导出成一份 → 内部逐格校验 → 全对才回 ok。
+// test 命令：三种格式各导一份 -> 合并导出成一份 -> 内部逐格校验 -> 全对才回 ok。
 //
 // 用法：
 //   test                     询问导到哪里（然后跑完整流程）
@@ -9,9 +9,9 @@ package main
 //   test mcworld|bdx|schematic [x y z]   只导其中一种（不导出、不校验）
 //
 // 摆放（"紧挨着"）：
-//   .mcworld     → O
-//   .bdx（地铁） → O + (140, 0, 0)
-//   .schematic   → O + (240, 0, 0)
+//   .mcworld     -> O
+//   .bdx（地铁） -> O + (140, 0, 0)
+//   .schematic   -> O + (240, 0, 0)
 //
 // 校验：把三个源文件按其偏移映射到世界坐标，与「导出的那份合并文件」逐格比对，
 //       missing / extra / diff 全为 0 才输出 ok。
@@ -37,7 +37,7 @@ type testSample struct {
 }
 
 func (a *App) cmdTest(args []string) error {
-	// ① 可选：只测某一种（只导，不导出不校验）
+	// (1) 可选：只测某一种（只导，不导出不校验）
 	only := ""
 	if len(args) > 0 {
 		switch strings.ToLower(args[0]) {
@@ -50,7 +50,7 @@ func (a *App) cmdTest(args []string) error {
 		}
 	}
 
-	// ② 坐标
+	// (2) 坐标
 	var raw string
 	if len(args) >= 3 {
 		raw = strings.Join(args[:3], " ")
@@ -80,7 +80,7 @@ func (a *App) cmdTest(args []string) error {
 	// 先报内嵌资源的完整性（大小 + SHA-256 前 12 位）：
 	// 换机器/换构建后一眼就能看出内嵌的建筑有没有变样。
 	for _, info := range assets.Manifest() {
-		fmt.Printf("  内嵌 %-20s %8.1f MB  sha256=%s…\n", info.Name, float64(info.Size)/1048576, info.SHA256[:12])
+		fmt.Printf("  内嵌 %-20s %8.1f MB  sha256=%s...\n", info.Name, float64(info.Size)/1048576, info.SHA256[:12])
 	}
 
 	samples := []testSample{
@@ -99,7 +99,7 @@ func (a *App) cmdTest(args []string) error {
 		}
 		var done []loaded
 
-		// ③ 逐个导入
+		// (3) 逐个导入
 		for _, s := range samples {
 			if only != "" && s.key != only {
 				continue
@@ -116,10 +116,10 @@ func (a *App) cmdTest(args []string) error {
 				}
 				continue
 			}
-			fmt.Printf("\n  ── %s ──  %d×%d×%d，内嵌 %.1f MB\n",
+			fmt.Printf("\n  -- %s --  %dx%dx%d，内嵌 %.1f MB\n",
 				s.label, v.Width, v.Height, v.Length, float64(len(s.data()))/1048576)
 			at := [3]int{origin[0] + s.offX, origin[1], origin[2] + s.offZ}
-			fmt.Printf("  导入到 (%d,%d,%d)…\n", at[0], at[1], at[2])
+			fmt.Printf("  导入到 (%d,%d,%d)...\n", at[0], at[1], at[2])
 			// 必须走 cmdLoad1：它带「被踢后自动重连 + 按片续导」的循环；
 			// 直接调 runLoad1 的话，一次断链就会把整份导入废掉（实测 schematic 在第 17 片断了）。
 			loadArgs := append([]string{path, "set"}, strconv.Itoa(at[0]), strconv.Itoa(at[1]), strconv.Itoa(at[2]))
@@ -144,7 +144,7 @@ func (a *App) cmdTest(args []string) error {
 			return nil
 		}
 
-		// ④ 合并导出成一份
+		// (4) 合并导出成一份
 		minX, minY, minZ := done[0].OffX, origin[1], done[0].OffZ
 		maxX, maxY, maxZ := minX, minY, minZ
 		for _, d := range done {
@@ -164,7 +164,7 @@ func (a *App) cmdTest(args []string) error {
 				maxZ = e
 			}
 		}
-		fmt.Printf("\n  合并导出 %d×%d×%d → (%d,%d,%d)~(%d,%d,%d)\n",
+		fmt.Printf("\n  合并导出 %dx%dx%d -> (%d,%d,%d)~(%d,%d,%d)\n",
 			maxX-minX+1, maxY-minY+1, maxZ-minZ+1, minX, minY, minZ, maxX, maxY, maxZ)
 
 		dir, err := os.MkdirTemp("", "nc-test-export-")
@@ -188,7 +188,7 @@ func (a *App) cmdTest(args []string) error {
 			}
 		}
 
-		// ⑤ 重新打开导出的文件做逐格校验
+		// (5) 重新打开导出的文件做逐格校验
 		ev, err := building.Open(outPath)
 		if err != nil {
 			return fmt.Errorf("打开导出的合并文件失败: %w", err)
@@ -227,13 +227,13 @@ func (a *App) cmdTest(args []string) error {
 				}
 			}
 		}
-		fmt.Printf("  导出体积 %d×%d×%d，非空气 %d\n", ev.Width, ev.Height, ev.Length, nonAir)
+		fmt.Printf("  导出体积 %dx%dx%d，非空气 %d\n", ev.Width, ev.Height, ev.Length, nonAir)
 		res := verifyExport(ev, minX, minY, minZ, srcs)
 
 		fmt.Printf("\n  逐格校验：比对 %d 格\n", res.Checked)
 		fmt.Printf("    缺失 %d   多出 %d   不同 %d\n", res.Missing, res.Extra, res.Diff)
 		for _, line := range res.First {
-			fmt.Println("    · " + line)
+			fmt.Println("    . " + line)
 		}
 		if res.OK() {
 			fmt.Println("\n  ok")
@@ -351,7 +351,7 @@ func (a *App) cmdTestCheck(args []string) error {
 			maxZ = e
 		}
 	}
-	fmt.Printf("  校验窗口 %d×%d×%d → (%d,%d,%d)~(%d,%d,%d)\n",
+	fmt.Printf("  校验窗口 %dx%dx%d -> (%d,%d,%d)~(%d,%d,%d)\n",
 		maxX-minX+1, maxY-minY+1, maxZ-minZ+1, minX, minY, minZ, maxX, maxY, maxZ)
 
 	dir, err := os.MkdirTemp("", "nc-check-")

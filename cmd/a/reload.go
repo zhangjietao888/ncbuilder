@@ -4,9 +4,9 @@ package main
 //
 // 命令：
 //
-//	reload <x> <y> <z>                     补导 16×16×16 一个区块
+//	reload <x> <y> <z>                     补导 16x16x16 一个区块
 //	reload <x1> <y1> <z1> <x2> <y2> <z2>   补导这个范围
-//	补导 …                                 同上（中文别名）
+//	补导 ...                                 同上（中文别名）
 //
 // 坐标都是世界坐标。机器人用上一次导入的源数据（SchemSource / Volume）按坐标切出来再导一遍。
 
@@ -43,9 +43,9 @@ func (li *lastImport) describe() string {
 	}
 	if li.src != nil {
 		w, h, l := li.src.Size()
-		return fmt.Sprintf("%s  世界落点 %v  原尺寸 %d×%d×%d", baseName(li.file), li.origin, w, h, l)
+		return fmt.Sprintf("%s  世界落点 %v  原尺寸 %dx%dx%d", baseName(li.file), li.origin, w, h, l)
 	}
-	return fmt.Sprintf("%s  世界落点 %v  原尺寸 %d×%d×%d",
+	return fmt.Sprintf("%s  世界落点 %v  原尺寸 %dx%dx%d",
 		baseName(li.file), li.origin, li.vol.Width, li.vol.Height, li.vol.Length)
 }
 
@@ -108,7 +108,7 @@ func (li *lastImport) extractRegion(x1, y1, z1, x2, y2, z2 int) (*building.Volum
 	if !li.hasSource() {
 		return nil, fmt.Errorf("没有可补导的源，请先做一次导入")
 	}
-	// 世界坐标 → 文件局部坐标
+	// 世界坐标 -> 文件局部坐标
 	lx1 := x1 - li.origin[0]
 	ly1 := y1 - li.origin[1]
 	lz1 := z1 - li.origin[2]
@@ -122,7 +122,7 @@ func (li *lastImport) extractRegion(x1, y1, z1, x2, y2, z2 int) (*building.Volum
 	if li.src != nil {
 		w, h, l := li.src.Size()
 		if lx2 >= w || ly2 >= h || lz2 >= l {
-			return nil, fmt.Errorf("坐标超出建筑范围：建筑 %d×%d×%d，请求到 %d,%d,%d",
+			return nil, fmt.Errorf("坐标超出建筑范围：建筑 %dx%dx%d，请求到 %d,%d,%d",
 				w, h, l, lx2, ly2, lz2)
 		}
 		return li.src.Region(building.Region{
@@ -141,7 +141,7 @@ func cropVolume(v *building.Volume, x1, y1, z1, x2, y2, z2 int) (*building.Volum
 		return nil, fmt.Errorf("体积为空")
 	}
 	if x1 < 0 || y1 < 0 || z1 < 0 || x2 >= v.Width || y2 >= v.Height || z2 >= v.Length {
-		return nil, fmt.Errorf("坐标超出建筑范围：%d×%d×%d", v.Width, v.Height, v.Length)
+		return nil, fmt.Errorf("坐标超出建筑范围：%dx%dx%d", v.Width, v.Height, v.Length)
 	}
 	w := x2 - x1 + 1
 	h := y2 - y1 + 1
@@ -183,7 +183,7 @@ func (a *App) runReload(args []string) error {
 	}
 	y1, y2 = clampToWorld(y1, y2)
 
-	fmt.Printf("  补导范围：(%d,%d,%d) ~ (%d,%d,%d)  共 %d×%d×%d\n",
+	fmt.Printf("  补导范围：(%d,%d,%d) ~ (%d,%d,%d)  共 %dx%dx%d\n",
 		x1, y1, z1, x2, y2, z2, x2-x1+1, y2-y1+1, z2-z1+1)
 
 	v, err := a.last.extractRegion(x1, y1, z1, x2, y2, z2)

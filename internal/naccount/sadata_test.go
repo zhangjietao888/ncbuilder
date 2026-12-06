@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-// TestRenderSADataRoundTrip 钉住「按模板自己的设备重写 → 逐字节还原」。
+// TestRenderSADataRoundTrip 钉住「按模板自己的设备重写 -> 逐字节还原」。
 //
 // 这条测试同时在守三件事：
 //  1. 键序：官方 sa_data 的键是按字母排的，Go 的 map 序列化也按字母排，不能乱
@@ -46,14 +46,14 @@ func TestRenderSADataDeviceSwitch(t *testing.T) {
 		t.Fatalf("udid 没替换成设备值: udid=%v first_udid=%v", after["udid"], after["first_udid"])
 	}
 	if len(before) != len(after) {
-		t.Fatalf("字段数变了: %d → %d", len(before), len(after))
+		t.Fatalf("字段数变了: %d -> %d", len(before), len(after))
 	}
 	for k, v := range before {
 		if k == "udid" || k == "first_udid" {
 			continue
 		}
 		if after[k] != v {
-			t.Fatalf("字段 %s 被改动: %v → %v", k, v, after[k])
+			t.Fatalf("字段 %s 被改动: %v -> %v", k, v, after[k])
 		}
 	}
 	if strings.Contains(got, "e+") {

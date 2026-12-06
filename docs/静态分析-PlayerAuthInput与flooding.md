@@ -1,6 +1,6 @@
-# PlayerAuthInput / 告示牌 NBT —— 静态分析结论（ARM64 内核）
+# PlayerAuthInput / 告示牌 NBT -- 静态分析结论（ARM64 内核）
 
-分析对象：`base.apk` → `lib/arm64-v8a/libminecraftpe.so`（308.6 MB，网易内核，ARM64）
+分析对象：`base.apk` -> `lib/arm64-v8a/libminecraftpe.so`（308.6 MB，网易内核，ARM64）
 
 ## 一、为什么查这个 APK
 
@@ -19,7 +19,7 @@ NBT 与协议全部在 native 层。
 
 `*Packet` 类名共 274 个，网易专属只有 **1 个**：`NeteaseJsonPacket`（即我们已知的 203 号包）。
 
-→ 说明网易服务器接受标准 `BlockActorData` / `PlayerAuthInput`，
+-> 说明网易服务器接受标准 `BlockActorData` / `PlayerAuthInput`，
 所谓"会话类型不允许这些包"并不成立；问题在别处（见第四节）。
 
 ### 3. 告示牌字段与我们抓包完全一致
@@ -38,21 +38,21 @@ IsWaxed / PersistFormatting / LockedForEditingBy / HideGlowOutline / IgnoreLight
 
 ```
 0adc9e30  mrs  x20, tpidr_el0
-0adc9e34  mov  x19, x0              ← x19 = packet this
+0adc9e34  mov  x19, x0              <- x19 = packet this
 0adc9e38  adrp x1, #0x2b84000
-0adc9e3c  add  x1, x1, #0x1db       ← "Validate ...::mRot"
-0adc9e44  add  x0, x0, #0x2c        ← mRot @ +0x2c
+0adc9e3c  add  x1, x1, #0x1db       <- "Validate ...::mRot"
+0adc9e44  add  x0, x0, #0x2c        <- mRot @ +0x2c
 0adc9e54  adrp x1, #0x293e000
-0adc9e58  add  x1, x1, #0x1d4       ← "Validate ...::mPos"
-0adc9e5c  add  x0, x19, #0x34       ← mPos @ +0x34
-0adc9e68  ldr  s0, [x19, #0x40]     ← float 字段（mYHeadRot）
-0adc9e84  add  x0, x19, #0x44       ← mPosDelta
-0adc9e98  add  x0, x19, #0x60       ← mVehicleRot
-0adc9eac  add  x0, x19, #0x68       ← mAnalogMoveVector
-0adc9ec0  add  x0, x19, #0x70       ← mMove
-0adc9ed4  add  x0, x19, #0x78       ← mInteractRotation
-0adc9ee8  add  x0, x19, #0x8c       ← mRawMoveVector
-0adc9ef4  ldr  x8, [x19, #0xc0]     ← 可选指针（mItemUseTransaction）
+0adc9e58  add  x1, x1, #0x1d4       <- "Validate ...::mPos"
+0adc9e5c  add  x0, x19, #0x34       <- mPos @ +0x34
+0adc9e68  ldr  s0, [x19, #0x40]     <- float 字段（mYHeadRot）
+0adc9e84  add  x0, x19, #0x44       <- mPosDelta
+0adc9e98  add  x0, x19, #0x60       <- mVehicleRot
+0adc9eac  add  x0, x19, #0x68       <- mAnalogMoveVector
+0adc9ec0  add  x0, x19, #0x70       <- mMove
+0adc9ed4  add  x0, x19, #0x78       <- mInteractRotation
+0adc9ee8  add  x0, x19, #0x8c       <- mRawMoveVector
+0adc9ef4  ldr  x8, [x19, #0xc0]     <- 可选指针（mItemUseTransaction）
 ```
 
 ### 与 x64 桌面客户端（Ghidra）对比
@@ -86,7 +86,7 @@ Connection::DisconnectFailReason
 ServerNetworkHandler::disconnectClientWithMessage(... DisconnectFailReason ...)
 ```
 
-实测断开包里 `reason=180 (0xb4)`、`message=""`、载荷 `b4 01 00 00 00` ——
+实测断开包里 `reason=180 (0xb4)`、`message=""`、载荷 `b4 01 00 00 00` --
 180 超出官方码表，属于网易自定义，且与 flooding 同族。
 
 这解释了全部现象：

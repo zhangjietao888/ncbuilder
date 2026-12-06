@@ -2,7 +2,7 @@ package dial
 
 // 按 uuid 精确匹配的命令回执。
 //
-// 为什么需要：交互命令（REPL 的 /xxx）只看「时间窗口」会串台 ——
+// 为什么需要：交互命令（REPL 的 /xxx）只看「时间窗口」会串台 --
 // 服务端回执有延迟，上一条命令的文本可能在下一条命令的窗口里到达。
 // 每条 AI 命令都带一个 uuid，服务端回执里会原样带回来，用它匹配才准。
 
@@ -54,9 +54,9 @@ func unregisterEchoWaiter(uuid string) {
 // dispatchEcho 把回执投递给对应的等待者（由 heartbeatLoop 调用）
 //
 // 匹配顺序：
-//  1. 带 uuid → 只认这个 uuid，认不到就丢弃（这条回执不是我们等的）
-//  2. 不带 uuid（Output 事件通常只有命令名）→ 按命令原文匹配
-//  3. 既没 uuid 也没命令名 → 只有唯一等待者时才认领
+//  1. 带 uuid -> 只认这个 uuid，认不到就丢弃（这条回执不是我们等的）
+//  2. 不带 uuid（Output 事件通常只有命令名）-> 按命令原文匹配
+//  3. 既没 uuid 也没命令名 -> 只有唯一等待者时才认领
 func dispatchEcho(e cmdEchoEvent) {
 	echoWaitersMu.Lock()
 	var target *cmdEchoWaiter

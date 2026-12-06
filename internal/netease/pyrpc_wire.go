@@ -1,6 +1,6 @@
 package netease
 
-// PyRpc —— 网易在 Bedrock 协议里插的私有包。
+// PyRpc -- 网易在 Bedrock 协议里插的私有包。
 //
 // 线上结构（对照 OmineDev/neomega-core 的 packet.PyRpc.Marshal 与实测抓包）：
 //
@@ -8,11 +8,11 @@ package netease
 //
 // 注意最后 4 字节是**小端序的固定常量**：
 //
-//	0x05db23ae  客户端 → 服务端
-//	0x0094d408  服务端 → 客户端
+//	0x05db23ae  客户端 -> 服务端
+//	0x0094d408  服务端 -> 客户端
 //
 // 实测抓到的 S2C 心跳尾部正是 08 d4 94 00（小端 0x0094d408）。
-// 之前只当"多余的 4 字节"忽略掉，回包也漏了它 —— 那种包服务端不会认。
+// 之前只当"多余的 4 字节"忽略掉，回包也漏了它 -- 那种包服务端不会认。
 //
 // packet id 用 200 (0xc8)：这是实测抓到的值。neomega 的表里写 195，那是它自己
 // 那套编号；在我们的协议版本（898）里 195/198/199 都被官方包占用了。
@@ -29,9 +29,9 @@ const (
 	// PyRpcPacketID PyRpc 的 Bedrock packet id（实测）
 	PyRpcPacketID = 200
 
-	// PyRpcOperationTypeSend 客户端 → 服务端
+	// PyRpcOperationTypeSend 客户端 -> 服务端
 	PyRpcOperationTypeSend uint32 = 0x05db23ae
-	// PyRpcOperationTypeRecv 服务端 → 客户端
+	// PyRpcOperationTypeRecv 服务端 -> 客户端
 	PyRpcOperationTypeRecv uint32 = 0x0094d408
 )
 
@@ -45,7 +45,7 @@ func EncodePyRpc(value any) ([]byte, error) {
 	out = appendVaruint(out, uint32(len(mp)))
 	out = append(out, mp...)
 	// operationType：小端 uint32。
-	// 注意先赋给变量再转 byte —— 常量直接转 byte 会因溢出编译失败。
+	// 注意先赋给变量再转 byte -- 常量直接转 byte 会因溢出编译失败。
 	op := PyRpcOperationTypeSend
 	out = append(out, byte(op), byte(op>>8), byte(op>>16), byte(op>>24))
 	return out, nil

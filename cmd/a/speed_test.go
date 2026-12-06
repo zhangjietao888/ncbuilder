@@ -58,7 +58,7 @@ func TestSpeedTracker(t *testing.T) {
 		t.Fatal("初始应为 0")
 	}
 	for i := 0; i < 10; i++ {
-		st.AddCommand(100) // 10 条命令 × 100 方块 = 1000
+		st.AddCommand(100) // 10 条命令 x 100 方块 = 1000
 	}
 	st.AddFail()
 	snap := st.Snapshot()
@@ -121,7 +121,7 @@ func TestCropVolume(t *testing.T) {
 		t.Fatalf("抠块失败：%v", err)
 	}
 	if out.Width != 2 || out.Height != 2 || out.Length != 2 {
-		t.Fatalf("尺寸错：%d×%d×%d", out.Width, out.Height, out.Length)
+		t.Fatalf("尺寸错：%dx%dx%d", out.Width, out.Height, out.Length)
 	}
 	if out.Blocks() != 1 {
 		t.Fatalf("方块数应为 1，实际 %d", out.Blocks())

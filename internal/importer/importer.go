@@ -57,11 +57,11 @@ type Options struct {
 	// TickingArea 导入前先建一个覆盖整个建筑的常加载区域。
 	//
 	// 为什么必须这么做：这个账号是「AI 伙伴」实体，服务端会不断把它拉回原位，
-	// tp 维持不住，远处区块因此不会加载 —— fill/setblock 会静默失败（建筑残缺）。
+	// tp 维持不住，远处区块因此不会加载 -- fill/setblock 会静默失败（建筑残缺）。
 	// tickingarea 不依赖玩家位置，是唯一可靠的办法。
 	TickingArea bool
 	// TwoPhase 分两趟放置：先铺普通方块，再补依附型方块
-	// （拉杆/告示牌/藤蔓/梯子/按钮…放早了会变成掉落物）
+	// （拉杆/告示牌/藤蔓/梯子/按钮...放早了会变成掉落物）
 	TwoPhase bool
 	// Latency 反馈：返回当前链路 RTT（可为 nil）
 	Latency func() time.Duration
@@ -166,7 +166,7 @@ func DistanceToJob(pos [3]float64, j building.Job, includeY bool) float64 {
 // TeleportTarget 传送到该区块上方：XZ 取区块中心，Y 固定
 func TeleportTarget(j building.Job, y int) [3]int {
 	// 世界高度是 -64..320，超出范围的 tp 会静默失败（机器人原地不动），
-	// 区块也就不会加载 —— 表现就是「建筑残缺」。
+	// 区块也就不会加载 -- 表现就是「建筑残缺」。
 	const minY, maxY = -60, 315
 	if y > maxY {
 		y = maxY
@@ -207,7 +207,7 @@ func Run(ctx context.Context, v *building.Volume, jobs []building.Job, mover Mov
 	var st Stats
 	start := time.Now()
 
-	// 常加载区域：覆盖整个建筑范围（Bedrock 单区域上限 64×256×64 个方块？按需切块）
+	// 常加载区域：覆盖整个建筑范围（Bedrock 单区域上限 64x256x64 个方块？按需切块）
 	if opt.TickingArea && !opt.DryRun {
 		if ta, ok := sender.(interface{ SendCommand(string) error }); ok {
 			minX, minZ := jobs[0].WX0, jobs[0].WZ0
@@ -226,7 +226,7 @@ func Run(ctx context.Context, v *building.Volume, jobs []building.Job, mover Mov
 					maxZ = j.WZ1
 				}
 			}
-			// tickingarea 上限是 64×64 区块内的方块范围；按 64 格切块铺
+			// tickingarea 上限是 64x64 区块内的方块范围；按 64 格切块铺
 			n := 0
 			for x := minX; x < maxX; x += 64 {
 				for z := minZ; z < maxZ; z += 64 {
@@ -239,7 +239,7 @@ func Run(ctx context.Context, v *building.Volume, jobs []building.Job, mover Mov
 					}
 					cmd := fmt.Sprintf("tickingarea add %d 0 %d %d 200 %d nc%d_%d", x, z, x2, z2, x, z)
 					// 常加载区域有数量上限（10 个），历史会话留下的会占满，
-					// 导致 add 失败 → 区块不加载 → fill 全部失败。先清空。
+					// 导致 add 失败 -> 区块不加载 -> fill 全部失败。先清空。
 					if n == 0 {
 						_ = ta.SendCommand("tickingarea remove_all")
 						time.Sleep(300 * time.Millisecond)
@@ -292,15 +292,15 @@ func Run(ctx context.Context, v *building.Volume, jobs []building.Job, mover Mov
 			default:
 			}
 
-			// ① 先判距离，超了就传送。
-			// 干跑时也要走这段 —— 传送策略本身就是干跑要验证的东西，
+			// (1) 先判距离，超了就传送。
+			// 干跑时也要走这段 -- 传送策略本身就是干跑要验证的东西，
 			// 只是 mover 是假实现，不会真的动。
 			if mover != nil {
 				px, py, pz := mover.Position()
 				pos := [3]float64{px, py, pz}
 				if need, d := NeedsTeleport(pos, j, opt); need || opt.TeleportEveryJob {
 					// TeleportEveryJob：即使距离够近也传一次，
-					// 目的不是移动，而是让服务端把这一块的区块加载出来 ——
+					// 目的不是移动，而是让服务端把这一块的区块加载出来 --
 					// 区块没加载时 fill/setblock 会静默失败，建筑就残缺。
 					to := TeleportTarget(j, opt.TeleportY)
 					if err := mover.Teleport(to[0], to[1], to[2]); err != nil {
@@ -324,7 +324,7 @@ func Run(ctx context.Context, v *building.Volume, jobs []building.Job, mover Mov
 				}
 			}
 
-			// ② 生成并下发本任务的命令
+			// (2) 生成并下发本任务的命令
 			cmds := building.BuildJobCommandsPhase(v, j, phase)
 			n, cells, _ := building.SummarizeCommands(cmds)
 			if ps := phaseStat[phase]; ps != nil {
@@ -373,8 +373,8 @@ func Run(ctx context.Context, v *building.Volume, jobs []building.Job, mover Mov
 				}
 			}
 
-			// ③ NBT 方块统一在最后独立的一趟里写（见函数末尾），
-			// 这里不再处理 —— 否则会和那一趟重复写。
+			// (3) NBT 方块统一在最后独立的一趟里写（见函数末尾），
+			// 这里不再处理 -- 否则会和那一趟重复写。
 
 			st.Commands += n
 			st.Cells += cells
@@ -390,7 +390,7 @@ func Run(ctx context.Context, v *building.Volume, jobs []building.Job, mover Mov
 
 	}
 
-	// ── NBT 趟：所有方块都放好之后，再统一写命令方块/告示牌/容器的数据 ──
+	// -- NBT 趟：所有方块都放好之后，再统一写命令方块/告示牌/容器的数据 --
 	if opt.NBTWriter != nil && len(v.NBT) > 0 {
 		for _, j := range jobs {
 			select {

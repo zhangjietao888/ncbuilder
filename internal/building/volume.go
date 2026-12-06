@@ -6,12 +6,12 @@ package building
 //
 //	X、Z 是水平面（XZ 平面），Y 是高度轴
 //
-// 所以「切块」只在 XZ 上做，Y 方向永远是整根柱子 —— 这是本包所有几何计算的前提。
+// 所以「切块」只在 XZ 上做，Y 方向永远是整根柱子 -- 这是本包所有几何计算的前提。
 //
 // 支持的两种格式（都用 gzip 包着 Java 大端 NBT）：
 //
 //	MCEdit .schematic   数字方块 ID + Data 半字节 + 可选 AddBlocks（高 4 位）
-//	Sponge  .schem      Palette（名字 → 索引）+ BlockData（varint 索引流）
+//	Sponge  .schem      Palette（名字 -> 索引）+ BlockData（varint 索引流）
 
 import (
 	"bytes"
@@ -34,14 +34,14 @@ type Volume struct {
 	Offset [3]int
 	// Format 来源格式（打印用）
 	Format string
-	// Palette 索引 → 方块名；空串表示空气
+	// Palette 索引 -> 方块名；空串表示空气
 	Palette []string
 	// Index 每格的调色板索引，布局 (y*Length + z)*Width + x
 	Index []int32
 	// StatBlocks / StatTotal 仅统计模式用（不建索引）
 	StatBlocks int
 	StatTotal  int
-	// NBT 带方块实体数据的方块（命令方块、告示牌、箱子…）
+	// NBT 带方块实体数据的方块（命令方块、告示牌、箱子...）
 	NBT []BlockNBT
 }
 
@@ -157,7 +157,7 @@ func Open(path string) (*Volume, error) {
 // asBytes 把「字节数组」的几种可能形态统一成 []byte。
 //
 // 为什么需要：gophertunnel 的 NBT 解码器在目标类型是 any 时，会给**定长数组**
-// 而不是切片 —— 实测 14.6M 方块的 .schematic 解出来是 [14643216]uint8。
+// 而不是切片 -- 实测 14.6M 方块的 .schematic 解出来是 [14643216]uint8。
 // 所以不能直接 m["Blocks"].([]byte)，必须按反射兼容 slice/array 两种。
 func asBytes(v any) []byte {
 	rv := reflect.ValueOf(v)
@@ -321,7 +321,7 @@ func openSponge(m map[string]any) (*Volume, error) {
 
 // Describe 一行人类可读摘要
 func (v *Volume) Describe() string {
-	return fmt.Sprintf("%s  %d×%d×%d (X×Y×Z)  偏移 %v  方块 %d",
+	return fmt.Sprintf("%s  %dx%dx%d (XxYxZ)  偏移 %v  方块 %d",
 		v.Format, v.Width, v.Height, v.Length, v.Offset, v.Blocks())
 }
 

@@ -3,13 +3,13 @@
 // 两条链路：
 //
 //	SubChunk 包（SubChunkRequest 的应答）
-//	  └── worldgrab.DecodeSubChunk(payload, palette)
-//	        └── []blk.Block（子区块内相对坐标 0..15，YZX 顺序）
-//	                                      └── 上层加偏移 → mcworld.Write
+//	  +-- worldgrab.DecodeSubChunk(payload, palette)
+//	        +-- []blk.Block（子区块内相对坐标 0..15，YZX 顺序）
+//	                                      +-- 上层加偏移 -> mcworld.Write
 //
-// 调色板（运行时 ID → 方块名）来自服务端下发的注册表包：
+// 调色板（运行时 ID -> 方块名）来自服务端下发的注册表包：
 //   - StartGame 的 Blocks（顺序即运行时 ID，带 states）
-//   - ItemRegistry 的 Items（RuntimeID → 名字，不带 states）
+//   - ItemRegistry 的 Items（RuntimeID -> 名字，不带 states）
 //
 // 两路都收，StartGame 的优先（它带状态），ItemRegistry 补空缺。
 package worldgrab
@@ -28,7 +28,7 @@ type Entry struct {
 // IsAir 判断这一项是不是空气
 func (e Entry) IsAir() bool { return isAirName(e.Name) }
 
-// Palette 运行时 ID → 方块项
+// Palette 运行时 ID -> 方块项
 //
 // 并发安全：抓取时读包线程可能还在往里塞新的注册表项。
 type Palette struct {

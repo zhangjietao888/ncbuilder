@@ -67,7 +67,7 @@ type Dialer struct {
 	// 为什么必须能指定：Login 包里的 ConnectionRequest 既带链、也带这把密钥的公钥，
 	// 服务端会校验「链里 t2.identityPublicKey == 包里的公钥」。
 	// 如果链是别处（验证服务器）签的、而密钥是 Dialer 自己临时生成的，
-	// 两边对不上 —— 服务端不会报错，而是**直接不理这条连接**（表现为 Login 发出去没回应）。
+	// 两边对不上 -- 服务端不会报错，而是**直接不理这条连接**（表现为 Login 发出去没回应）。
 	ClientKey *ecdsa.PrivateKey
 
 	// ChallengeHook 收到网易私有包（PyRpc）时的回调，登录阶段就会被调用。

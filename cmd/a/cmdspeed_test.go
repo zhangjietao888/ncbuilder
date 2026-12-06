@@ -18,13 +18,13 @@ func TestCmdPerSecFromEnv(t *testing.T) {
 		want  float64
 		label string
 	}{
-		{"", defaultCmdPerSec, "未设置 → 默认 300"},
+		{"", defaultCmdPerSec, "未设置 -> 默认 300"},
 		{"600", 600, "正常值"},
-		{"0", 0, "0 → 关闭限速"},
-		{"-5", 0, "负数 → 关闭限速"},
-		{"1", minCmdPerSec, "过小 → 夹到下限"},
-		{"999999", maxCmdPerSec, "过大 → 夹到上限"},
-		{"abc", defaultCmdPerSec, "非数字 → 默认"},
+		{"0", 0, "0 -> 关闭限速"},
+		{"-5", 0, "负数 -> 关闭限速"},
+		{"1", minCmdPerSec, "过小 -> 夹到下限"},
+		{"999999", maxCmdPerSec, "过大 -> 夹到上限"},
+		{"abc", defaultCmdPerSec, "非数字 -> 默认"},
 	}
 	for _, c := range cases {
 		t.Setenv("NC_LOAD1_MAX_CPS", c.env)
@@ -36,7 +36,7 @@ func TestCmdPerSecFromEnv(t *testing.T) {
 }
 
 func TestWaitCmdThrottles(t *testing.T) {
-	// 100 条/秒 → 每条间隔 10ms；发 20 条至少应耗时 ~190ms
+	// 100 条/秒 -> 每条间隔 10ms；发 20 条至少应耗时 ~190ms
 	l := newBlockLimiter(0) // 关掉块限速，只测命令限速
 	l.setCmdRate(100)
 

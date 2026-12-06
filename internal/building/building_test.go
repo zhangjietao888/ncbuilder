@@ -11,7 +11,7 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/nbt"
 )
 
-// ── 切片几何 ──────────────────────────────────────────────
+// -- 切片几何 ----------------------------------------------
 
 func TestSliceAllTilesWithinTarget(t *testing.T) {
 	cases := [][2]int{{100, 90}, {219, 336}, {16, 16}, {17, 16}, {16, 17}, {1, 1}, {1000, 3}}
@@ -57,7 +57,7 @@ func TestSliceCoversExactly(t *testing.T) {
 	}
 }
 
-// 递归切到 16×16 后，块数应当接近「按面积上界」且边长都 ≤16
+// 递归切到 16x16 后，块数应当接近「按面积上界」且边长都 ≤16
 func TestSliceTileCountSane(t *testing.T) {
 	tiles := SliceXZ(100, 90, 16, nil)
 	// 100x90 最少要 ceil(100/16)*ceil(90/16)=7*6=42 块；四叉切分不会超过 4 倍
@@ -89,7 +89,7 @@ func TestSliceOneAxisOnly(t *testing.T) {
 	}
 }
 
-// ── 进度事件 ──────────────────────────────────────────────
+// -- 进度事件 ----------------------------------------------
 
 func TestCutEventsMatchTotal(t *testing.T) {
 	for _, c := range [][2]int{{100, 90}, {219, 336}, {16, 16}, {33, 17}} {
@@ -120,7 +120,7 @@ func TestCutPercentMonotonic(t *testing.T) {
 	SliceXZ(219, 336, 16, func(cu Cut) {
 		p := cu.Percent()
 		if p < last {
-			t.Fatalf("进度回退：%v → %v", last, p)
+			t.Fatalf("进度回退：%v -> %v", last, p)
 		}
 		if p <= 0 || p > 100 {
 			t.Fatalf("进度越界：%v", p)
@@ -139,7 +139,7 @@ func TestCutDepthIncreases(t *testing.T) {
 			maxDepth = cu.Depth
 		}
 	})
-	// 100 → 50 → 25 → 13：三次切分就到 ≤16，深度最多 3
+	// 100 -> 50 -> 25 -> 13：三次切分就到 ≤16，深度最多 3
 	if maxDepth < 1 || maxDepth > 4 {
 		t.Fatalf("最大深度 %d，超出预期", maxDepth)
 	}
@@ -154,7 +154,7 @@ func TestSliceEmptyInput(t *testing.T) {
 	}
 }
 
-// ── 文件读取 ──────────────────────────────────────────────
+// -- 文件读取 ----------------------------------------------
 
 // makeSchematic 造一个最小 .schematic（Java 大端 NBT + gzip）
 func makeSchematic(t *testing.T, w, h, l int, blocks, data []byte, offX, offY, offZ int32) string {
@@ -189,7 +189,7 @@ func makeSchematic(t *testing.T, w, h, l int, blocks, data []byte, offX, offY, o
 }
 
 func TestOpenMCEdit(t *testing.T) {
-	// 2×1×2：(0,0,0)=stone, (1,0,1)=stone，其余空气
+	// 2x1x2：(0,0,0)=stone, (1,0,1)=stone，其余空气
 	blocks := []byte{1, 0, 0, 1}
 	data := []byte{0, 0, 0, 0}
 	p := makeSchematic(t, 2, 1, 2, blocks, data, -3, -2, -1)
@@ -199,7 +199,7 @@ func TestOpenMCEdit(t *testing.T) {
 		t.Fatalf("读取失败: %v", err)
 	}
 	if v.Width != 2 || v.Height != 1 || v.Length != 2 {
-		t.Fatalf("尺寸 %d×%d×%d", v.Width, v.Height, v.Length)
+		t.Fatalf("尺寸 %dx%dx%d", v.Width, v.Height, v.Length)
 	}
 	if v.Offset != [3]int{-3, -2, -1} {
 		t.Fatalf("偏移 %v", v.Offset)
@@ -210,7 +210,7 @@ func TestOpenMCEdit(t *testing.T) {
 	if v.Air(0, 0, 0) {
 		t.Error("(0,0,0) 不该是空气")
 	}
-	// 布局 (y*Length + z)*Width + x → (1,0,1) 落在 index 3
+	// 布局 (y*Length + z)*Width + x -> (1,0,1) 落在 index 3
 	if v.Air(1, 0, 1) {
 		t.Error("(1,0,1) 不该是空气（索引布局应为 (y*L+z)*W+x）")
 	}
@@ -228,7 +228,7 @@ func TestOpenRejectsBadFile(t *testing.T) {
 }
 
 func TestFillBlockCountsSumsToTotal(t *testing.T) {
-	// 造一个 40×2×40 的实心块，切完后各块方块数之和应等于总体积
+	// 造一个 40x2x40 的实心块，切完后各块方块数之和应等于总体积
 	const w, h, l = 40, 2, 40
 	blocks := make([]byte, w*h*l)
 	for i := range blocks {

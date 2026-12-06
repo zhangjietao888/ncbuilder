@@ -1,4 +1,4 @@
-// signcheck —— 重连后读回告示牌内容，验证文字是否真的写进服务器
+// signcheck -- 重连后读回告示牌内容，验证文字是否真的写进服务器
 //
 // 原理：进服时服务端会把已加载区块连同方块实体（BlockActorData 包）发下来，
 // 里面就带告示牌的 FrontText/BackText。抓这些包就知道文字写没写上。
@@ -83,11 +83,11 @@ func main() {
 	if err := conn.SendCommand(fmt.Sprintf("tp %d %d %d", *tx, *ty, *tz)); err != nil {
 		fmt.Println("传送失败:", err)
 	} else {
-		fmt.Printf("已传送到 (%d,%d,%d)，等区块加载…\n", *tx, *ty, *tz)
+		fmt.Printf("已传送到 (%d,%d,%d)，等区块加载...\n", *tx, *ty, *tz)
 	}
 	time.Sleep(2 * time.Second)
 
-	fmt.Printf("已进服，抓 %d 秒方块实体数据…\n", *seconds)
+	fmt.Printf("已进服，抓 %d 秒方块实体数据...\n", *seconds)
 	signs := 0
 	chunks := 0
 	var payload []byte
@@ -117,7 +117,7 @@ func main() {
 		if signs <= 12 {
 			disp := strings.ReplaceAll(text, "\n", " | ")
 			if len(disp) > 70 {
-				disp = disp[:70] + "…"
+				disp = disp[:70] + "..."
 			}
 			fmt.Printf("  (%d,%d,%d) %-8s %s\n", bad.Position.X(), bad.Position.Y(), bad.Position.Z(), kind, disp)
 		}

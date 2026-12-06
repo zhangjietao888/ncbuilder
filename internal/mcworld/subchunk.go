@@ -12,13 +12,13 @@ package mcworld
 //	         （版本 9 另有 1 字节 Y-Index）
 //	每层：
 //	  1 字节   最低位 = 调色板类型（0=持久化/NBT，1=运行时），高 7 位 = 每索引位数
-//	  N 字节   层索引，N = ceil(4096 ÷ 每字索引数) × 4
+//	  N 字节   层索引，N = ceil(4096 ÷ 每字索引数) x 4
 //	           索引按 YZX 顺序（Y 先变）打包；
 //	           位数为 3/5/6 时每个 32 位字只用低 30 位，高 2 位留空
 //	  4 字节   调色板条目数（uint32 LE）
 //	  变长     调色板条目：每个是「名字字符串 + 状态 Compound」
 //
-// 这里**不实现**旧版（版本 0、2~7）的 8 位方块 ID + 4 位 data 格式——本项目只写新格式，
+// 这里**不实现**旧版（版本 0、2~7）的 8 位方块 ID + 4 位 data 格式--本项目只写新格式，
 // 读取也只支持 8/9。遇到旧版会返回明确错误而不是猜。
 
 import (
@@ -228,7 +228,7 @@ func DecodeSubChunk(val []byte, baseX, baseY, baseZ int) ([]Block, int, error) {
 				if p+4 > len(val) {
 					return paletteEntry{}, errors.New("运行时调色板越界")
 				}
-				p += 4 // 本项目不解析运行时 ID → 方块名
+				p += 4 // 本项目不解析运行时 ID -> 方块名
 				return paletteEntry{}, nil
 			}
 		}

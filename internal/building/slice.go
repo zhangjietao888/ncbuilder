@@ -6,12 +6,12 @@ package building
 //
 //  1. Minecraft 的坐标是 X、Z 构成水平面，Y 是高度轴；
 //     所以切块只在 XZ 上做，每块都是**整根 Y 柱子**，Y 不参与切分。
-//  2. 每一刀把当前矩形横竖各切一次 → 4 块（中线切）。若只有一边超过目标尺寸，
+//  2. 每一刀把当前矩形横竖各切一次 -> 4 块（中线切）。若只有一边超过目标尺寸，
 //     就只切那一边（另一边切出来会是 0 宽，没有意义）。
-//  3. 递归切到每块 X ≤ 16 且 Z ≤ 16 为止。16×16 是目标，边缘块可以更小。
+//  3. 递归切到每块 X ≤ 16 且 Z ≤ 16 为止。16x16 是目标，边缘块可以更小。
 //  4. **每一刀都回调一次**，作为客户端进度增量。
 //
-// 用半开区间 [X0,X1) × [Z0,Z1)，这样相邻块不会重叠，也不会有 off-by-one。
+// 用半开区间 [X0,X1) x [Z0,Z1)，这样相邻块不会重叠，也不会有 off-by-one。
 
 import (
 	"fmt"
@@ -38,7 +38,7 @@ func (t Tile) L() int { return t.Z1 - t.Z0 }
 
 // String 便于打印
 func (t Tile) String() string {
-	return fmt.Sprintf("x %d..%d  z %d..%d (%d×%d)", t.X0, t.X1, t.Z0, t.Z1, t.W(), t.L())
+	return fmt.Sprintf("x %d..%d  z %d..%d (%dx%d)", t.X0, t.X1, t.Z0, t.Z1, t.W(), t.L())
 }
 
 // Cut 是一次切分的进度事件
@@ -63,7 +63,7 @@ func (c Cut) Percent() float64 {
 	return 100 * float64(c.Step) / float64(c.Total)
 }
 
-// SliceXZ 把 w×l 的 XZ 矩形切成若干 ≤target 的块。
+// SliceXZ 把 wxl 的 XZ 矩形切成若干 ≤target 的块。
 //
 // onCut 每刀调用一次（可以为 nil）；返回叶子块列表。
 func SliceXZ(w, l, target int, onCut func(Cut)) []Tile {

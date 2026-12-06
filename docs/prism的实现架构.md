@@ -1,29 +1,29 @@
 
 # prism 工具箱的实现架构（反编译）
 
-APK：`prism工具箱_1.0.5-beta.11.apk`（39.79 MB，sha256 `10AC0C16…`）
+APK：`prism工具箱_1.0.5-beta.11.apk`（39.79 MB，sha256 `10AC0C16...`）
 
 ## 一、三层结构
 
 ```
-┌─────────────────────────────────────────┐
-│  WebView 前端（HTML/JS）                 │
-│  assets 里的 frontend/js/features/*.js  │
-│  （migrate.js / drawing.js / preview.js…）│
-└──────────────┬──────────────────────────┘
-               │ HTTP 127.0.0.1:<port>
-┌────────────────────────────────────────┐
-│  Go 后端（libprism.so，37.8 MB）         │
-│  · 253 个 /api/ 端点                     │
-│  · Bedrock 协议：flowers-for-machines   │
-│  · 网易 HTTP：world-enter / auth-v2 …   │
-│  · NBT：nbt_assigner / nbt_parser       │
-│  · 大厅协议：tanlobby                    │
-└──────────────┬──────────────────────────┘
-               │ RakNet + Bedrock 898 / HTTPS
-┌────────────────────────────────────────┐
-│  网易租赁服                              │
-└─────────────────────────────────────────┘
++-----------------------------------------+
+|  WebView 前端（HTML/JS）                 |
+|  assets 里的 frontend/js/features/*.js  |
+|  （migrate.js / drawing.js / preview.js...）|
++--------------+--------------------------+
+               | HTTP 127.0.0.1:<port>
++----------------------------------------+
+|  Go 后端（libprism.so，37.8 MB）         |
+|  . 253 个 /api/ 端点                     |
+|  . Bedrock 协议：flowers-for-machines   |
+|  . 网易 HTTP：world-enter / auth-v2 ...   |
+|  . NBT：nbt_assigner / nbt_parser       |
+|  . 大厅协议：tanlobby                    |
++--------------+--------------------------+
+               | RakNet + Bedrock 898 / HTTPS
++----------------------------------------+
+|  网易租赁服                              |
++-----------------------------------------+
 ```
 
 ## 二、各层证据
@@ -40,7 +40,7 @@ UI              WebView + addJavascriptInterface
 依赖            androidx.core.view / androidx.webkit
 ```
 
-**它就是一层壳**：启动 Go 服务 → WebView 打开前端 → 前端用 HTTP 调 API。
+**它就是一层壳**：启动 Go 服务 -> WebView 打开前端 -> 前端用 HTTP 调 API。
 所有业务逻辑都不在 Java/Kotlin 里。
 
 ### Go 核心（libprism.so，37.8 MB）
@@ -77,23 +77,23 @@ frontend/blocks/*.png              方块图标（大量）
 ## 三、253 个 API 端点（按功能分组）
 
 ```
-bot      /api/bot/connect · console · status · disconnect
-迁移     /api/migrate_export · migrate_import · migrate/start · connect_import
-         migrate/session/status · session/stop · dirs · dir/delete
-建筑     /api/building/analyze · voxel
-预览     /api/preview/generate · zip-building · generate-gif · save-image · scan
-相机     /api/camera/start · stop · shot · shots · generate · test
-飞行     /api/fly/start · stop · press · teleport · position · sprint · sneak · jump
-寻路     /api/pathfinder/goto · follow · stop · log
-绘制     /api/draw/create · stroke · apply · state · palette · undo · redo
-任务     /api/task/start · stop · list · resume · delete
-插件     /api/plugin/run · list · import · export · create · config · reload
-AI       /api/ai/chat · answer · models · sessions · skills · snapshot
-音乐     /api/music/play · stop · queue · actionbar · note
+bot      /api/bot/connect . console . status . disconnect
+迁移     /api/migrate_export . migrate_import . migrate/start . connect_import
+         migrate/session/status . session/stop . dirs . dir/delete
+建筑     /api/building/analyze . voxel
+预览     /api/preview/generate . zip-building . generate-gif . save-image . scan
+相机     /api/camera/start . stop . shot . shots . generate . test
+飞行     /api/fly/start . stop . press . teleport . position . sprint . sneak . jump
+寻路     /api/pathfinder/goto . follow . stop . log
+绘制     /api/draw/create . stroke . apply . state . palette . undo . redo
+任务     /api/task/start . stop . list . resume . delete
+插件     /api/plugin/run . list . import . export . create . config . reload
+AI       /api/ai/chat . answer . models . sessions . skills . snapshot
+音乐     /api/music/play . stop . queue . actionbar . note
 地图画   /api/mapart/preview
-皮肤     /api/skin/build · online-build · online-list · voxelglow
-文件     /api/files/read · write · scan · upload · permission/storage
-其他     /api/accounts · auth · announcements · version/check · system/restart
+皮肤     /api/skin/build . online-build . online-list . voxelglow
+文件     /api/files/read . write . scan . upload . permission/storage
+其他     /api/accounts . auth . announcements . version/check . system/restart
 ```
 
 ## 四、和 nc 的对比
@@ -115,15 +115,15 @@ AI       /api/ai/chat · answer · models · sessions · skills · snapshot
 prism 没有我们不会的魔法。
 
 它比 nc 多的：
-  · WebView 前端（图形界面、预览、绘制、相机）
-  · 大厅协议 tanlobby（进"我的世界大厅"用）
-  · nbt_console（在身边造辅助方块做交互 — 我们试过，本服断连）
-  · 插件系统、AI 助手、音乐播放
+  . WebView 前端（图形界面、预览、绘制、相机）
+  . 大厅协议 tanlobby（进"我的世界大厅"用）
+  . nbt_console（在身边造辅助方块做交互 - 我们试过，本服断连）
+  . 插件系统、AI 助手、音乐播放
 
 它和 nc 一样做不到的（同一条租赁服）：
-  · 告示牌文字（BlockActorData 被清洗）
-  · 物品改名（铁砧要 StartItemUseOn，本服断连）
-  · replaceitem 带 NBT（本服一律 fail）
+  . 告示牌文字（BlockActorData 被清洗）
+  . 物品改名（铁砧要 StartItemUseOn，本服断连）
+  . replaceitem 带 NBT（本服一律 fail）
 
 原因不在实现，在服务端：这条服拒绝交互类上行包。
 ```

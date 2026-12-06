@@ -1,7 +1,7 @@
-// Package blockmap 提供「方块名 → NEMC 运行时 ID」的查询。
+// Package blockmap 提供「方块名 -> NEMC 运行时 ID」的查询。
 //
 // 为什么需要：网易的交互包里要带被点击方块的 NEMC 运行时 ID（BlockRuntimeID），
-// 填 0 服务端会认为方块不匹配，交互直接丢弃 —— 这就是铁砧/箱子一直打不开的原因。
+// 填 0 服务端会认为方块不匹配，交互直接丢弃 -- 这就是铁砧/箱子一直打不开的原因。
 //
 // 映射表来自 PhoenixBuilder 的 blockmapping_nemc_2_5_15_mc_1_19.gob.brotli：
 // brotli 压缩的 gob，结构体 MappingIn 见下。
@@ -43,7 +43,7 @@ var (
 	once    sync.Once
 	mapping *MappingIn
 	loadErr error
-	nameIdx map[string]uint32 // 方块名（去命名空间）→ MC runtime id
+	nameIdx map[string]uint32 // 方块名（去命名空间）-> MC runtime id
 )
 
 // load 解出映射表

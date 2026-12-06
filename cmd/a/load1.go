@@ -33,9 +33,9 @@ const load1Tile = 64
 
 // parseLoadTail 从命令行末尾解析 [set] <x> <y> <z> [速度]。
 //
-//	load1 a.schem 764345 -60 -872435            → 坐标，速度走默认
-//	load1 a.schem 764345 -60 -872435 12000      → 坐标 + 本次导入速度（块/秒）
-//	load1 a.schem set 764345 -60 -872435 12000  → 同上，set 可省
+//	load1 a.schem 764345 -60 -872435            -> 坐标，速度走默认
+//	load1 a.schem 764345 -60 -872435 12000      -> 坐标 + 本次导入速度（块/秒）
+//	load1 a.schem set 764345 -60 -872435 12000  -> 同上，set 可省
 //
 // 速度是"坐标后面再空一格的那个数字"，用同一个空格分隔即可。
 func parseLoadTail(args []string) (rest []string, origin [3]int, speed float64, hasOrigin bool) {
@@ -94,14 +94,14 @@ func (a *App) cmdLoad1(args []string) error {
 	var lastErr error
 	for attempt := 1; attempt <= 10; attempt++ {
 		if attempt > 1 {
-			// 退避：第 2 次 60s、第 3 次 120s、第 4 次 180s…封顶 300s。
+			// 退避：第 2 次 60s、第 3 次 120s、第 4 次 180s...封顶 300s。
 			// 频繁重连会让服务端把配额越收越紧（实测连发三次后单次可发量从 123 万降到 13 万），
 			// 所以宁可慢一点，也要让每次连接活得久。
 			backoff := reconnectCooldown * time.Duration(attempt-1)
 			if backoff > 5*time.Minute {
 				backoff = 5 * time.Minute
 			}
-			fmt.Printf("  … load1 第 %d 次尝试：先等 %v 再重连\n", attempt, backoff)
+			fmt.Printf("  ... load1 第 %d 次尝试：先等 %v 再重连\n", attempt, backoff)
 			time.Sleep(backoff)
 			if rerr := a.reconnect(); rerr != nil {
 				lastErr = rerr
@@ -128,7 +128,7 @@ func (a *App) cmdLoad1(args []string) error {
 	return fmt.Errorf("load1 重试次数用完（断点还在，重发 load1 会接着导）：%v", lastErr)
 }
 
-// runLoad1 新算法主流程：中线切 → 逐片按种类并发下发
+// runLoad1 新算法主流程：中线切 -> 逐片按种类并发下发
 func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	if a.conn == nil || a.conn.Dead() {
 		load1Log("启动失败：连接不可用")
@@ -177,7 +177,7 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	// 关回执：和旧路径一致，结束恢复
 	if !a.feedbackWasOffForImport {
 		_ = a.conn.SendCommand("gamerule sendcommandfeedback false")
-		fmt.Println("  [gamerule] sendcommandfeedback → false（结束自动恢复 true）")
+		fmt.Println("  [gamerule] sendcommandfeedback -> false（结束自动恢复 true）")
 		a.feedbackWasOffForImport = true
 	}
 	defer a.restoreImportFeedback()
@@ -191,7 +191,7 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	origin = [3]int{origin[0] &^ 15, origin[1], origin[2] &^ 15}
 
 	// 关键：先铺常加载区，再放方块。
-	// 实测：不铺常加载区时，load1 报告"10903 块已发"，但世界里只有 6322 块落地 ——
+	// 实测：不铺常加载区时，load1 报告"10903 块已发"，但世界里只有 6322 块落地 --
 	// 远处的区块没加载，命令被静默丢弃。旧 load 路径（importer）一直有这一步，load1 漏了。
 	{
 		taX0, taZ0 := origin[0], origin[2]
@@ -205,12 +205,12 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 			}
 		}
 		if n > 0 {
-			fmt.Printf("  [常加载] 已铺 %d 个区域（%d×%d），等区块加载…\n", n, taX1-taX0+1, taZ1-taZ0+1)
+			fmt.Printf("  [常加载] 已铺 %d 个区域（%dx%d），等区块加载...\n", n, taX1-taX0+1, taZ1-taZ0+1)
 			time.Sleep(time.Duration(400+n*40) * time.Millisecond)
 			defer func() { _ = a.conn.SendCommand("tickingarea remove_all") }()
 		}
 	}
-	fmt.Printf("  %s  源尺寸 %d×%d×%d（非空气 %d）\n", filepath.Base(path), w, h, l, nonAir)
+	fmt.Printf("  %s  源尺寸 %dx%dx%d（非空气 %d）\n", filepath.Base(path), w, h, l, nonAir)
 
 	absPath, _ := filepath.Abs(path)
 	key := tileKeyFor("load1", absPath, origin)
@@ -225,9 +225,9 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	}
 
 	rects := building.MidSplitRects(w, l, load1Tile)
-	fmt.Printf("  中线切 → %d 片，每片 ≤%d×%d×%d，Y 整列一次构建\n", len(rects), load1Tile, h, load1Tile)
+	fmt.Printf("  中线切 -> %d 片，每片 ≤%dx%dx%d，Y 整列一次构建\n", len(rects), load1Tile, h, load1Tile)
 	if resume && done > 0 {
-		fmt.Printf("  ↻ 续导：上次已导完 %d/%d 片，从第 %d 片继续\n", done, len(rects), done+1)
+		fmt.Printf("  (restart) 续导：上次已导完 %d/%d 片，从第 %d 片继续\n", done, len(rects), done+1)
 	} else if !resume {
 		fmt.Println("  全新导入：从第 1 片开始（要接着上次导用 reload1）")
 	}
@@ -239,7 +239,7 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 		if cps := cmdPerSecNow(); cps > 0 {
 			fmt.Printf("  命令速率上限 %.0f 条/秒（防 flooding；NC_LOAD1_MAX_CPS 可调）\n", cps)
 		} else {
-			fmt.Println("  命令速率不限（NC_LOAD1_MAX_CPS<=0）—— 大建筑很容易被服务端判定 flooding")
+			fmt.Println("  命令速率不限（NC_LOAD1_MAX_CPS<=0）-- 大建筑很容易被服务端判定 flooding")
 		}
 	}
 
@@ -281,7 +281,7 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	prog.setDone(base)
 	defer prog.stop()
 	if !a.noNotify {
-		fmt.Printf("  游戏内进度 → %s actionbar（-no-notify 可关）\n", a.notifyTarget)
+		fmt.Printf("  游戏内进度 -> %s actionbar（-no-notify 可关）\n", a.notifyTarget)
 	}
 
 	// 每片开始前把机器人传送到这一片中心：区块不加载服务端会直接吞掉 fill
@@ -356,17 +356,17 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 			time.Sleep(settle)
 		}
 		if (ti+1)%25 == 0 {
-			fmt.Printf("\n  · 第 %d/%d 片 @ %d,300,%d\n", ti+1, len(rects), cx, cz)
+			fmt.Printf("\n  . 第 %d/%d 片 @ %d,300,%d\n", ti+1, len(rects), cx, cz)
 		}
 		// 落盘日志：终端进度条一直在刷，出错那行容易被冲掉，事后排查看这个
-		load1Log("片 %d/%d 开始：%d×%d×%d 区域，%d 组 / %d 条命令，tp(%d,300,%d)",
+		load1Log("片 %d/%d 开始：%dx%dx%d 区域，%d 组 / %d 条命令，tp(%d,300,%d)",
 			ti+1, len(rects), r.X1-r.X0, h, r.Z1-r.Z0, len(groups), countCmds(groups), cx, cz)
 		tileStart := time.Now()
 
 		// 两阶段下发：先普通方块，等它们全部发完，再发依附型方块。
 		//
 		// 为什么必须分两阶段：比较器/中继器/拉杆/告示牌这类方块要有支撑面才能放，
-		// 只做「排序」不够 —— 组是并发消费的，排在后面的组可能先被别的 worker 取走。
+		// 只做「排序」不够 -- 组是并发消费的，排在后面的组可能先被别的 worker 取走。
 		// 实测：只排序时仍剩 1 块 powered_comparator 变空气；分阶段后归零。
 		var normalGroups, attachedGroups []building.TypeGroup
 		for _, g := range groups {
@@ -464,7 +464,7 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	clearTileProgress(key)
 	clearCheckpoint()
 
-	// ── NBT 趟：load1 只摆方块，命令方块/告示牌/容器这些方块实体数据要单独补 ──
+	// -- NBT 趟：load1 只摆方块，命令方块/告示牌/容器这些方块实体数据要单独补 --
 	// 不做这一步，导入出来的建筑就是「有壳没内容」：命令方块没命令、箱子没物品。
 	//
 	// 补导轮次（pendingTiles != nil）跳过这一趟：NBT 在第一轮已经写过，

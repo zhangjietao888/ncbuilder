@@ -5,11 +5,11 @@
 //
 // 流程：
 //
-//	① mpay 登录（邮箱/手机/游客）→ mpay token + sdkuid
-//	② uni_sauth → oauth2 access_token
-//	③ pe-authentication（AES + 自研签名）→ 数字 uid + user-token
-//	④ 租赁服检索（8 位服号 → server_id）
-//	⑤ authentication-v2 → 登录链；world-enter → 服务器地址
+//	(1) mpay 登录（邮箱/手机/游客）-> mpay token + sdkuid
+//	(2) uni_sauth -> oauth2 access_token
+//	(3) pe-authentication（AES + 自研签名）-> 数字 uid + user-token
+//	(4) 租赁服检索（8 位服号 -> server_id）
+//	(5) authentication-v2 -> 登录链；world-enter -> 服务器地址
 package naccount
 
 import (

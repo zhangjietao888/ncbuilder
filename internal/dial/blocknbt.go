@@ -4,8 +4,8 @@ package dial
 //
 // 两种包：
 //
-//	命令方块  → packet.CommandBlockUpdate（Mode / Command / TickDelay / 条件 / 需红石 / 追踪输出）
-//	告示牌、容器等 → packet.BlockActorData（Position + 解码后的 NBT map）
+//	命令方块  -> packet.CommandBlockUpdate（Mode / Command / TickDelay / 条件 / 需红石 / 追踪输出）
+//	告示牌、容器等 -> packet.BlockActorData（Position + 解码后的 NBT map）
 //
 // 参考 PhoenixBuilder 的 fastbuilder/bdump/nbt_assigner：它在写命令方块前会先把机器人
 // 传送到该方块位置，这里也照做（距离远才传，省传送次数）。
@@ -94,8 +94,8 @@ func (c *Conn) SendBlockNBT(nb building.BlockNBT, worldX, worldY, worldZ int) er
 	// 容器（箱子/桶/潜影盒）内容怎么写
 	// --------------------------------
 	// 首选「官方客户端链路」（containerfill.go）：
-	//   give 取物 →（有附魔）/enchant →（有自定义名）铁砧改名 →
-	//   ItemStackRequest Place 到容器槽 → ContainerClose
+	//   give 取物 ->（有附魔）/enchant ->（有自定义名）铁砧改名 ->
+	//   ItemStackRequest Place 到容器槽 -> ContainerClose
 	// 只有这条路能把物品的改名 / 附魔（NBT）真正落地。
 	//
 	// 回退：`replaceitem block ... slot.container ...`（PhoenixBuilder 的老做法），
@@ -162,7 +162,7 @@ func (c *Conn) SendBlockNBT(nb building.BlockNBT, worldX, worldY, worldZ int) er
 				name = "minecraft:" + name
 			}
 			// 酿造台的槽位是 0..4（三瓶 + 原料 + 燃料），服务端按原样接受。
-			// 曾经把 slot 4 压到 3，结果燃料覆盖掉了原料 —— 别再做这个映射。
+			// 曾经把 slot 4 压到 3，结果燃料覆盖掉了原料 -- 别再做这个映射。
 			cmd := fmt.Sprintf("replaceitem block %d %d %d slot.container %d %s %d %d",
 				worldX, worldY, worldZ, it.Slot, name, it.Count, it.Data)
 			if os.Getenv("NC_LOG_ITEMWRITE") != "" {
@@ -246,7 +246,7 @@ func (c *Conn) SendBlockNBT(nb building.BlockNBT, worldX, worldY, worldZ int) er
 		time.Sleep(120 * time.Millisecond)
 	}
 
-	// 告示牌：必须走「点击 → OpenSign → BlockActorData」的正规流程，
+	// 告示牌：必须走「点击 -> OpenSign -> BlockActorData」的正规流程，
 	// 凭空发 BlockActorData 会被服务端当成作弊丢掉（文字永远为空）。
 	// 回退开关：NC_LEGACY_SIGN=1 时仍按老办法直接发。
 	if nb.Kind == "sign" || strings.Contains(nb.Name, "sign") {
@@ -302,7 +302,7 @@ func (c *Conn) SendBlockNBT(nb building.BlockNBT, worldX, worldY, worldZ int) er
 	return nil
 }
 
-// signEntityID 方块名 → 告示牌方块实体的 id 字段
+// signEntityID 方块名 -> 告示牌方块实体的 id 字段
 func signEntityID(blockName string) string {
 	base := blockName
 	if i := strings.Index(base, "["); i >= 0 {
@@ -318,7 +318,7 @@ func signEntityID(blockName string) string {
 	return "Sign"
 }
 
-// cmdBlockArg 方块名 + 状态 → 命令参数（名字与方括号之间必须留空格）
+// cmdBlockArg 方块名 + 状态 -> 命令参数（名字与方括号之间必须留空格）
 func cmdBlockArg(name string) string {
 	if i := strings.IndexByte(name, '['); i > 0 {
 		return name[:i] + " " + name[i:]
@@ -329,7 +329,7 @@ func cmdBlockArg(name string) string {
 // NBTSent 已写入的 NBT 方块数
 func (c *Conn) NBTSent() int64 { return c.nbtSent.Load() }
 
-// nbtID 方块名 → 方块实体 id（Bedrock 的 NBT id 字段，首字母大写）
+// nbtID 方块名 -> 方块实体 id（Bedrock 的 NBT id 字段，首字母大写）
 func nbtID(blockName string) string {
 	n := strings.TrimPrefix(blockName, "minecraft:")
 	switch n {
@@ -381,7 +381,7 @@ func num(v any) int64 {
 //
 // 旧结构：
 //
-//	id = "Sign"，Text = "第一行\n第二行\n…"，SignTextColor = int32
+//	id = "Sign"，Text = "第一行\n第二行\n..."，SignTextColor = int32
 //
 // 新结构：
 //
@@ -424,7 +424,7 @@ func upgradeSignNBT(m map[string]any) {
 
 // toEncodable 把解码出来的 NBT map 归一化成 gophertunnel 能编码的类型。
 //
-// 关键差异：解码给 int8（TAG_Byte），编码只接受 uint8 —— 不转换就会 panic：
+// 关键差异：解码给 int8（TAG_Byte），编码只接受 uint8 -- 不转换就会 panic：
 //
 //	nbt: value type int8 (HideGlow) cannot be translated to an NBT tag
 func toEncodable(v any) any {
@@ -499,7 +499,7 @@ func itemsFromNBT(m map[string]any) []building.ChestItem {
 //	 tag:{display:{Name:"§b某名字"}, ench:[{id:26,lvl:1}], base:..., Patterns:[...]}}
 //
 // 注意：tag 里不一定有 display（5636 件里有一部分只有 Lore），
-// 也可能根本没有 display.Name —— 那种就按「不改名」处理。
+// 也可能根本没有 display.Name -- 那种就按「不改名」处理。
 func containerItemsFromNBT(m map[string]any, fallback []building.ChestItem) []ContainerItem {
 	raw, _ := m["Items"].([]any)
 	if len(raw) == 0 {

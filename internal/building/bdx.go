@@ -4,7 +4,7 @@ package building
 //
 // 格式来自 PhoenixBuilder 的 docs/bdump/bdump-cn.md：
 //
-//	文件头 "BD@"  → 内容是 brotli 压缩（"BDZ" 是 gzip，老文件）
+//	文件头 "BD@"  -> 内容是 brotli 压缩（"BDZ" 是 gzip，老文件）
 //	解压后以 "BDX\0" 开头，紧跟作者名（\0 结尾），然后是一条条指令
 //
 // 指令是「画笔」模型：大部分指令只移动画笔坐标，放置类指令才落方块。
@@ -174,7 +174,7 @@ func OpenBDX(raw []byte) (*Volume, error) {
 
 	// 方块状态字符串：BDX 给的是 JSON 形式 ["color": "orange"]，
 	// Bedrock 的 setblock 要的是 ["color"="orange"]。
-	// 不能按 ":" 做全局替换 —— 那样会把「值」里的引号也吃掉，
+	// 不能按 ":" 做全局替换 -- 那样会把「值」里的引号也吃掉，
 	// 必须按逗号切开，逐项把 `"key": value` 换成 `"key"=value`。
 	stateToBedrock := func(s string) string {
 		s = strings.TrimSpace(s)
@@ -332,7 +332,7 @@ func OpenBDX(raw []byte) (*Volume, error) {
 				fmt.Fprintf(os.Stderr, "[track5] %s states=%q\n", nm, st)
 				tracked++
 			}
-			// 5 号指令自带状态串（放在同一个池里），以前丢掉了 ——
+			// 5 号指令自带状态串（放在同一个池里），以前丢掉了 --
 			// 拉杆/活板门/楼梯这类方块全靠它决定朝向
 			name5 := ""
 			if int(pid) < len(pool) {
@@ -625,7 +625,7 @@ done:
 	h := maxY - minY + 1
 	l := maxZ - minZ + 1
 	if w <= 0 || h <= 0 || l <= 0 || w*h*l > 400_000_000 {
-		return nil, fmt.Errorf("BDX 尺寸异常：%d×%d×%d", w, h, l)
+		return nil, fmt.Errorf("BDX 尺寸异常：%dx%dx%d", w, h, l)
 	}
 
 	v := &Volume{
@@ -663,7 +663,7 @@ done:
 	}
 	if len(v.NBT) > 0 {
 		v.Format += fmt.Sprintf("，NBT %d 个（%s）", len(v.NBT), summarizeKinds(byKind))
-		// 命令方块按模式细分 —— 模式是由方块名决定的，这里顺带核对
+		// 命令方块按模式细分 -- 模式是由方块名决定的，这里顺带核对
 		imp, rep, cha := 0, 0, 0
 		for _, nb := range v.NBT {
 			base := nb.Name

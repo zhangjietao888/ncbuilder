@@ -100,7 +100,7 @@ func main() {
 				continue
 			}
 			total++
-			fmt.Printf("  %d %d %d  slot=%d  %s × %d\n", k[0], k[1], k[2], x.slot, x.name, x.cnt)
+			fmt.Printf("  %d %d %d  slot=%d  %s x %d\n", k[0], k[1], k[2], x.slot, x.name, x.cnt)
 		}
 	}
 	fmt.Printf("  缺失 %d 件\n", total)

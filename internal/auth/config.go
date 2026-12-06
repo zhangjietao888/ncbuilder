@@ -1,6 +1,6 @@
 // Package auth 负责「我是谁」：登录链、版本配置、与验证服务器交互。
 //
-// 这一层完全独立于网络层 —— 它只产出两样东西：
+// 这一层完全独立于网络层 -- 它只产出两样东西：
 //
 //  1. 一段登录链（两截 ES384 JWT，JSON 形如 {"chain":["t1","t2"]}）
 //  2. 一个租赁服地址（IP:端口）
@@ -88,9 +88,9 @@ type rawConfig struct {
 //
 // 规则（和 config/netease.json 里的说明一致）：
 //
-//	· 有完整 pe_const_prefix → 直接用
-//	· 只有占位符/为空，但两段 hash 齐 → 按 engine+hash+patch+hash 自动重拼
-//	· 都不行 → 报错，并说清该怎么补
+//	. 有完整 pe_const_prefix -> 直接用
+//	. 只有占位符/为空，但两段 hash 齐 -> 按 engine+hash+patch+hash 自动重拼
+//	. 都不行 -> 报错，并说清该怎么补
 func LoadConfig(path string) (*Config, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -141,7 +141,7 @@ func LoadConfig(path string) (*Config, error) {
 	// 结构自检：prefix 应 = engine + 32hex + patch + 64hex
 	if !strings.HasPrefix(c.Version.ConstPrefix, c.Version.Engine) {
 		return nil, fmt.Errorf(
-			"const_prefix 不以 engine(%s) 开头 —— 版本号和前缀不配套\n"+
+			"const_prefix 不以 engine(%s) 开头 -- 版本号和前缀不配套\n"+
 				"  （改过 engine/patch 却没改前缀，就是这种症状）", c.Version.Engine)
 	}
 	return c, nil
@@ -161,7 +161,7 @@ func short(s string) string {
 	if len(s) <= 24 {
 		return s
 	}
-	return s[:24] + "…"
+	return s[:24] + "..."
 }
 
 // Describe 人类可读的配置摘要（doctor 子命令用）

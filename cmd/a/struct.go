@@ -2,7 +2,7 @@
 //
 // 用法（REPL）：
 //
-//	structpush <x> <y> <z> [名字]      推一个含「箱子(带改名附魔物品) + 告示牌(带文字)」的 3×3×3 结构
+//	structpush <x> <y> <z> [名字]      推一个含「箱子(带改名附魔物品) + 告示牌(带文字)」的 3x3x3 结构
 //
 // 推完之后用 /structure load <名字> <x> <y> <z> 摆进世界。
 package main
@@ -39,7 +39,7 @@ func (a *App) cmdStructPush(args []string) error {
 		name = args[3]
 	}
 
-	// NC_PUSH_MIN=1：只推 1×1×1 石头，用来判断「结构通道本身通不通」
+	// NC_PUSH_MIN=1：只推 1x1x1 石头，用来判断「结构通道本身通不通」
 	if os.Getenv("NC_PUSH_MIN") != "" {
 		tmpl := dial.StructTemplate{
 			Size: [3]int32{1, 1, 1},
@@ -50,11 +50,11 @@ func (a *App) cmdStructPush(args []string) error {
 		if err := a.conn.PushStructure(name, protocol.BlockPos{int32(xyz[0]), int32(xyz[1]), int32(xyz[2])}, tmpl); err != nil {
 			return err
 		}
-		fmt.Printf("  已推送最小结构 %s（1×1×1 石头）\n", name)
+		fmt.Printf("  已推送最小结构 %s（1x1x1 石头）\n", name)
 		return nil
 	}
 
-	// 3×3×3 结构：y=0 石头地板，y=1 放箱子（带改名+附魔物品）和告示牌（带文字）
+	// 3x3x3 结构：y=0 石头地板，y=1 放箱子（带改名+附魔物品）和告示牌（带文字）
 	blocks := map[[3]int32]dial.StructBlock{}
 	for x := int32(0); x < 3; x++ {
 		for z := int32(0); z < 3; z++ {
@@ -119,7 +119,7 @@ func (a *App) cmdStructPush(args []string) error {
 	if err := a.conn.PushStructure(name, protocol.BlockPos{int32(xyz[0]), int32(xyz[1]), int32(xyz[2])}, tmpl); err != nil {
 		return err
 	}
-	fmt.Printf("  已推送结构 %s（3×3×3，含箱子+告示牌）\n", name)
+	fmt.Printf("  已推送结构 %s（3x3x3，含箱子+告示牌）\n", name)
 	fmt.Printf("    接着执行：/structure load %s %d %d %d\n", name, xyz[0], xyz[1], xyz[2])
 	return nil
 }
@@ -146,7 +146,7 @@ func (a *App) cmdStructGet(args []string) error {
 	x1, y1, z1 := minInt(v[0], v[3]), minInt(v[1], v[4]), minInt(v[2], v[5])
 	x2, y2, z2 := maxInt(v[0], v[3]), maxInt(v[1], v[4]), maxInt(v[2], v[5])
 
-	fmt.Printf("  保存结构 %s（%d×%d×%d）…\n", name, x2-x1+1, y2-y1+1, z2-z1+1)
+	fmt.Printf("  保存结构 %s（%dx%dx%d）...\n", name, x2-x1+1, y2-y1+1, z2-z1+1)
 	if err := a.conn.SendCommand(fmt.Sprintf("structure save %s %d %d %d %d %d %d",
 		name, x1, y1, z1, x2, y2, z2)); err != nil {
 		return fmt.Errorf("发 structure save 失败: %w", err)
@@ -172,7 +172,7 @@ func (a *App) cmdStructGet(args []string) error {
 		t, err := a.conn.RequestStructureType(cd.name, pos, size, cd.typ, 6*time.Second)
 		if err != nil {
 			lastErr = err
-			fmt.Printf("  · 名字=%s 类型=%d → %v\n", cd.name, cd.typ, err)
+			fmt.Printf("  . 名字=%s 类型=%d -> %v\n", cd.name, cd.typ, err)
 			continue
 		}
 		tmpl = t

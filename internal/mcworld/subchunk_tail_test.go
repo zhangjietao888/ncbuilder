@@ -3,7 +3,7 @@ package mcworld
 // 真实载荷回归：租赁服（10000000 / 1.21.130）下发的、含方块实体尾巴的子区块。
 //
 // 样本来自线上抓包（chunk 375,0,375）：一个 stone 平台 + 命令方块 / 箱子 / 木桶。
-// 用途：保证「切尾巴 → 方块能解」「尾巴 → 实体 id/坐标能解」两条不回归。
+// 用途：保证「切尾巴 -> 方块能解」「尾巴 -> 实体 id/坐标能解」两条不回归。
 
 import (
 	"os"
@@ -28,11 +28,11 @@ func TestSplitRealSubChunkWithEntities(t *testing.T) {
 		t.Fatalf("尾巴 %d 字节，期望 216", len(tail))
 	}
 
-	// 不切尾巴 → 网易 v9 解码器必然失败（这就是老代码「方块全丢」的根因）
+	// 不切尾巴 -> 网易 v9 解码器必然失败（这就是老代码「方块全丢」的根因）
 	if _, _, err := worldgrab.DecodeSubChunkGrid(payload, nil); err == nil {
 		t.Fatal("原样整段应该解不开（尾巴不是子区块格式的一部分）")
 	}
-	// 切掉尾巴 → 能解，且 stone 平台在
+	// 切掉尾巴 -> 能解，且 stone 平台在
 	grid, st, err := worldgrab.DecodeSubChunkGrid(sub, nil)
 	if err != nil {
 		t.Fatalf("切尾巴后仍解不开: %v", err)

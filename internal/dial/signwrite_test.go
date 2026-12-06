@@ -20,7 +20,7 @@ import (
 
 func testPos() protocol.BlockPos { return protocol.BlockPos{23, 2, 3} }
 
-// TestWriteSignTextSequence 一次成功写入：tp → 空手 → 点击(3 面各一) → BlockActorData
+// TestWriteSignTextSequence 一次成功写入：tp -> 空手 -> 点击(3 面各一) -> BlockActorData
 func TestWriteSignTextSequence(t *testing.T) {
 	c, f := newFakeDialConn(t)
 	pos := testPos()
@@ -45,15 +45,15 @@ func TestWriteSignTextSequence(t *testing.T) {
 		t.Fatalf("WriteSignText 失败: %v", err)
 	}
 
-	// ① 先 tp：命令里必须带 tp 到方块旁（不是原地点击）
+	// (1) 先 tp：命令里必须带 tp 到方块旁（不是原地点击）
 	if missing := f.missingCommands("tp "); len(missing) > 0 {
 		t.Errorf("缺少命令 %v（点击前必须先传送到方块旁）", missing)
 	}
-	// ② 空手
+	// (2) 空手
 	if missing := f.missingCommands("replaceitem entity @s slot.hotbar 0 air"); len(missing) > 0 {
 		t.Errorf("缺少命令 %v", missing)
 	}
-	// ③ 点击序列：StartItemUseOn → PlayerAuthInput(交互) → InventoryTransaction → StopItemUseOn
+	// (3) 点击序列：StartItemUseOn -> PlayerAuthInput(交互) -> InventoryTransaction -> StopItemUseOn
 	var sawStart, sawStop, sawTxn bool
 	for _, pk := range f.packets() {
 		if isPlayerAction(pk, protocol.PlayerActionStartItemUseOn) {
@@ -69,7 +69,7 @@ func TestWriteSignTextSequence(t *testing.T) {
 	if !sawStart || !sawStop || !sawTxn {
 		t.Errorf("点击序列不完整：start=%v stop=%v txn=%v", sawStart, sawStop, sawTxn)
 	}
-	// ④ 交互本体：ClickBlock + 坐标 + 触发了 ItemInteraction 位
+	// (4) 交互本体：ClickBlock + 坐标 + 触发了 ItemInteraction 位
 	acts := f.interactions()
 	if len(acts) == 0 {
 		t.Fatal("没有任何挂在 PlayerAuthInput 上的交互（服务端不会处理）")
@@ -82,7 +82,7 @@ func TestWriteSignTextSequence(t *testing.T) {
 			t.Errorf("BlockPosition = %v，应为 %v", a.BlockPosition, pos)
 		}
 	}
-	// ⑤ 两次 BlockActorData（正反各一次），坐标与文字都要对
+	// (5) 两次 BlockActorData（正反各一次），坐标与文字都要对
 	bads := f.collect(isBlockActorDataAt(pos))
 	if len(bads) == 0 {
 		t.Fatal("没有发 BlockActorData")
@@ -103,7 +103,7 @@ func TestWriteSignTextSequence(t *testing.T) {
 			t.Errorf("FrontText.Text = %v，应为 永恒", front["Text"])
 		}
 	}
-	// ⑥ 顺序：BlockActorData 必须在点击之后
+	// (6) 顺序：BlockActorData 必须在点击之后
 	idxClick, idxData := -1, -1
 	for i, pk := range f.packets() {
 		if idxClick < 0 && isAuthInput(pk) {
@@ -142,7 +142,7 @@ func TestWriteSignFailsWithoutOpenSign(t *testing.T) {
 	}
 }
 
-// TestWriteSignRetriesUntilOpenSign 第一次点击没回 OpenSign，第二次回了 → 应成功。
+// TestWriteSignRetriesUntilOpenSign 第一次点击没回 OpenSign，第二次回了 -> 应成功。
 func TestWriteSignRetriesUntilOpenSign(t *testing.T) {
 	c, f := newFakeDialConn(t)
 	pos := testPos()
@@ -264,7 +264,7 @@ func TestNormalizeSignNBTUpgradesLegacy(t *testing.T) {
 
 // TestOpenSignWireIsVarintNotFixedInt32 回归测试：
 //
-// 曾经在 PacketFunc 里按「3×int32 小端 + bool」解析 OpenSign 原始载荷，
+// 曾经在 PacketFunc 里按「3xint32 小端 + bool」解析 OpenSign 原始载荷，
 // 结果永远对不上坐标（BlockPos 在协议里是 varint 编码的 UBlockPos）。
 // 这条测试把当时的假设写死：小坐标的载荷只有 4 字节，而固定 4 字节解要读 13 字节。
 func TestOpenSignWireIsVarintNotFixedInt32(t *testing.T) {
@@ -285,7 +285,7 @@ func TestOpenSignWireIsVarintNotFixedInt32(t *testing.T) {
 		t.Fatalf("varint 解码失败：%v front=%v", got, front)
 	}
 
-	// 老实现假设的是「3×int32 小端 + bool」= 13 字节；实际只有 4 字节，
+	// 老实现假设的是「3xint32 小端 + bool」= 13 字节；实际只有 4 字节，
 	// 说明当时那段按固定宽度解析的代码读到的是后面别的内容（必然错位）。
 	if len(raw) != 4 {
 		t.Fatalf("varint 载荷长度 = %d，应为 4（23/2/3 各 1 字节 + bool）", len(raw))
@@ -348,7 +348,7 @@ func TestVerifySignTextReadsActorCache(t *testing.T) {
 	if !ok {
 		t.Error("读回的文字应当与预期一致")
 	}
-	// 期望值不同 → 必须判为不一致
+	// 期望值不同 -> 必须判为不一致
 	ok2, err := c.VerifySignText(pos, "别的")
 	if err != nil {
 		t.Fatalf("第二次读回失败: %v", err)
@@ -356,7 +356,7 @@ func TestVerifySignTextReadsActorCache(t *testing.T) {
 	if ok2 {
 		t.Error("文字不一致时不该判成功")
 	}
-	// 从没推过的坐标 → 报错（区别于「写了但不对」）
+	// 从没推过的坐标 -> 报错（区别于「写了但不对」）
 	if _, err := c.VerifySignText(protocol.BlockPos{1, 1, 1}, "x"); err == nil {
 		t.Error("没有方块实体数据时应当报错")
 	}

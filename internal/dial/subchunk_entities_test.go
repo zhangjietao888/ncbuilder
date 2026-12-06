@@ -1,6 +1,6 @@
 package dial
 
-// 子区块尾巴 → 容器物品 的解析回归（样本来自线上抓包，见 mcworld/testdata）。
+// 子区块尾巴 -> 容器物品 的解析回归（样本来自线上抓包，见 mcworld/testdata）。
 
 import (
 	"fmt"

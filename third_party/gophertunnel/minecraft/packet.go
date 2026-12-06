@@ -71,7 +71,7 @@ func (p *packetData) decode(conn *Conn) (pks []packet.Packet, err error) {
 		} else {
 			// 网易服务端的部分包尾部比官方多几个保留字节（实测 ResourcePackStack
 			// 多 2 字节）。这些字节对客户端没意义，丢弃即可。
-			// 关键是不能因此丢掉整个包 —— ResourcePackStack 被丢掉，「已回应资源包」
+			// 关键是不能因此丢掉整个包 -- ResourcePackStack 被丢掉，「已回应资源包」
 			// 这个副作用就没了，服务端会一直等，表现为「连上后静默超时」。
 			p.payload.Reset()
 		}

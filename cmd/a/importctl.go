@@ -5,9 +5,9 @@ package main
 // 背景：原来的 load/load1 是**同步**跑的，一跑起来 REPL 就被占住，
 // 想中途打个命令（比如 /tp、/gamerule）都打不进去，更不能中途停。
 // 这里把导入挪到后台 goroutine，REPL 继续读输入：
-//   · 输入以 "/" 开头的行 → 直接当 MC 命令发出去（原有逻辑不变）
-//   · 输入 stop           → 取消这次导入（机器人连接不受影响，仍在游戏里）
-//   · 导入跑完/被停        → 自动清理状态，可以马上再开始下一次
+//   . 输入以 "/" 开头的行 -> 直接当 MC 命令发出去（原有逻辑不变）
+//   . 输入 stop           -> 取消这次导入（机器人连接不受影响，仍在游戏里）
+//   . 导入跑完/被停        -> 自动清理状态，可以马上再开始下一次
 
 import (
 	"context"
@@ -44,7 +44,7 @@ func (a *App) startImport(name string, fn func() error) {
 	impName = name
 	impMu.Unlock()
 
-	fmt.Printf("  ▶ 导入已在后台开始（%s）；输入 /命令 可照常执行，输入 stop 可中止\n", name)
+	fmt.Printf("   导入已在后台开始（%s）；输入 /命令 可照常执行，输入 stop 可中止\n", name)
 
 	go func() {
 		defer func() {
@@ -74,7 +74,7 @@ func (a *App) stopImport() {
 		fmt.Println("  当前没有正在进行的导入")
 		return
 	}
-	fmt.Printf("  正在中止导入（%s）…\n", name)
+	fmt.Printf("  正在中止导入（%s）...\n", name)
 	cancel()
 	fmt.Println("  已发送中止信号；机器人仍在游戏内，连接不受影响")
 }

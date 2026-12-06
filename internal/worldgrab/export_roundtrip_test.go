@@ -2,7 +2,7 @@ package worldgrab
 
 // 导出链路的往返一致性用例：
 //
-//	子区块载荷 → DecodeSubChunk → 世界坐标 → mcworld.Write → mcworld.Read
+//	子区块载荷 -> DecodeSubChunk -> 世界坐标 -> mcworld.Write -> mcworld.Read
 //
 // 覆盖：负 Y、跨子区块边界、方块状态串保真、空子区块。
 
@@ -72,19 +72,19 @@ func TestRoundTripBoundaryNegY(t *testing.T) {
 	var all []mcworld.Block
 	// 正 X/Z 边界两侧各一个
 	all = append(all, subchunkBlocks(t, 0, 0, 0, pal, map[int]int{
-		cellIndex(15, 15, 15): 1, // → (15,15,15)
-		cellIndex(0, 0, 0):    3, // → (0,0,0) 带状态的台阶
+		cellIndex(15, 15, 15): 1, // -> (15,15,15)
+		cellIndex(0, 0, 0):    3, // -> (0,0,0) 带状态的台阶
 	})...)
 	all = append(all, subchunkBlocks(t, 16, 16, 16, pal, map[int]int{
-		cellIndex(0, 0, 0): 2, // → (16,16,16)
+		cellIndex(0, 0, 0): 2, // -> (16,16,16)
 	})...)
 	// 负方向边界与负 Y（子区块 y=-4）
 	all = append(all, subchunkBlocks(t, 0, -64, 0, pal, map[int]int{
-		cellIndex(0, 0, 0):   1, // → (0,-64,0)
-		cellIndex(15, 0, 15): 4, // → (15,-64,15) 水
+		cellIndex(0, 0, 0):   1, // -> (0,-64,0)
+		cellIndex(15, 0, 15): 4, // -> (15,-64,15) 水
 	})...)
 	all = append(all, subchunkBlocks(t, -16, 0, -16, pal, map[int]int{
-		cellIndex(0, 0, 0): 1, // → (-16,0,-16)
+		cellIndex(0, 0, 0): 1, // -> (-16,0,-16)
 	})...)
 
 	if len(all) != 6 {

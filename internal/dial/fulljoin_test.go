@@ -51,7 +51,7 @@ func TestFullEnabled(t *testing.T) {
 // TestFullPacketsMarshal 确认补的包能真的编出字节。
 //
 // 重点在 PlayerAuthInput.InputData：protocol.Bitset 的零值内部 *big.Int 是 nil，
-// 直接 Marshal 会 panic —— 必须用 protocol.NewBitset 建。这条测试就是钉这个点。
+// 直接 Marshal 会 panic -- 必须用 protocol.NewBitset 建。这条测试就是钉这个点。
 func TestFullPacketsMarshal(t *testing.T) {
 	pa := &packet.PlayerAuthInput{
 		InputData:        protocol.NewBitset(packet.PlayerAuthInputBitsetSize),

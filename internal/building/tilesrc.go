@@ -11,11 +11,11 @@ type TileSource interface {
 
 // OpenTileSource 打开任意 nc 支持的蓝图格式，返回可按片切的源。
 //
-//	.schematic / .schem  → 流式 SchemSource（内存友好，超大文件也不炸）
-//	BDX / mcworld(.zip)  → 整份读进内存，再用 volumeSource 切片
+//	.schematic / .schem  -> 流式 SchemSource（内存友好，超大文件也不炸）
+//	BDX / mcworld(.zip)  -> 整份读进内存，再用 volumeSource 切片
 //
 // 早先 load1 直接调 OpenSchemSource，于是 .bdx 和 .mcworld.zip 会报
-// "不是 NBT 复合根（tag=66/80）"——那是把它们当 NBT 蓝图解了。
+// "不是 NBT 复合根（tag=66/80）"--那是把它们当 NBT 蓝图解了。
 func OpenTileSource(path string) (TileSource, error) {
 	if src, err := OpenSchemSource(path); err == nil {
 		return src, nil

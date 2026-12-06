@@ -7,7 +7,7 @@ import (
 )
 
 // 限速器必须真的把速度压在设定值下面：给 25000 块配额，
-// 上限 10000 块/秒、桶容量 2500 → 至少要 (25000-2500)/10000 = 2.25 秒。
+// 上限 10000 块/秒、桶容量 2500 -> 至少要 (25000-2500)/10000 = 2.25 秒。
 func TestBlockLimiterPaces(t *testing.T) {
 	l := newBlockLimiter(10000)
 	start := time.Now()
@@ -41,7 +41,7 @@ func TestBlockLimiterConcurrent(t *testing.T) {
 	if rate > 13000 {
 		t.Fatalf("并发下超速：%.0f 块/秒（上限 10000）", rate)
 	}
-	t.Logf("并发 20000 块用了 %v → %.0f 块/秒", el, rate)
+	t.Logf("并发 20000 块用了 %v -> %.0f 块/秒", el, rate)
 }
 
 // 上限 0 = 不限速

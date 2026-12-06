@@ -5,12 +5,12 @@ package mcworld
 // 实测（租赁服 10000000 / 1.21.130）：服务端下发的子区块载荷是
 //
 //	[网易 v9 子区块：版本 | 层数 | subY | 每层（blockSize | 字数组 | 调色板）]
-//	[方块实体记录 × N（网络小端 NBT，varint 编码）]
+//	[方块实体记录 x N（网络小端 NBT，varint 编码）]
 //
 // 尾部记录形如：
 //
 //	0a 00                          TAG_Compound，根名空
-//	  08 05 "__tag" <…>            方块实体自己的额外数据（不透明，原样保留）
+//	  08 05 "__tag" <...>            方块实体自己的额外数据（不透明，原样保留）
 //	  08 02 "id"  06 "Barrel"      Bedrock 方块实体 id
 //	  03 01 "x"   <varint>         世界坐标
 //	  03 01 "y"   <varint>
@@ -18,7 +18,7 @@ package mcworld
 //	00
 //
 // 这解释了为什么「只给网易 v9 解码器」的调用方在含方块实体的区块上会报
-// 「解完还剩 N 字节没消费」——尾巴不是子区块格式的一部分。
+// 「解完还剩 N 字节没消费」--尾巴不是子区块格式的一部分。
 
 import (
 	"bytes"
@@ -31,7 +31,7 @@ import (
 type EntityRef struct {
 	// X/Y/Z 世界坐标
 	X, Y, Z int
-	// ID Bedrock 方块实体 id（CommandBlock / Chest / Sign …）
+	// ID Bedrock 方块实体 id（CommandBlock / Chest / Sign ...）
 	ID string
 	// Fields 解析出来的全部字段（含 __tag 原样字节、id、x、y、z）
 	Fields map[string]any

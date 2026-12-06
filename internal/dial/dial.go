@@ -11,7 +11,7 @@
 // --------------------
 // gophertunnel 的 Dialer 在没有 TokenSource/XBLClient 时会走 login.EncodeOffline：
 // 用客户端自己的 P-384 密钥签一条两截链。租赁服只验签名不问来源，
-// 所以这条链能通过 —— 前提是 extraData 里的字段对得上（见 auth 包）。
+// 所以这条链能通过 -- 前提是 extraData 里的字段对得上（见 auth 包）。
 package dial
 
 import (
@@ -73,9 +73,9 @@ type Options struct {
 	BotComponent map[string]int64
 	// UID 网易数字 uid（进服序列里要报给服务端）
 	UID int64
-	// ChunkRadius 出生时请求的区块半径（0 → 16）
+	// ChunkRadius 出生时请求的区块半径（0 -> 16）
 	ChunkRadius int32
-	// SpawnTimeout 等 PlayStatus=PlayerSpawn 的超时（0 → 15s）
+	// SpawnTimeout 等 PlayStatus=PlayerSpawn 的超时（0 -> 15s）
 	SpawnTimeout time.Duration
 	// LegacyCommandRequest 用标准 CommandRequest（仅官方服务器；租赁服会断）
 	LegacyCommandRequest bool
@@ -123,7 +123,7 @@ type Options struct {
 	// 网易租赁服 = 8，官方 Bedrock = 11。0 表示用默认值（8）。
 	RakNetProtocol byte
 	// PyRPCPacketID 网易 PyRpc 通道的 packet id。
-	// 0 表示未知（此时握手包不会发出去，只报告跳过）——
+	// 0 表示未知（此时握手包不会发出去，只报告跳过）--
 	// 这个 id 属于服务端私有协议，必须实测确认，不能猜。
 	PyRPCPacketID uint32
 	// FullPackets 补齐「官方客户端会发、我们以前没发」的包（见 fulljoin.go）：
@@ -152,7 +152,7 @@ type Conn struct {
 	inner *minecraft.Conn
 	Logf  func(format string, args ...any)
 	// sink 发包出口。nil 表示走 inner（生产路径）；单元测试里换成记录器，
-	// 这样「点击 → OpenSign → BlockActorData」这种多步链路可以离线断言发包顺序。
+	// 这样「点击 -> OpenSign -> BlockActorData」这种多步链路可以离线断言发包顺序。
 	sink packetWriter
 	// stateMu/st 交互与朝向状态（懒创建，见 events.go / aim.go）。
 	// 每连接一份，多机器人并存时互不干扰。
@@ -189,7 +189,7 @@ type Conn struct {
 	// CmdOutput 收到命令输出时的回调（REPL 里发 /list 之类要显示服务端返回）
 	CmdOutput func(cmd, msg string)
 
-	// cmdByUUID 记录最近发出的 AI 命令（uuid → 命令原文），
+	// cmdByUUID 记录最近发出的 AI 命令（uuid -> 命令原文），
 	// 失败回执里带 uuid，用它把失败的命令反查出来
 	cmdByUUID sync.Map
 	cmdSeq    int64
@@ -226,7 +226,7 @@ type Conn struct {
 	// pos 机器人的「已知位置」。
 	//
 	// 注意这是客户端侧的记忆：出生点从 GameData 拿，之后每次 /tp 成功就更新成
-	// 目标点。没有接 MovePlayer 回读，所以玩家自己走动后这里会偏 ——
+	// 目标点。没有接 MovePlayer 回读，所以玩家自己走动后这里会偏 --
 	// 导入场景只靠 /tp 定位，够用。
 	posMu sync.Mutex
 	pos   [3]float64
@@ -244,7 +244,7 @@ type Conn struct {
 	authTick atomic.Uint64
 	// nlEcho 已回出去的 NetworkStackLatency 条数（排障用）
 	nlEcho atomic.Int64
-	// grab 抓方块用的注册表（运行时 ID → 方块名）与子区块回调
+	// grab 抓方块用的注册表（运行时 ID -> 方块名）与子区块回调
 	grab *grabState
 }
 
@@ -270,7 +270,7 @@ func (c *Conn) WritePacket(pk packet.Packet) error { return c.writeOut(pk) }
 // SendHandshake 发一个进服握手包（走网易私有 PyRpc 通道）。
 //
 // 为什么可能发不出去：PyRpc 的 packet id 属于服务端私有协议，标准实现里没有。
-// 没配置 id 时这里**明确返回错误**而不是猜一个 —— 猜错会直接被踢，
+// 没配置 id 时这里**明确返回错误**而不是猜一个 -- 猜错会直接被踢，
 // 比不发更难排查。
 // Heartbeat 返回 (已发, 已收)
 func (c *Conn) Heartbeat() (sent, recv int64) { return c.hbSent.Load(), c.hbRecv.Load() }
@@ -278,7 +278,7 @@ func (c *Conn) Heartbeat() (sent, recv int64) { return c.hbSent.Load(), c.hbRecv
 // NetworkStackLatencyEchoes 已回出去的 NetworkStackLatency 条数。
 //
 // 官方客户端会逐条回服务端的这个探针；数字一直是 0 说明服务端没发、
-// 或者 Options.FullPackets 被关掉了 —— 排障时先看这个值。
+// 或者 Options.FullPackets 被关掉了 -- 排障时先看这个值。
 func (c *Conn) NetworkStackLatencyEchoes() int64 { return c.nlEcho.Load() }
 
 // Position 返回已知位置
@@ -297,7 +297,7 @@ func (c *Conn) SetPosition(x, y, z float64) {
 
 // SendCommand 下发一条命令（不带前导斜杠）。
 //
-// 走 CommandRequest，Origin 用 CommandOriginPlayer —— 对权限判定等同于
+// 走 CommandRequest，Origin 用 CommandOriginPlayer -- 对权限判定等同于
 // 玩家自己在聊天框里敲命令，所以要求这个账号有 op / 建造权限。
 // SendCommand 执行一条命令。
 //
@@ -370,12 +370,12 @@ func (c *Conn) heartbeatLoop(ch <-chan []byte) {
 					c.CmdOutput(netease.CommandName(f.Body), msg)
 				}
 			}
-			// 回执到了就把 uuid → 命令 的登记删掉：这条已经用不上了，
-			// 留着只会在长会话里越堆越多（实测 4 小时挂机内存爬 30→112MB）。
+			// 回执到了就把 uuid -> 命令 的登记删掉：这条已经用不上了，
+			// 留着只会在长会话里越堆越多（实测 4 小时挂机内存爬 30->112MB）。
 			if u := netease.CommandUUID(f.Body); u != "" {
 				okResult, found := netease.CommandResult(f.Body)
 				// NC_LOG_CMDFAIL=1：把失败回执的原文与对应命令直接打到 stderr。
-				// 两个分支都要打 —— 原来「UUID 对不上」那条只计数不打印，
+				// 两个分支都要打 -- 原来「UUID 对不上」那条只计数不打印，
 				// 而导入时大量命令走的正是那条，所以日志里一条 [fail] 都看不到。
 				dbgFail := os.Getenv("NC_LOG_CMDFAIL") != ""
 				if cmd, hit := c.cmdByUUID.LoadAndDelete(u); hit {
@@ -533,7 +533,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 	// 抓方块用的注册表：StartGame 的 Blocks 与 ItemRegistry 的 Items 都在这里登记，
 	// GrabRegion 解码网络子区块时用它把运行时 ID 还原成方块名。
 	grab := newGrabState()
-	// selfBox 让 PacketHook 拿到 Conn —— 钩子要在 Dial 之前注册，那时 c 还不存在。
+	// selfBox 让 PacketHook 拿到 Conn -- 钩子要在 Dial 之前注册，那时 c 还不存在。
 	// 交互类下行包（OpenSign / ContainerOpen / ItemStackResponse）必须走**解码后**的
 	// 钩子：OpenSign 的位置是 varint 编码的 UBlockPos，按固定 4 字节小端解会永远对不上。
 	selfBox := &atomic.Pointer[Conn]{}
@@ -555,7 +555,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 			TitleID:     opt.Identity.TitleID,
 		},
 		// ClientData 必须填全：以前只填了 4 个字段，其余是零值
-		// （DeviceModel 空、DeviceID 空、CurrentInputMode 0、UIProfile 0…），
+		// （DeviceModel 空、DeviceID 空、CurrentInputMode 0、UIProfile 0...），
 		// 这些零值会让服务端看到一个"不像真客户端"的登录包。
 		// 下面的取值来自真实客户端抓包（HAR 里的 device_info）。
 		ClientData: login.ClientData{
@@ -573,8 +573,8 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 			PlatformOnlineID: opt.Identity.XUID,
 			ThirdPartyName:   opt.Identity.DisplayName,
 			ServerAddress:    opt.Address,
-			// 皮肤：gophertunnel 默认给 32×64 纯黑，官方默认皮肤是 64×64。
-			// 这里换成一张合法的 64×64 RGBA 纹理（内容不参与校验，尺寸/格式必须合法）。
+			// 皮肤：gophertunnel 默认给 32x64 纯黑，官方默认皮肤是 64x64。
+			// 这里换成一张合法的 64x64 RGBA 纹理（内容不参与校验，尺寸/格式必须合法）。
 			SkinData:        defaultSkinData(),
 			SkinImageWidth:  64,
 			SkinImageHeight: 64,
@@ -650,7 +650,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 				dumpPacketOnce(dp, h.PacketID, payload)
 			}
 			// 网易自定义通道（ID 200）：把原始载荷交给心跳处理。
-			// 注意位置 —— 必须在 !Trace 的提前返回**之前**，
+			// 注意位置 -- 必须在 !Trace 的提前返回**之前**，
 			// 否则只有开了 --trace 才会回心跳（曾经踩过这个坑，表现为
 			// 「挂着不掉线但心跳一直 0/0」，其实是根本没入队）。
 			//
@@ -664,7 +664,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 			// （每条命令一次 msgpack 解码 + 一行日志），是吞吐上不去的元凶之一。
 			// 方向判断：src 等于对端地址 = 入站。
 			// 方块实体缓存：服务端只在「区块首次发给这个连接」时推 BlockActorData，
-			// 而那通常是刚进服那几秒 —— 等用户敲 export 时早就过去了。
+			// 而那通常是刚进服那几秒 -- 等用户敲 export 时早就过去了。
 			// 这里挂在 PacketFunc 上，从连接建立起就存一份（导出时直接用）。
 			if src != nil && src.String() == opt.Address {
 				// 排障：入站包清单「毫秒 包ID 长度」（NC_GRAB_RAW 开着才写）
@@ -734,7 +734,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 			}
 			// 服务端的拒绝都走 Disconnect，而且经常把原因放在 message 里
 			// （例如 netease.report.kick.hint）。这段**不能**放在 !Trace 后面，
-			// 否则不开 trace 就看不到任何断开原因 —— 之前就是被重构冲掉过一次。
+			// 否则不开 trace 就看不到任何断开原因 -- 之前就是被重构冲掉过一次。
 			if h.PacketID == packet.IDDisconnect {
 				dir := "c2s"
 				if src != nil && src.String() == opt.Address {
@@ -775,7 +775,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 	ctx, cancel := context.WithTimeout(ctx, opt.Timeout)
 	defer cancel()
 
-	logf("拨号 %s（协议 %d）…", opt.Address, protocol.CurrentProtocol)
+	logf("拨号 %s（协议 %d）...", opt.Address, protocol.CurrentProtocol)
 	start := time.Now()
 	// 用自己的 Network 实现（见 raknetNoPing）。
 	//
@@ -783,7 +783,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 	//  1. minecraft.RakNet{} 的 logger 字段未导出，包外构造会空指针；
 	//  2. gophertunnel 的 Dial 会**先 ping 一次**做端口跟随（PingContext），
 	//     而网易租赁服不回应 UnconnectedPing（反扫描），ping 会一直等到
-	//     ctx 超时 —— 整个拨号就白等了，表现为 "dial udp ... i/o timeout"。
+	//     ctx 超时 -- 整个拨号就白等了，表现为 "dial udp ... i/o timeout"。
 	// 用一个**自己注册**的网络 id。gophertunnel 的 Dial 会先 ping 做端口跟随，
 	// 而网易租赁服不回应 UnconnectedPing，那一步会一直等到 ctx 超时。
 	// 注册 "raknet-noping" 让库把 logger 交给我们（顺便解决 RakNet{} 的
@@ -796,7 +796,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 	logf("连上：%s  用时 %s", gd.WorldName, time.Since(start).Round(time.Millisecond))
 	// 注意：**必须无条件设置**。
 	// 之前写成 if opt.PlayDelay > 0 才设，结果 --play-delay 0s 时这里被跳过，
-	// 握手阶段的 250ms 间隔一直生效 —— 每条命令白等 250ms，速率只剩 4/s。
+	// 握手阶段的 250ms 间隔一直生效 -- 每条命令白等 250ms，速率只剩 4/s。
 	conn.SetPacketDelay(opt.PlayDelay)
 	jsonID := opt.NeteaseJSONPacketID
 	if jsonID == 0 && !opt.SkipJoinSequence {
@@ -862,7 +862,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 // Dial 连上租赁服
 //
 // 外面包一层 recover：底层库在「地址不通 / 端口拒连」这类情况下会直接 panic，
-// 客户端不该因为用户写错地址就崩掉 —— 转成普通错误更好排查。
+// 客户端不该因为用户写错地址就崩掉 -- 转成普通错误更好排查。
 func Dial(ctx context.Context, opt Options) (c *Conn, err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -880,7 +880,7 @@ func explainDialError(err error, addr string, elapsed time.Duration) error {
 	var hint string
 	switch {
 	case strings.Contains(msg, "context deadline exceeded"), strings.Contains(msg, "i/o timeout"):
-		hint = "握手超时。多半是服务端限流或该账号正在别处登录 —— 静默 10~20 分钟再试，别连续重试（会让窗口续期）"
+		hint = "握手超时。多半是服务端限流或该账号正在别处登录 -- 静默 10~20 分钟再试，别连续重试（会让窗口续期）"
 	case strings.Contains(msg, "EOF"), strings.Contains(msg, "connection reset"):
 		hint = "对端主动断开。常见于风控踢人；也可能是登录链被拒（查 uid 是否数字、netease_sid 是否 RentalGame）"
 	case strings.Contains(msg, "connection refused"):
@@ -897,7 +897,7 @@ func explainDialError(err error, addr string, elapsed time.Duration) error {
 // Probe 只做 RakNet ping，不登录。
 //
 // 注意：网易租赁服**不回应 UnconnectedPing**（反扫描），所以 ping 失败
-// 不代表服务器不可达 —— 它可能照样接受连接。要判断可达性用 Dial。
+// 不代表服务器不可达 -- 它可能照样接受连接。要判断可达性用 Dial。
 func Probe(ctx context.Context, addr string, timeout time.Duration) (string, error) {
 	if timeout <= 0 {
 		timeout = 5 * time.Second
@@ -947,7 +947,7 @@ func SplitAddr(addr string) (string, string, error) {
 	return host, port, nil
 }
 
-// ── 自定义 Network：跳过「先 ping」这一步 ──────────────────────────
+// -- 自定义 Network：跳过「先 ping」这一步 --------------------------
 //
 // gophertunnel 的 Dial 会在真正连接前调一次 PingContext 做「端口跟随」。
 // 网易租赁服对 UnconnectedPing 不回包（反扫描），于是这一步会一路等到
@@ -975,14 +975,14 @@ func (raknetNoPing) Listen(string) (minecraft.NetworkListener, error) {
 const networkNoPing = "raknet-noping"
 
 func init() {
-	// 工厂函数会收到一个可用的 logger —— 这就是为什么不能直接
+	// 工厂函数会收到一个可用的 logger -- 这就是为什么不能直接
 	// minecraft.RakNet{}（它的 logger 字段未导出，包外构造是 nil）。
 	minecraft.RegisterNetwork(networkNoPing, func(*slog.Logger) minecraft.Network {
 		return raknetNoPing{}
 	})
 }
 
-// ── Disconnect 解析 ─────────────────────────────────────────────
+// -- Disconnect 解析 ---------------------------------------------
 //
 // 结构（protocol 898）：
 //
@@ -992,7 +992,7 @@ func init() {
 //
 // 实测被拒绝时收到的是 5 字节：f6 01 00 00 00
 //
-//	f6 01 → varint 246   00 → hide=false   00 00 → 两个空字符串
+//	f6 01 -> varint 246   00 -> hide=false   00 00 -> 两个空字符串
 
 func parseDisconnect(b []byte) (reason int32, msg string) {
 	i := 0
@@ -1037,7 +1037,7 @@ func parseDisconnect(b []byte) (reason int32, msg string) {
 // explainReason 给已知码加一句人话。
 //
 // 0..115 是官方协议里的 DisconnectFailReason（Mojang 只公开了前 9 个的语义）。
-// 246 超出整张表 —— 网易自定义，没有公开文档；实测出现在「Login 刚发完」，
+// 246 超出整张表 -- 网易自定义，没有公开文档；实测出现在「Login 刚发完」，
 // 且同一时刻账号状态报「在另一处登录」，所以高度怀疑是**会话冲突/登录被拒**。
 func explainReason(r int32) string {
 	switch r {
@@ -1073,7 +1073,7 @@ func (p *rawPacket) Marshal(io protocol.IO) {
 // sendJoinSequence 登录完成后补发网易要求的 C2S 序列。
 //
 // 依据 OmineDev/neomega-core 的客户端实现：不补这一串，服务端会在几秒内
-// 以 Disconnect(reason=180) 把连接掐掉 —— 因为它认为客户端没完成加载。
+// 以 Disconnect(reason=180) 把连接掐掉 -- 因为它认为客户端没完成加载。
 func (c *Conn) sendJoinSequence(uid int64, skipMCP bool) {
 	gd := c.inner.GameData()
 	cd := c.inner.ClientData()
@@ -1126,7 +1126,7 @@ func (c *Conn) sendJoinSequence(uid int64, skipMCP bool) {
 			case isTimeout(err):
 				c.Logf("[自检] %s 之后：连接正常（暂无下行）", m.Name)
 			default:
-				c.Logf("[自检] %s 之后：连接已断 → %v", m.Name, err)
+				c.Logf("[自检] %s 之后：连接已断 -> %v", m.Name, err)
 				return
 			}
 			_ = c.inner.SetReadDeadline(time.Time{})
@@ -1156,7 +1156,7 @@ func (c *Conn) SendAICommand(command string) error {
 		return fmt.Errorf("发送 AI 命令失败: %w", err)
 	}
 	c.aiCmdSent++
-	// 记下 uuid → 命令，便于失败时打印原文。
+	// 记下 uuid -> 命令，便于失败时打印原文。
 	// 正常情况下回执一到就删；这里再兜一层上限，防止某些命令永远没有回执。
 	if c.cmdSeq++; c.cmdSeq%4096 == 0 {
 		c.cmdByUUID.Range(func(k, _ any) bool {
@@ -1212,8 +1212,8 @@ func (c *Conn) AICmdCount() int64 { return c.aiCmdSent }
 // 依据两份参考实现：
 //
 //	PhoenixBuilder（DreamOneX 分支）minecraft/conn.go:
-//	  handleStartGame         → WritePacket(RequestChunkRadius{chunkRadius})
-//	  PlayStatus=PlayerSpawn  → WritePacket(SetLocalPlayerAsInitialised{EntityRuntimeID})
+//	  handleStartGame         -> WritePacket(RequestChunkRadius{chunkRadius})
+//	  PlayStatus=PlayerSpawn  -> WritePacket(SetLocalPlayerAsInitialised{EntityRuntimeID})
 //
 //	neo-omega-kernel neomega-core .../access_helper/steps.go:
 //	  Login 返回后立即发 ClientCacheStatus / NeteaseJson / 5 条 PyRpc
@@ -1229,16 +1229,16 @@ func (c *Conn) SpawnAndJoin(ctx context.Context, uid int64, chunkRadius int32, t
 	}
 	gd := c.inner.GameData()
 
-	// ① 先把网易那一串发掉。
+	// (1) 先把网易那一串发掉。
 	//
 	// 顺序很关键：PhoenixBuilder 的生产实现（fastbuilder/core/core.go）是
-	// dial 一返回就立刻发 ClientCacheStatus / LOGIN_UID / SyncUsingMod / … ，
-	// 再由库自己走 RequestChunkRadius → 等出生 → SetLocalPlayerAsInitialised。
+	// dial 一返回就立刻发 ClientCacheStatus / LOGIN_UID / SyncUsingMod / ... ，
+	// 再由库自己走 RequestChunkRadius -> 等出生 -> SetLocalPlayerAsInitialised。
 	// 反过来先发 RequestChunkRadius 再等出生，服务端会在半路直接关连接
 	// （实测：没有 Disconnect，只有 use of closed network connection）。
 	c.sendJoinSequence(uid, skipMCP)
 
-	// ② 请求区块半径（网易租赁服上这一包可能不被接受，实测发出去就断线）
+	// (2) 请求区块半径（网易租赁服上这一包可能不被接受，实测发出去就断线）
 	if !c.skipChunkRequest {
 		// MaxChunkRadius 不能留 0：官方客户端这里填的是自己的上限，
 		// 留 0 服务端可能直接忽略该请求（实测：永远收不到 ChunkRadiusUpdated）。
@@ -1253,7 +1253,7 @@ func (c *Conn) SpawnAndJoin(ctx context.Context, uid int64, chunkRadius int32, t
 		c.Logf("[出生] 跳过 RequestChunkRadius（--no-chunk-request）")
 	}
 
-	// ② 等 PlayStatus=PlayerSpawn（3）
+	// (2) 等 PlayStatus=PlayerSpawn（3）
 	//
 	// forceSpawnInit 时不等 PlayStatus：实测这条租赁服从不发 3，
 	// 空等满 15 秒才往下走（进服总耗时因此多出 15s）。
@@ -1292,7 +1292,7 @@ func (c *Conn) SpawnAndJoin(ctx context.Context, uid int64, chunkRadius int32, t
 	}
 	c.spawned.Store(true)
 
-	// ③ 告诉服务端"我已就位"
+	// (3) 告诉服务端"我已就位"
 	if err := c.inner.WritePacket(&packet.SetLocalPlayerAsInitialised{
 		EntityRuntimeID: gd.EntityRuntimeID,
 	}); err != nil {
@@ -1300,7 +1300,7 @@ func (c *Conn) SpawnAndJoin(ctx context.Context, uid int64, chunkRadius int32, t
 	}
 	c.Logf("[出生] 已发 SetLocalPlayerAsInitialised(runtime=%d)", gd.EntityRuntimeID)
 
-	// ④ 官方客户端在这之后还会发 PlayerAuthInput / MovePlayer（见 fulljoin.go）
+	// (4) 官方客户端在这之后还会发 PlayerAuthInput / MovePlayer（见 fulljoin.go）
 	c.fullSpawnPackets()
 
 	return nil
@@ -1391,7 +1391,7 @@ func (c *Conn) Position3() (float64, float64, float64) {
 	return x, y, z
 }
 
-// ── ClientData 的取值辅助 ────────────────────────────────────────────
+// -- ClientData 的取值辅助 --------------------------------------------
 // 默认值取自真实客户端抓包（2026-12-05 HAR 的 device_info）。
 // 想换设备画像时用环境变量覆盖，不必改代码。
 
@@ -1433,7 +1433,7 @@ func clientRandomID() int64 {
 	return randomIDVal
 }
 
-// defaultSkinData 返回内置的 64×64 皮肤纹理（base64，见 skin_default.txt）
+// defaultSkinData 返回内置的 64x64 皮肤纹理（base64，见 skin_default.txt）
 func defaultSkinData() string {
 	b, err := os.ReadFile(filepath.Join("internal", "dial", "skin_default.txt"))
 	if err != nil {

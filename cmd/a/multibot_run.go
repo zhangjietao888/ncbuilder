@@ -4,7 +4,7 @@ package main
 //
 // 参数：
 //
-//	-resolve-only     只跑 A：登录 → 检索 → 换链 → 拿地址，打印后退出
+//	-resolve-only     只跑 A：登录 -> 检索 -> 换链 -> 拿地址，打印后退出
 //	-bots N           A 拿到地址后，起 N 个 B 直接入服
 //	-bots-serial      串行启动 B（排查用）
 //	-addr host:port   跳过 world-enter，直接用给定地址（可配合 -bots）

@@ -3,7 +3,7 @@
 
 ## 重要修正
 
-之前记的「发 BlockActorData 会断连」是**误判** —— 断连是它前面那次点击造成的。
+之前记的「发 BlockActorData 会断连」是**误判** -- 断连是它前面那次点击造成的。
 这次把两者分开测，结论反过来了。
 
 ## 八个变体全部存活
@@ -44,35 +44,35 @@ nc> signvar 25800 130 25800 V0 0
 
 ```
 收下 BlockActorData
-  → 不报错
-  → 不断连
-  → 不写文本
-  → 静默丢弃
+  -> 不报错
+  -> 不断连
+  -> 不写文本
+  -> 静默丢弃
 ```
 
 ## 闭环死在哪
 
 ```
 BlockActorData 想让文本生效，必须处在一个「编辑会话」里（服务端发过 OpenSign）
-    ↑
+    ^
 OpenSign 只能靠点击方块拿到
-    ↑
+    ^
 点击要发 PlayerAction(StartItemUseOn) / PlayerAuthInput
-    ↑
+    ^
 这两个包一发包就断连（实测十几轮，身边 1 格也断）
-    ↑
+    ^
 拿不到 OpenSign
 ```
 
 这是一个闭环，环环都堵。
-prism 的 `(*Sign).Make` 也是先 `ClickBlock` 再发 BlockActorData —— 它在本服同样会死在 ClickBlock 那一步。
+prism 的 `(*Sign).Make` 也是先 `ClickBlock` 再发 BlockActorData -- 它在本服同样会死在 ClickBlock 那一步。
 
 ## 附带发现（有价值）
 
 `NC_CLICK_TXN_ONLY=1`：点击时只发 InventoryTransaction（照 prism 的 bot_click.go），
 不发 StartItemUseOn / PlayerAuthInput / StopItemUseOn。
 
-实测这个形状**没有立即断连** —— 比原来温和。
+实测这个形状**没有立即断连** -- 比原来温和。
 虽然它拿不到 OpenSign，但至少说明 InventoryTransaction 是安全的，
 可以放心用在别的地方（比如容器操作）。
 

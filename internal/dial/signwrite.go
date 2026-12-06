@@ -1,24 +1,24 @@
 package dial
 
-// 告示牌文字写入 —— 走官方客户端的正规链路。
+// 告示牌文字写入 -- 走官方客户端的正规链路。
 //
 // 为什么不能直接发 BlockActorData
 // ------------------------------
 // 服务端（BDS）对告示牌的方块实体数据有**编辑授权**：只有当这个玩家当前正在
 // 编辑这块告示牌时，它才把 BlockActorData 里的 FrontText / BackText 写进世界。
-// 凭空发一条 BlockActorData 会被整条丢弃 —— 表现就是「方块在、文字全空」。
+// 凭空发一条 BlockActorData 会被整条丢弃 -- 表现就是「方块在、文字全空」。
 //
 // 授权是点击换来的：
 //
-//	ClickBlock(告示牌)  → 服务端 OpenSign{Position, FrontSide}
+//	ClickBlock(告示牌)  -> 服务端 OpenSign{Position, FrontSide}
 //	（此时客户端拿到编辑权）
-//	BlockActorData{整块 NBT}  → 只改被编辑那一侧，另一侧保留原值
+//	BlockActorData{整块 NBT}  -> 只改被编辑那一侧，另一侧保留原值
 //
 // 编辑另一侧要再点一次（服务端会按你点的面决定 FrontSide）。
 //
-// 所以本文件的流程是：空手 → 站到方块旁对准 → 点击 → 等 OpenSign →
-// 立刻回 BlockActorData → 换一面再来一次。等不到 OpenSign 说明点击没被认，
-// 会按 1.5s × 2 次重试，并换面再试（服务端会用 FrontSide 告诉我们点的是哪一面）。
+// 所以本文件的流程是：空手 -> 站到方块旁对准 -> 点击 -> 等 OpenSign ->
+// 立刻回 BlockActorData -> 换一面再来一次。等不到 OpenSign 说明点击没被认，
+// 会按 1.5s x 2 次重试，并换面再试（服务端会用 FrontSide 告诉我们点的是哪一面）。
 
 import (
 	"fmt"
@@ -42,7 +42,7 @@ var (
 
 // WriteSignText 给 (pos) 的告示牌写正反面文字。
 //
-// 内部自己完成：清手 → 对准 → 点击 → 等 OpenSign → 回 BlockActorData → 换面再来。
+// 内部自己完成：清手 -> 对准 -> 点击 -> 等 OpenSign -> 回 BlockActorData -> 换面再来。
 // front / back 都写（空串表示这一面写成空）。
 func (c *Conn) WriteSignText(pos protocol.BlockPos, front, back string) error {
 	return c.WriteSign(pos, front, back, nil)
@@ -59,13 +59,13 @@ func (c *Conn) WriteSign(pos protocol.BlockPos, front, back string, base map[str
 	c.startPositionSync()
 	defer c.stopPositionSync()
 
-	// ① 空手：手上有方块时点击会被理解成「放方块」，服务端就不发 OpenSign
+	// (1) 空手：手上有方块时点击会被理解成「放方块」，服务端就不发 OpenSign
 	if err := c.clearHand(); err != nil {
 		return err
 	}
 	time.Sleep(120 * time.Millisecond)
 
-	// ② 先点一面：这一次点击既是「标定正面朝哪边」，也直接拿来写那一侧
+	// (2) 先点一面：这一次点击既是「标定正面朝哪边」，也直接拿来写那一侧
 	face, gotFront, err := c.openSign(pos, 0)
 	if err != nil {
 		return err
@@ -73,18 +73,18 @@ func (c *Conn) WriteSign(pos protocol.BlockPos, front, back string, base map[str
 	if gotFront {
 		c.rememberSignFace(pos, face)
 	} else {
-		// 点的是背面 → 正面在对面
+		// 点的是背面 -> 正面在对面
 		face = oppositeFace(face)
 		c.rememberSignFace(pos, face)
 	}
 
-	// ③ 先写当前已经拿到授权的那一侧（省一次点击）
+	// (3) 先写当前已经拿到授权的那一侧（省一次点击）
 	var firstErr error
 	if err := c.writeSignData(pos, signNBT(pos, front, back, base)); err != nil {
 		firstErr = err
 	}
 
-	// ④ 换到另一面，写另一侧
+	// (4) 换到另一面，写另一侧
 	other := oppositeFace(face)
 	if _, _, err := c.openSign(pos, other); err != nil {
 		// 另一侧写不进去不算致命：至少这一侧已经落地
@@ -101,7 +101,7 @@ func (c *Conn) WriteSign(pos protocol.BlockPos, front, back string, base map[str
 		return firstErr
 	}
 
-	// ⑤ 验证（可选）：跑远再回来逼服务端重推方块实体，读回文字比对
+	// (5) 验证（可选）：跑远再回来逼服务端重推方块实体，读回文字比对
 	if os.Getenv("NC_VERIFY_SIGN") != "" {
 		ok, err := c.VerifySignText(pos, front)
 		if err != nil {
@@ -166,7 +166,7 @@ func signTextAt(pos protocol.BlockPos) (string, bool) {
 	return "", false
 }
 
-// EditSignSide 兼容旧接口：点击 → 等 OpenSign → 把 nbt 整块发回去。
+// EditSignSide 兼容旧接口：点击 -> 等 OpenSign -> 把 nbt 整块发回去。
 //
 // nbt 里 x/y/z 会被改写成 pos，缺 FrontText / BackText 时补默认结构。
 // front 只用来决定「先站到哪一侧点」。
@@ -247,7 +247,7 @@ func (c *Conn) openSign(pos protocol.BlockPos, face int32) (usedFace int32, fron
 
 // writeSignData 回写整块告示牌实体
 //
-// 注意：不在这里加 nbtSent —— 那个计数按「NBT 方块数」算，一块告示牌会写两次
+// 注意：不在这里加 nbtSent -- 那个计数按「NBT 方块数」算，一块告示牌会写两次
 // （正反面各一次），计数由调用方（blocknbt.go）按块 +1。
 func (c *Conn) writeSignData(pos protocol.BlockPos, nbt map[string]any) error {
 	if err := c.writeOut(&packet.BlockActorData{Position: pos, NBTData: nbt}); err != nil {

@@ -1,6 +1,6 @@
 package naccount
 
-// 网易「游客」账号：创建 → 实名 → 绑手机
+// 网易「游客」账号：创建 -> 实名 -> 绑手机
 //
 // 移植自 server-web.mjs 的 createGuestByReplay / mpayRealnameVerify /
 // mpayBindSms / mpayBindUpdate。
@@ -85,7 +85,7 @@ func CreateGuest() (*Accounts, error) {
 	}, nil
 }
 
-// SetRealName 给账号做实名认证（三步：verify → update_by_token → confirm）
+// SetRealName 给账号做实名认证（三步：verify -> update_by_token -> confirm）
 //
 // realName / idNum 必须是账号主人本人的信息。
 func SetRealName(acc *Accounts, realName, idNum string) error {

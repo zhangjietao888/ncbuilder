@@ -3,9 +3,9 @@ package dial
 // 容器填充链路的单元测试：动作序列 + 容器 ID + netID 传递。
 //
 // 断言要点（线上踩过的坑）：
-//   - 只有 give 会带真实 StackNetworkID（replaceitem 不带）→ ItemStackRequest 必须用它
+//   - 只有 give 会带真实 StackNetworkID（replaceitem 不带）-> ItemStackRequest 必须用它
 //   - 附魔走 /enchant @s <数字ID> <等级>，且只对「手持」生效
-//   - 改名必须走铁砧：Take(背包→输入槽) + CraftRecipeOptional + Consume + Place(产出槽→背包)
+//   - 改名必须走铁砧：Take(背包->输入槽) + CraftRecipeOptional + Consume + Place(产出槽->背包)
 //   - 放进容器的 Place 用「方块种类对应的协议容器 ID」（箱子 7 / 木桶 58 / 潜影盒 30）
 //   - 改名 / 附魔之后 netID 会变，后续请求必须用响应里给的新 netID
 
@@ -35,7 +35,7 @@ type fakeServer struct {
 func (s *fakeServer) hook(c *Conn, pk packet.Packet) {
 	switch p := pk.(type) {
 	case *rawPacket:
-		// give → 物品进背包（模拟服务端推 InventoryTransaction）
+		// give -> 物品进背包（模拟服务端推 InventoryTransaction）
 		if bytes.Contains(p.payload, []byte("give @s ")) {
 			s.nextNet += 100
 			c.dispatchInbound(&packet.InventoryTransaction{
@@ -47,7 +47,7 @@ func (s *fakeServer) hook(c *Conn, pk packet.Packet) {
 				}},
 			})
 		}
-		// enchant → 手持物品换了 netID
+		// enchant -> 手持物品换了 netID
 		if bytes.Contains(p.payload, []byte("enchant @s ")) {
 			s.nextNet += 100
 			c.dispatchInbound(&packet.InventorySlot{
@@ -115,7 +115,7 @@ func countOf(req protocol.ItemStackRequest) byte {
 	return 1
 }
 
-// ── 基础表 ───────────────────────────────────────────────────────
+// -- 基础表 -------------------------------------------------------
 
 func TestContainerIDOf(t *testing.T) {
 	cases := map[string]byte{
@@ -174,7 +174,7 @@ func TestEnchantID(t *testing.T) {
 	}
 }
 
-// ── 开窗 ─────────────────────────────────────────────────────────
+// -- 开窗 ---------------------------------------------------------
 
 func TestOpenContainerSequence(t *testing.T) {
 	c, f := newFakeDialConn(t)
@@ -219,7 +219,7 @@ func TestOpenContainerFailsWithoutResponse(t *testing.T) {
 	}
 }
 
-// ── 单件摆放 ─────────────────────────────────────────────────────
+// -- 单件摆放 -----------------------------------------------------
 
 func TestPutItemPlain(t *testing.T) {
 	c, f := newFakeDialConn(t)
@@ -247,7 +247,7 @@ func TestPutItemPlain(t *testing.T) {
 	if place.Source.StackNetworkID == 0 {
 		t.Error("源 netID = 0（服务端会判 InvalidItemNetId）")
 	}
-	// 窗口 9 没登记过方块 → 走默认容器 ID 7
+	// 窗口 9 没登记过方块 -> 走默认容器 ID 7
 	if place.Destination.Container.ContainerID != contGeneric || place.Destination.Slot != 5 {
 		t.Errorf("目标槽 = %d/%d，应为 7/5",
 			place.Destination.Container.ContainerID, place.Destination.Slot)
@@ -264,20 +264,20 @@ func TestPutItemWithEnchantAndRename(t *testing.T) {
 		t.Fatalf("PutItem 失败: %v", err)
 	}
 
-	// ① 附魔命令（数字 ID：mending=26、unbreaking=17）
+	// (1) 附魔命令（数字 ID：mending=26、unbreaking=17）
 	for _, cmd := range []string{"enchant @s 26 1", "enchant @s 17 3"} {
 		if !f.hasCommand(cmd) {
 			t.Errorf("缺少附魔命令 %q", cmd)
 		}
 	}
-	// ② 铁砧：搭台 + 放铁砧
+	// (2) 铁砧：搭台 + 放铁砧
 	if !f.hasCommand("setblock ") || f.count(func(pk packet.Packet) bool {
 		rp, ok := pk.(*rawPacket)
 		return ok && bytes.Contains(rp.payload, []byte("anvil"))
 	}) == 0 {
 		t.Error("没有放置临时铁砧")
 	}
-	// ③ 请求序列：Take(→铁砧输入) / Craft+Consume+Place(→背包) / Place(→容器)
+	// (3) 请求序列：Take(->铁砧输入) / Craft+Consume+Place(->背包) / Place(->容器)
 	reqs := f.stackRequests()
 	if len(reqs) != 3 {
 		t.Fatalf("ItemStackRequest 条数 = %d，应为 3：%v", len(reqs), actionSummary(reqs))
@@ -316,7 +316,7 @@ func TestPutItemWithEnchantAndRename(t *testing.T) {
 			renamePlace.Source.StackNetworkID, reqs[1].RequestID)
 	}
 
-	// ④ 最后一条：改名后的物品放进容器，源 netID 必须是改名响应里的新 netID
+	// (4) 最后一条：改名后的物品放进容器，源 netID 必须是改名响应里的新 netID
 	if got := plainActions(reqs[2]); len(got) != 1 || got[0] != "place" {
 		t.Errorf("#3 动作 = %v，应为 [place]", got)
 	}
@@ -371,7 +371,7 @@ func TestPutStackUsesBarrelContainerID(t *testing.T) {
 	}
 }
 
-// ── 整容器 ───────────────────────────────────────────────────────
+// -- 整容器 -------------------------------------------------------
 
 func TestFillContainerBatches(t *testing.T) {
 	c, f := newFakeDialConn(t)

@@ -39,7 +39,7 @@ func (a *App) cmdTestItem(args []string) error {
 
 	// 构造 chest 的方块实体 NBT：Items 里放一把带改名 + 附魔的钻石剑
 	//
-	// ️ 2026-12-03 实测：导出 hexdump 显示物品被存成 tag:{tag:{Damage:0}} —— 双层嵌套。
+	//  2026-12-03 实测：导出 hexdump 显示物品被存成 tag:{tag:{Damage:0}} -- 双层嵌套。
 	// 说明我们自己写入时多包了一层 "tag"。这里做成两种模式做对照：
 	//   NC_ITEM_MODE=tag（默认，display/ench 放在 tag 里）
 	//   NC_ITEM_MODE=direct（display/ench 直接挂在物品上，不再包 tag）
@@ -97,7 +97,7 @@ func (a *App) cmdTestItem(args []string) error {
 	for _, e := range dial.ActorCacheSnapshot() {
 		if e.X == x && e.Y == y && e.Z == z {
 			found = true
-			fmt.Printf("  ← 服务端回声 raw=%d 字节\n", len(e.Raw))
+			fmt.Printf("  <- 服务端回声 raw=%d 字节\n", len(e.Raw))
 		}
 	}
 	if !found {

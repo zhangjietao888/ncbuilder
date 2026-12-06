@@ -2,9 +2,9 @@ package dial
 
 // 单元测试用的假连接。
 //
-// 做法：把 Conn.sink 换成一个记录器，同时允许「服务端反应」——
+// 做法：把 Conn.sink 换成一个记录器，同时允许「服务端反应」--
 // 在某个上行包发出时立刻回调，把对应的下行包塞进 dispatchInbound。
-// 这样「点击 → OpenSign → BlockActorData」「give → ItemStackRequest → 响应」
+// 这样「点击 -> OpenSign -> BlockActorData」「give -> ItemStackRequest -> 响应」
 // 这些多步链路可以完全离线跑，不需要真账号。
 
 import (
@@ -125,7 +125,7 @@ func (f *fakeConn) missingCommands(cmds ...string) []string {
 	return missing
 }
 
-// ── 常用判定 ─────────────────────────────────────────────────────
+// -- 常用判定 -----------------------------------------------------
 
 func isRawCommand(pk packet.Packet) bool {
 	_, ok := pk.(*rawPacket)

@@ -35,13 +35,13 @@ var httpClient = &http.Client{Timeout: 30 * time.Second}
 
 // post 走网关的加密请求：user-id / user-token 头 + 可选 hex 头
 //
-//	path    —— 接口路径
-//	body    —— 请求体（明文 JSON）
-//	uid     —— 数字 uid
-//	first   —— md5(user-token)
-//	hexHdr  —— 头是否再 hex 编码一次（authentication-v2 需要）
-//	base    —— 基址
-//	content —— 参与签名的内容（默认用 body）
+//	path    -- 接口路径
+//	body    -- 请求体（明文 JSON）
+//	uid     -- 数字 uid
+//	first   -- md5(user-token)
+//	hexHdr  -- 头是否再 hex 编码一次（authentication-v2 需要）
+//	base    -- 基址
+//	content -- 参与签名的内容（默认用 body）
 func post(path, body, uid, first string, hexHdr bool, base, content string) (int, string, error) {
 	if content == "" {
 		content = body
@@ -209,7 +209,7 @@ func Chain(uid, token, clientKeyB64, displayName, serverID string) (string, erro
 			break
 		}
 		if try < 4 {
-			fmt.Printf("   auth2 第 %d 次返回 %d，2 秒后重试…\n", try, st)
+			fmt.Printf("   auth2 第 %d 次返回 %d，2 秒后重试...\n", try, st)
 			time.Sleep(2 * time.Second)
 		}
 	}

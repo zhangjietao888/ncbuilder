@@ -32,7 +32,7 @@ func items(path string) map[[3]int]int {
 			m[[3]int{nb.X, nb.Y, nb.Z}] = len(list)
 		} else if list2, ok2 := mm["Items"].([]map[string]any); ok2 {
 			// 我们自己导出的文件里 Items 是 []map[string]any（不是 []any），
-			// 以前只认 []any，于是导出侧一律读成 0 —— 这不是导入的问题，是比对工具的锅。
+			// 以前只认 []any，于是导出侧一律读成 0 -- 这不是导入的问题，是比对工具的锅。
 			m[[3]int{nb.X, nb.Y, nb.Z}] = len(list2)
 		}
 	}
@@ -92,7 +92,7 @@ func main() {
 		}
 		total += a[k] - b[k]
 		if shown < 12 {
-			fmt.Printf("  (%d,%d,%d) 源 %d 件 → 导出 %d 件（差 %d）\n", k[0], k[1], k[2], a[k], b[k], a[k]-b[k])
+			fmt.Printf("  (%d,%d,%d) 源 %d 件 -> 导出 %d 件（差 %d）\n", k[0], k[1], k[2], a[k], b[k], a[k]-b[k])
 			shown++
 		}
 	}

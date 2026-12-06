@@ -15,11 +15,11 @@ package main
 //
 // 输出示例：
 //
-//	  ┌──────────────┬──────────┬──────────┬────────┐
-//	  │ 组合         │ 期望     │ 实际     │ 结论   │
-//	  ├──────────────┼──────────┼──────────┼────────┤
-//	  │ 基线         │ ABBASE   │ ABBASE   │ 保留   │
-//	  │ 上蜡         │ ABWAX    │          │ 清空   │
+//	  +--------------+----------+----------+--------+
+//	  | 组合         | 期望     | 实际     | 结论   |
+//	  +--------------+----------+----------+--------+
+//	  | 基线         | ABBASE   | ABBASE   | 保留   |
+//	  | 上蜡         | ABWAX    |          | 清空   |
 //	  ...
 //
 // 判定：导出文件里该坐标的 FrontText.Text 与写入值一致 = 保留；为空 = 被服务端清空。
@@ -85,14 +85,14 @@ func (a *App) cmdSignAB(args []string) error {
 		px := x + i*2
 		pos := protocol.BlockPos{int32(px), int32(y), int32(z)}
 
-		// ① 放一块告示牌
+		// (1) 放一块告示牌
 		if err := a.conn.SendCommand(fmt.Sprintf("setblock %d %d %d minecraft:standing_sign", px, y, z)); err != nil {
 			fmt.Printf("  %s 放置失败: %v\n", c.label, err)
 			continue
 		}
 		time.Sleep(400 * time.Millisecond)
 
-		// ② 写 NBT（走与导入完全相同的通道）
+		// (2) 写 NBT（走与导入完全相同的通道）
 		nb := building.BlockNBT{
 			Kind: "sign",
 			Name: "minecraft:standing_sign",
@@ -135,8 +135,8 @@ func (a *App) cmdSignAB(args []string) error {
 		return nil
 	}
 
-	// ③ 导出覆盖区域（含全部 5 块）
-	fmt.Println("  导出校验区域…")
+	// (3) 导出覆盖区域（含全部 5 块）
+	fmt.Println("  导出校验区域...")
 	minX := x - 2
 	maxX := x + len(cases)*2 + 2
 	dir, err := os.MkdirTemp("", "nc-signab-")
@@ -160,7 +160,7 @@ func (a *App) cmdSignAB(args []string) error {
 		}
 	}
 
-	// ④ 解析导出，取出每块告示牌的实际文字
+	// (4) 解析导出，取出每块告示牌的实际文字
 	got := map[[3]int]string{}
 	if v, err := building.Open(outPath); err == nil {
 		for _, nb := range v.NBT {
@@ -176,11 +176,11 @@ func (a *App) cmdSignAB(args []string) error {
 		}
 	}
 
-	// ⑤ 打印结论表
+	// (5) 打印结论表
 	fmt.Println()
-	fmt.Println("  ┌────────────────┬──────────┬──────────┬────────┐")
-	fmt.Println("  │ 组合           │ 期望     │ 实际     │ 结论   │")
-	fmt.Println("  ├────────────────┼──────────┼──────────┼────────┤")
+	fmt.Println("  +----------------+----------+----------+--------+")
+	fmt.Println("  | 组合           | 期望     | 实际     | 结论   |")
+	fmt.Println("  +----------------+----------+----------+--------+")
 	kept := 0
 	for _, p := range all {
 		want := p.c.text
@@ -192,14 +192,14 @@ func (a *App) cmdSignAB(args []string) error {
 		} else if actual != "" {
 			verdict = "被改写"
 		}
-		fmt.Printf("  │ %-14s │ %-8s │ %-8s │ %-6s │\n", p.c.label, want, actual, verdict)
+		fmt.Printf("  | %-14s | %-8s | %-8s | %-6s |\n", p.c.label, want, actual, verdict)
 	}
-	fmt.Println("  └────────────────┴──────────┴──────────┴────────┘")
+	fmt.Println("  +----------------+----------+----------+--------+")
 	fmt.Printf("\n  %d/%d 组保住了文本\n", kept, len(all))
 	if kept > 0 {
-		fmt.Println("  找到可用组合 —— 用对应开关重新导入告示牌即可")
+		fmt.Println("  找到可用组合 -- 用对应开关重新导入告示牌即可")
 	} else {
-		fmt.Println("  五组全被清空 —— 说明服务端清洗与这些字段无关，得走编辑会话（OpenSign）")
+		fmt.Println("  五组全被清空 -- 说明服务端清洗与这些字段无关，得走编辑会话（OpenSign）")
 	}
 	return nil
 }

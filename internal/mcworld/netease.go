@@ -46,7 +46,7 @@ type neteasePaletteEntry struct {
 // BlockEntity 一条块实体（方块实体数据）记录，世界坐标 + 原始小端 NBT。
 //
 // Raw 必须是完整的一个小端 NBT compound（0x0a 标签头 + 0x0000 根名 + 字段 + 0x00），
-// 并且里面自带 id / x / y / z —— 和网易存档里 0x31 键的写法完全一致。
+// 并且里面自带 id / x / y / z -- 和网易存档里 0x31 键的写法完全一致。
 type BlockEntity struct {
 	X, Y, Z int
 	Raw     []byte
@@ -60,7 +60,7 @@ func WriteNetease(path, levelName string, blocks []Block) (int, error) {
 	return n, err
 }
 
-// WriteNeteaseFull 在 WriteNetease 基础上多写块实体（命令方块/容器/告示牌…）。
+// WriteNeteaseFull 在 WriteNetease 基础上多写块实体（命令方块/容器/告示牌...）。
 //
 // 块实体写在**独立的 0x31 键**里（不是子区块的额外层）：
 //

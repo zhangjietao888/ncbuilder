@@ -12,7 +12,7 @@ package worldgrab
 //	  int32  词数        （索引区占多少个 uint32）
 //	  uint32[词数]       索引字（每个方块一个索引，YZX 顺序）
 //	  int32  调色板项数
-//	  条目 × 项数         持久化：NBT（方块名 + 状态）；运行时：uint32 runtime id
+//	  条目 x 项数         持久化：NBT（方块名 + 状态）；运行时：uint32 runtime id
 //
 // 实际服务端实现之间有三处差异，靠「解完必须正好消费掉整个载荷」来自动挑：
 //  1. 词数 / 调色板项数是 int32 小端还是 varint；
@@ -57,7 +57,7 @@ type Stats struct {
 	PaletteType int // 0=持久化 1=运行时
 	Blocks      int // 非空气方块数
 	Unresolved  int // 运行时 ID 在调色板里查不到（或索引越界）的格子数
-	// UnresolvedHashes 解不出来的调色板项（哈希/运行时 ID → 出现次数），排障用
+	// UnresolvedHashes 解不出来的调色板项（哈希/运行时 ID -> 出现次数），排障用
 	UnresolvedHashes map[uint32]int
 	Variant          string // 命中的格式变体
 }
@@ -89,7 +89,7 @@ func variants() []variant {
 				hasY, width(wordsVar), width(palVar), runtimeName(enc), entryName(compound)),
 		})
 	}
-	// ① 标准网络格式：都是 int32 小端、条目是「名字 + 状态」
+	// (1) 标准网络格式：都是 int32 小端、条目是「名字 + 状态」
 	for _, hasY := range []bool{false, true} {
 		for _, wv := range []bool{false, true} {
 			for _, pv := range []bool{false, true} {
@@ -97,7 +97,7 @@ func variants() []variant {
 					add(hasY, wv, pv, enc, false)
 				}
 			}
-			// ② 少数实现把条目写成单个 Compound（带 name/states）
+			// (2) 少数实现把条目写成单个 Compound（带 name/states）
 			for _, pv := range []bool{false, true} {
 				for _, enc := range []int{runtimeUint32, runtimeVarint, runtimeZigZag} {
 					add(hasY, wv, pv, enc, true)
@@ -132,7 +132,7 @@ func entryName(compound bool) string {
 	return "string+compound"
 }
 
-// DecodeSubChunkGrid 把网络子区块载荷解成 16×16×16 网格（YZX 顺序，index = (x*16+z)*16+y）。
+// DecodeSubChunkGrid 把网络子区块载荷解成 16x16x16 网格（YZX 顺序，index = (x*16+z)*16+y）。
 //
 // 先按网易版（NEMC）网络格式解，失败再尝试标准基岩格式的若干变体。
 func DecodeSubChunkGrid(payload []byte, pal *Palette) ([4096]BlockRef, Stats, error) {
@@ -146,12 +146,12 @@ func DecodeSubChunkGrid(payload []byte, pal *Palette) ([4096]BlockRef, Stats, er
 	if payload[0] != 8 && payload[0] != 9 {
 		return empty, Stats{}, fmt.Errorf("不支持的子区块版本 %d（只支持 8/9）", payload[0])
 	}
-	// ① 网易版（NEMC）网络格式：没有词数字段，调色板是 varint 哈希
+	// (1) 网易版（NEMC）网络格式：没有词数字段，调色板是 varint 哈希
 	if grid, st, err := decodeNEMC(payload, pal); err == nil {
 		st.Variant = "nemc"
 		return grid, st, nil
 	}
-	// ② 标准基岩格式
+	// (2) 标准基岩格式
 	var firstErr error
 	best := empty
 	bestStats := Stats{}
@@ -600,7 +600,7 @@ func readPaletteEntry(b []byte, p int, compoundStyle bool) (Entry, int, error) {
 	return e, np, err
 }
 
-// entryFrom 名字 + 状态表 → Entry（名字去前缀，状态转 setblock 风格）
+// entryFrom 名字 + 状态表 -> Entry（名字去前缀，状态转 setblock 风格）
 func entryFrom(name string, states map[string]any) (Entry, error) {
 	raw := strings.TrimSpace(name)
 	if raw == "" {
@@ -611,7 +611,7 @@ func entryFrom(name string, states map[string]any) (Entry, error) {
 	}
 	n, s, ok := blk.StateString(raw, states)
 	if !ok {
-		// 空气（或空槽）——保留名字让上层判空气
+		// 空气（或空槽）--保留名字让上层判空气
 		return Entry{Name: trimNS(raw)}, nil
 	}
 	return Entry{Name: n, States: s}, nil

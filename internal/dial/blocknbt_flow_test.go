@@ -43,7 +43,7 @@ func signBlockNBT(t *testing.T, front, back string) building.BlockNBT {
 	}
 }
 
-// TestSendBlockNBTSignGoesThroughClick 告示牌：必须可点击 → OpenSign → BlockActorData
+// TestSendBlockNBTSignGoesThroughClick 告示牌：必须可点击 -> OpenSign -> BlockActorData
 func TestSendBlockNBTSignGoesThroughClick(t *testing.T) {
 	// 正规链路（点击开编辑器）默认关闭：服务端对点击回 reason=180 会掐断连接。
 	// 测试里显式打开。

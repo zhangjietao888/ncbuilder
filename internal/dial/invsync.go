@@ -41,7 +41,7 @@ func (c *Conn) SyncHand(timeout time.Duration) bool {
 	}
 	before := c.invVersion()
 	// 服务端不会因为 replaceitem 就推背包快照（实测：同步窗口内 0 条背包包）。
-	// 官方客户端切手持槽时会发 MobEquipment，服务端收到后会回背包数据 —— 用它触发同步。
+	// 官方客户端切手持槽时会发 MobEquipment，服务端收到后会回背包数据 -- 用它触发同步。
 	rid := c.runtimeID()
 	for _, slot := range []byte{1, 0} {
 		_ = c.writeOut(&packet.MobEquipment{
@@ -59,7 +59,7 @@ func (c *Conn) SyncHand(timeout time.Duration) bool {
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
 		if c.invVersion() != before {
-			c.netLog("(背包已同步，version %d → %d)", before, c.invVersion())
+			c.netLog("(背包已同步，version %d -> %d)", before, c.invVersion())
 			return true
 		}
 		time.Sleep(25 * time.Millisecond)

@@ -173,7 +173,7 @@ func (pk *PlayerAuthInput) ID() uint32 {
 }
 
 func (pk *PlayerAuthInput) Marshal(io protocol.IO) {
-	// V6：完全照抄 PhoenixBuilder（pb-final）的序列化顺序 —— 标准 gophertunnel 布局。
+	// V6：完全照抄 PhoenixBuilder（pb-final）的序列化顺序 -- 标准 gophertunnel 布局。
 	// 依据：PB 的 IDPlayerAuthInput 同样是 144，且它用的是标准布局、能在网易服正常跑。
 	// 我们之前那套"NetEase 私有布局"（varuint64 InputData + 6 个私有字段）大概率是错的，
 	// 这正是"发 1 个 AuthInput 就断链"的根因。
@@ -198,10 +198,10 @@ func (pk *PlayerAuthInput) Marshal(io protocol.IO) {
 		return
 	}
 	// 网易版布局（对齐 PhoenixBuilder / Fatalder）：
-	//   · InputData 是 **varuint64**，不是定长 bitset
-	//   · 没有 InteractPitch/InteractYaw
-	//   · Delta 之后多一个 Bool
-	//   · 结尾是 6 个网易私有字段，而不是 CameraOrientation/RawMoveVector
+	//   . InputData 是 **varuint64**，不是定长 bitset
+	//   . 没有 InteractPitch/InteractYaw
+	//   . Delta 之后多一个 Bool
+	//   . 结尾是 6 个网易私有字段，而不是 CameraOrientation/RawMoveVector
 	io.Float32(&pk.Pitch)
 	io.Float32(&pk.Yaw)
 	// +0x30 mRot：客户端 _read 的第一个字段（Pitch/Yaw 两个 float）
@@ -301,8 +301,8 @@ func (pk *PlayerAuthInput) marshalV3(io protocol.IO) {
 // 与 Tick。依据：断链前服务端给我们发了 234 条 MovePlayer，客户端必须在
 // AuthInput 里确认（InputFlagClientAckServerData），否则约 0.7 秒后被断开。
 //
-//	NC_AUTH_V5_ACK=1  → InputData 置 ClientAckServerData 位
-//	NC_AUTH_V5_ACK 缺省 → InputData 全 0（对照组）
+//	NC_AUTH_V5_ACK=1  -> InputData 置 ClientAckServerData 位
+//	NC_AUTH_V5_ACK 缺省 -> InputData 全 0（对照组）
 func (pk *PlayerAuthInput) marshalV5(io protocol.IO) {
 	io.Vec3(&pk.Position)
 	io.Float32(&pk.Pitch)
@@ -320,9 +320,9 @@ func (pk *PlayerAuthInput) marshalV5(io protocol.IO) {
 
 // marshalV4 极简版：只有「位置(12) + 朝向(8)」= 20 字节。
 //
-// 依据：客户端 sendto 实测帧长 35/32/36/24/16 → 去掉 RakNet 头(8) 后
+// 依据：客户端 sendto 实测帧长 35/32/36/24/16 -> 去掉 RakNet 头(8) 后
 // 加密负载 27/24/28/16/8，AES 块对齐后明文约 11~20 字节。
-// 我们的完整布局是 79 字节，多出 4 倍 —— 多发的内容会让服务端错位解析。
+// 我们的完整布局是 79 字节，多出 4 倍 -- 多发的内容会让服务端错位解析。
 //
 // NC_AUTH_V4_ROT=yp 可把朝向顺序换成 (Yaw, Pitch)。
 func (pk *PlayerAuthInput) marshalV4(io protocol.IO) {

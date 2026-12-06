@@ -12,12 +12,12 @@ import (
 )
 
 const (
-	// termBarWidth 终端进度条宽度（▎比较窄，所以格数多一点）
+	// termBarWidth 终端进度条宽度（|比较窄，所以格数多一点）
 	termBarWidth = 40
 	// gameBarWidth 游戏内进度条宽度（actionbar 空间有限，别太长）
 	gameBarWidth = 24
 	// barChar 进度条字符（实心和空心用同一个字符，靠颜色区分）
-	barChar = "▎"
+	barChar = "|"
 	// DefaultNotifyFormat 默认的游戏内文案：加粗的长条 + 百分比 + 速度
 	DefaultNotifyFormat = "{bar} §f§l{percent}% §b{speed} 块/秒 §7剩余 {eta}"
 )
@@ -176,9 +176,9 @@ func (p *progress) loop() {
 
 // formatETA 把剩余秒数格式化成 d/h/min/s
 //
-//	90      → 1min30s
-//	3725    → 1h2min
-//	90000   → 1d1h
+//	90      -> 1min30s
+//	3725    -> 1h2min
+//	90000   -> 1d1h
 func formatETA(sec float64) string {
 	if sec < 0 || sec != sec { // NaN
 		return "--"

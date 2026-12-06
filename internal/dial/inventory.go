@@ -4,7 +4,7 @@ package dial
 //
 // 网易服务端不会持续下发 `InventoryContent`（只有护甲/副手那种小窗口），
 // 但会在登录时用 **legacy InventoryTransaction** 把玩家背包整份推下来，
-// 里面带真实的 `StackNetworkID` —— 这是构造 ItemStackRequest 唯一可靠的来源。
+// 里面带真实的 `StackNetworkID` -- 这是构造 ItemStackRequest 唯一可靠的来源。
 //
 // 因为这份快照在 Dial 过程中就到达，必须挂在 PacketFunc 上收，不能等调用方开始读包。
 
@@ -97,7 +97,7 @@ func (t *invTracker) snapshot() map[byte]protocol.ItemInstance {
 	return out
 }
 
-// Inventory 返回背包快照（窗口 0 的槽位 → 物品栈）
+// Inventory 返回背包快照（窗口 0 的槽位 -> 物品栈）
 func (c *Conn) Inventory() map[byte]protocol.ItemInstance {
 	if c.inv == nil {
 		return nil

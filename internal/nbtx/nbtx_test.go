@@ -57,7 +57,7 @@ func TestParseSNBTTypes(t *testing.T) {
 	}
 }
 
-// ToSNBT 的输出必须能被 ParseSNBT 读回 —— 包括 int 数组。
+// ToSNBT 的输出必须能被 ParseSNBT 读回 -- 包括 int 数组。
 // Tnze 会把 int 数组写成 [I;1I,2I]，而它自己不认这个后缀，
 // 不做归一化的话「渲染再解析」直接失败。
 func TestIntArrayOutputIsParseable(t *testing.T) {

@@ -48,7 +48,7 @@ func verifyRounds() int {
 	return 3
 }
 
-// verifyAndRepair 导出 → 比对 → 只补缺失的片 → 再比对。
+// verifyAndRepair 导出 -> 比对 -> 只补缺失的片 -> 再比对。
 //
 // origin 是本次导入用的世界原点（load1 已把 X/Z 对齐到 16）。
 func (a *App) verifyAndRepair(path string, origin [3]int) error {
@@ -60,14 +60,14 @@ func (a *App) verifyAndRepair(path string, origin [3]int) error {
 
 	// 体积过大时不做全量自检。
 	//
-	// 自检的做法是「导出整个区域 → 逐格比对」，代价与体积线性相关。
-	// 实测 356 万块的建筑（481×256×700）触发过一次：导出要跑几十分钟，
+	// 自检的做法是「导出整个区域 -> 逐格比对」，代价与体积线性相关。
+	// 实测 356 万块的建筑（481x256x700）触发过一次：导出要跑几十分钟，
 	// 还没导完就拿不到完整数据，于是判定「缺失」并触发补导重跑，
 	// 看起来像是「导完又从头来」。
 	// 这里设一个阈值：超过 200 万格就跳过，提示用户手工抽查。
 	const maxSelfCheckCells = 2_000_000
 	if w*h*l > maxSelfCheckCells {
-		fmt.Printf("  建筑体积 %d 格（%d×%d×%d）超过自检上限 %d，跳过全量自检。\n",
+		fmt.Printf("  建筑体积 %d 格（%dx%dx%d）超过自检上限 %d，跳过全量自检。\n",
 			w*h*l, w, h, l, maxSelfCheckCells)
 		fmt.Printf("    需要验证时手工抽查一块：export chk <x1 y1 z1> <x2 y2 z2> <目录>\n")
 		return nil
@@ -122,7 +122,7 @@ func (a *App) verifyAndRepair(path string, origin [3]int) error {
 			return nil
 		}
 		if prevMissing >= 0 && missing >= prevMissing {
-			fmt.Printf("  缺失没有下降（上轮 %d → 本轮 %d），停止补导\n", prevMissing, missing)
+			fmt.Printf("  缺失没有下降（上轮 %d -> 本轮 %d），停止补导\n", prevMissing, missing)
 			return fmt.Errorf("自检未通过（缺失 %d，已停止）", missing)
 		}
 		prevMissing = missing
@@ -130,7 +130,7 @@ func (a *App) verifyAndRepair(path string, origin [3]int) error {
 			return fmt.Errorf("自检未通过（缺失 %d，但定位不到片）", missing)
 		}
 
-		fmt.Printf("  ↻ 补导 %d 个片…\n", len(tiles))
+		fmt.Printf("  (restart) 补导 %d 个片...\n", len(tiles))
 		pendingTiles = tiles
 		err = a.runLoad1(path, origin, true)
 		pendingTiles = nil

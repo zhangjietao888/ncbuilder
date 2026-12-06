@@ -1,6 +1,6 @@
 package main
 
-// 导入断线自动重连 + 断点续传（按 32×32 完整区块记账）。
+// 导入断线自动重连 + 断点续传（按 32x32 完整区块记账）。
 
 import (
 	"encoding/json"
@@ -18,7 +18,7 @@ import (
 
 // 重连与断点的粒度
 const (
-	// blockSize 断点记账的区块边长：只有整块 32×32 导完才记进去
+	// blockSize 断点记账的区块边长：只有整块 32x32 导完才记进去
 	blockSize = 32
 	// reconnectCooldown 断线后先冷却这么久再尝试重连
 	reconnectCooldown = 60 * time.Second
@@ -42,9 +42,9 @@ type importCheckpoint struct {
 	Job int `json:"job"`
 	// Total 片内任务总数
 	Total int `json:"total"`
-	// Done32 已完整导完的 32×32 区块（键 "x,z"，世界坐标对齐到 32）
+	// Done32 已完整导完的 32x32 区块（键 "x,z"，世界坐标对齐到 32）
 	Done32 []string `json:"done32,omitempty"`
-	// Algo 这条任务用的是哪套算法："load"（旧：16×20 任务+传送）/"load1"（中线切 64×64+按种类并发）
+	// Algo 这条任务用的是哪套算法："load"（旧：16x20 任务+传送）/"load1"（中线切 64x64+按种类并发）
 	Algo string `json:"algo,omitempty"`
 	// Tiles 片总数（算法不同切法不同，续导时按这个校验）
 	Tiles int `json:"tiles,omitempty"`
@@ -101,7 +101,7 @@ func (cp *importCheckpoint) matches(file string, origin, size [3]int) bool {
 	return cp.File == abs && cp.Origin == origin && cp.Size == size
 }
 
-// blockKey 任务所属的 32×32 区块键（按世界坐标对齐）
+// blockKey 任务所属的 32x32 区块键（按世界坐标对齐）
 func blockKey(j building.Job) string {
 	x := j.WX0 / blockSize * blockSize
 	z := j.WZ0 / blockSize * blockSize
@@ -112,10 +112,10 @@ func blockKey(j building.Job) string {
 //
 // 断线时的策略（按用户要求）：
 //  1. 立刻停止导入
-//  2. 保存进度 —— 只记到「上一个完整 32×32 区块」
+//  2. 保存进度 -- 只记到「上一个完整 32x32 区块」
 //  3. 冷却 60 秒再重连
-//  4. 重连失败 → 用保存的账号密码登录（仅邮箱账号）
-//  5. 还失败 → 回到最初的登录引导
+//  4. 重连失败 -> 用保存的账号密码登录（仅邮箱账号）
+//  5. 还失败 -> 回到最初的登录引导
 func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin, size [3]int,
 	tile int, cp *importCheckpoint, prog progressHook) error {
 
@@ -126,7 +126,7 @@ func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin,
 	cp.Tile = tile
 	cp.Total = len(jobs)
 
-	// 每个 32×32 区块包含多少个任务，以及已经完成了多少个
+	// 每个 32x32 区块包含多少个任务，以及已经完成了多少个
 	totalOf := make(map[string]int, 64)
 	for _, j := range jobs {
 		totalOf[blockKey(j)]++
@@ -138,7 +138,7 @@ func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin,
 		doneOf[k] = totalOf[k] // 标记为整块完成
 	}
 	if len(doneBlocks) > 0 {
-		a.info("  ↻ 断点续传：已有 %d 个 32×32 区块导完，跳过它们\n", len(doneBlocks))
+		a.info("  (restart) 断点续传：已有 %d 个 32x32 区块导完，跳过它们\n", len(doneBlocks))
 	}
 
 	deadAt := time.Time{}
@@ -151,12 +151,12 @@ func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin,
 
 	lastReconnect := time.Now()
 
-	// handleBreak 断线后的统一处理：停 → 存 → 冷却 → 重连
+	// handleBreak 断线后的统一处理：停 -> 存 -> 冷却 -> 重连
 	handleBreak := func(i int, why string) error {
 		a.info("\n  %s，已停止导入\n", why)
 		cp.Job = i
 		saveCheckpoint(*cp)
-		a.info("  进度已保存（已完整导完 %d 个 32×32 区块）\n", len(cp.Done32))
+		a.info("  进度已保存（已完整导完 %d 个 32x32 区块）\n", len(cp.Done32))
 		countdownSleep(reconnectCooldown)
 		if rerr := a.reconnect(); rerr != nil {
 			a.info("  重连失败：%v\n", rerr)
@@ -169,14 +169,14 @@ func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin,
 
 	for i := 0; i < len(jobs); i++ {
 		key := blockKey(jobs[i])
-		// 这个 32×32 区块已经整块导完，跳过
+		// 这个 32x32 区块已经整块导完，跳过
 		if doneBlocks[key] {
 			continue
 		}
 
 		// 定时重连：连续导入满 4 小时主动换一条连接
 		if time.Since(lastReconnect) >= importReconnectEvery {
-			fmt.Printf("\n  ⏰ 已连续导入 %v，冷却 %v 后主动重连\n",
+			fmt.Printf("\n  已连续导入 %v，冷却 %v 后主动重连\n",
 				importReconnectEvery, importReconnectCooldown)
 			countdownSleep(importReconnectCooldown)
 			if rerr := a.reconnect(); rerr != nil {
@@ -219,7 +219,7 @@ func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin,
 		if doneOf[key] >= totalOf[key] && !doneBlocks[key] {
 			doneBlocks[key] = true
 			cp.Done32 = append(cp.Done32, key)
-			// 整块完成才落盘 —— 保证断点永远停在完整区块边界
+			// 整块完成才落盘 -- 保证断点永远停在完整区块边界
 			cp.Job = i + 1
 			saveCheckpoint(*cp)
 		}
@@ -241,7 +241,7 @@ func countdownSleep(d time.Duration) {
 		if left < step {
 			step = left
 		}
-		fmt.Printf("  冷却中… 还剩 %v\n", left.Round(time.Second))
+		fmt.Printf("  冷却中... 还剩 %v\n", left.Round(time.Second))
 		time.Sleep(step)
 		left -= step
 	}
@@ -287,7 +287,7 @@ func (a *App) addTickingAreaForJob(j building.Job) error {
 	//
 	// 原来只发命令 + 睡 120ms，不看回执，于是「发了」被当成「建好了」。
 	// 实测后果：56 个任务里有 12 个的常加载没真正建起来（租赁服对
-	// tickingarea 数量有限制），这些任务的区块不加载 → fill/setblock
+	// tickingarea 数量有限制），这些任务的区块不加载 -> fill/setblock
 	// 全部落空，而日志只显示「建 44 个」，看不出少了 12 个。
 	// 这就是 load 缺 27% 方块的真正原因。
 	//
@@ -402,7 +402,7 @@ func (a *App) cmdReload1(args []string) error {
 	}
 	// 默认走新算法（load1）；断点里记的 algo 是什么就用什么
 	// 速度：命令行给了就用命令行的；没给则按服务器延迟自适应。
-	// 断点里存的 rate 是旧版本写死的 18000，不能再继承 —— 否则 reload1 会绕过
+	// 断点里存的 rate 是旧版本写死的 18000，不能再继承 -- 否则 reload1 会绕过
 	// 自适应、继续按固定速率猛灌，然后被服务端掐断（实测每轮只能推进十来片）。
 	// 断点里记的 rate 视为「服务端上次能接受的上限」，只用来给自适应封顶
 	if cp.Rate > 0 {
@@ -429,20 +429,20 @@ func (a *App) cmdReload1(args []string) error {
 	key := tileKeyFor(algo, cp.File, cp.Origin)
 	total := tileTotalFor(algo, w, l)
 
-	// —— 维度 1：片计数器 ——
+	// -- 维度 1：片计数器 --
 	counter := loadTileProgress(key)
-	// —— 维度 2：断点里记的片号（1 开始）——
+	// -- 维度 2：断点里记的片号（1 开始）--
 	cpDone := 0
 	if cp.Tile > 0 {
 		cpDone = cp.Tile - 1
 	}
-	// —— 维度 3：机器人进服坐标落在哪一片 ——
+	// -- 维度 3：机器人进服坐标落在哪一片 --
 	botDone, botAt := -1, ""
 	if a.conn != nil {
 		if x, y, z := (&connMover{conn: a.conn}).Position(); x != 0 || z != 0 {
 			if idx := tileIndexAt(algo, w, l, cp.Origin, int(x), int(z)); idx >= 0 {
 				botDone = idx
-				botAt = fmt.Sprintf("%.0f %.0f %.0f → 第 %d 片", x, y, z, idx+1)
+				botAt = fmt.Sprintf("%.0f %.0f %.0f -> 第 %d 片", x, y, z, idx+1)
 			}
 		}
 	}
@@ -450,7 +450,7 @@ func (a *App) cmdReload1(args []string) error {
 	// 多重判定：取三者里最保守的（宁可重导一片，不跳过没导的）
 	// 但切法变了（片数不同）时，旧片号指向的已不是同一块区域，必须作废。
 	if cp.Tiles > 0 && cp.Tiles != total {
-		fmt.Printf("  切法变了：断点记的是 %d 片，现在是 %d 片 → 旧片号作废，按机器人位置重新判定\n", cp.Tiles, total)
+		fmt.Printf("  切法变了：断点记的是 %d 片，现在是 %d 片 -> 旧片号作废，按机器人位置重新判定\n", cp.Tiles, total)
 		counter, cpDone = 0, 0
 	}
 	start := counter
@@ -467,22 +467,22 @@ func (a *App) cmdReload1(args []string) error {
 		start = total
 	}
 
-	fmt.Printf("  ↻ 续导 %s（算法 %s，来自%s）\n", baseName(cp.File), algo, algoFrom)
+	fmt.Printf("  (restart) 续导 %s（算法 %s，来自%s）\n", baseName(cp.File), algo, algoFrom)
 	fmt.Printf("    落点 %v   共 %d 片\n", cp.Origin, total)
-	fmt.Printf("    ① 片计数器      %d/%d 片\n", counter, total)
-	fmt.Printf("    ② 断点片号      %d/%d 片\n", cpDone, total)
+	fmt.Printf("    (1) 片计数器      %d/%d 片\n", counter, total)
+	fmt.Printf("    (2) 断点片号      %d/%d 片\n", cpDone, total)
 	if botDone >= 0 {
-		fmt.Printf("    ③ 机器人位置    %s\n", botAt)
+		fmt.Printf("    (3) 机器人位置    %s\n", botAt)
 	} else {
-		fmt.Printf("    ③ 机器人位置    取不到（或不在建筑范围内），略过这一维\n")
+		fmt.Printf("    (3) 机器人位置    取不到（或不在建筑范围内），略过这一维\n")
 	}
 	// 断线重进服后倒推几片重导，防止"片号说导完了、实际有块没落"。
 	start, back := applyBackoff(start)
 	if back > 0 {
-		fmt.Printf("    ④ 倒推防丢：回退 %d 片，从第 %d 片重导\n", back, start+1)
+		fmt.Printf("    (4) 倒推防丢：回退 %d 片，从第 %d 片重导\n", back, start+1)
 	}
 
-	fmt.Printf("    ⇒ 判定从第 %d 片继续（%d 片已完成）\n", start+1, start)
+	fmt.Printf("    => 判定从第 %d 片继续（%d 片已完成）\n", start+1, start)
 
 	// 把判定结果写回断点/计数器，算法内部就会从这一片开始
 	saveTileProgress(key, start)
@@ -495,7 +495,7 @@ func (a *App) cmdReload1(args []string) error {
 		// 第一轮也要检查连接：拿着一条已经断掉的会话去跑 load1，
 		// 第一条命令就报"连接已断开"，进度条只会停在基准百分比上。
 		if attempt > 1 || a.conn == nil || a.conn.Dead() {
-			fmt.Printf("  … 续导第 %d 次尝试：先自动重连\n", attempt)
+			fmt.Printf("  ... 续导第 %d 次尝试：先自动重连\n", attempt)
 			if err := a.reconnect(); err != nil {
 				fmt.Printf("  重连没成：%v（%v 后再试）\n", err, reconnectCooldown)
 				time.Sleep(reconnectCooldown)
@@ -504,10 +504,10 @@ func (a *App) cmdReload1(args []string) error {
 		}
 		var runErr error
 		if algo == "load" {
-			fmt.Println("  → 调度 runLoad（旧算法：16×20 任务 + 每任务传送）")
+			fmt.Println("  -> 调度 runLoad（旧算法：16x20 任务 + 每任务传送）")
 			runErr = a.runLoad(cp.File, cp.Origin)
 		} else {
-			fmt.Println("  → 调度 runLoad1（中线切 64×64、Y 整列、按方块种类并发）")
+			fmt.Println("  -> 调度 runLoad1（中线切 64x64、Y 整列、按方块种类并发）")
 			runErr = a.runLoad1(cp.File, cp.Origin, true)
 		}
 		if runErr == nil {
@@ -531,8 +531,8 @@ func (a *App) cmdReload1(args []string) error {
 
 // shouldAutoResume 看门狗重连后是否要自动续导。
 //
-//	触发条件：① 导入确实是被异常断开打断的（pending=true）
-//	          ② 手上有断点，且断点属于当前这个服
+//	触发条件：(1) 导入确实是被异常断开打断的（pending=true）
+//	          (2) 手上有断点，且断点属于当前这个服
 //	单纯残留一份没导完的断点、或者导到一半用户自己停掉，都不会触发。
 func shouldAutoResume(pending bool, cp *importCheckpoint, curServer string) bool {
 	if !pending {
@@ -544,9 +544,9 @@ func shouldAutoResume(pending bool, cp *importCheckpoint, curServer string) bool
 
 // checkpointUsable 判断这份断点能不能在当前会话上续导。
 //
-//	没有断点          → 说明手上没有导入任务，不能 reload1
-//	断点记了别的服     → 拒绝，避免把 A 服的进度套到 B 服
-//	断点没记服务器     → 允许，但提示一句（老版本写的断点）
+//	没有断点          -> 说明手上没有导入任务，不能 reload1
+//	断点记了别的服     -> 拒绝，避免把 A 服的进度套到 B 服
+//	断点没记服务器     -> 允许，但提示一句（老版本写的断点）
 func checkpointUsable(cp *importCheckpoint, curServer string) (bool, string) {
 	if cp == nil || cp.File == "" {
 		return false, "当前没有导入任务在身（断点是空的，先 load1 起一份）"

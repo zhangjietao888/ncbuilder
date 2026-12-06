@@ -14,7 +14,7 @@ package dial
 // InventoryTransaction，两条路都发一份最稳（NC_NO_TXN_CLICK=1 可只发前者）。
 //
 // 另外两件事决定「服务端认不认」：
-//   - BlockRuntimeID 必须是被点击方块的 NEMC 运行时 ID（填 0 → 方块不匹配，丢弃）
+//   - BlockRuntimeID 必须是被点击方块的 NEMC 运行时 ID（填 0 -> 方块不匹配，丢弃）
 //   - 玩家必须真的在方块旁且视线对准（见 aim.go 的 standAndAim）
 
 import (
@@ -118,7 +118,7 @@ func (c *Conn) clearHand() error {
 // ClickBlock 右键点击一个方块，返回时点击序列已全部发出（尚未等服务端回应）。
 //
 // 会先把自己摆到该面的外侧并对准方块中心（服务端校验视线与触及距离），
-// 再发「按下 → 交互(PlayerAuthInput) → InventoryTransaction → 抬起」。
+// 再发「按下 -> 交互(PlayerAuthInput) -> InventoryTransaction -> 抬起」。
 func (c *Conn) ClickBlock(pos protocol.BlockPos, face int32) error {
 	// NC_SKIP_RESOLVE=1：不抓取目标方块（抓取要 tp，会触发 AI 命令，被限流时会断线）
 	if os.Getenv("NC_SKIP_RESOLVE") != "" || os.Getenv("NC_CLICK_NAME") != "" {
@@ -142,7 +142,7 @@ func (c *Conn) resolveClickTarget(pos protocol.BlockPos) containerTarget {
 		return containerTarget{}
 	}
 	// 关键：先 tp 过去并**等区块真正下发**，否则服务端不会回任何子区块，
-	// 抓取直接失败（表现就是 rtid=0 → 点击被服务端静默丢弃）。
+	// 抓取直接失败（表现就是 rtid=0 -> 点击被服务端静默丢弃）。
 	c.startPositionSync()
 	_ = c.standAndAim(pos, 1)
 	time.Sleep(2200 * time.Millisecond)
@@ -167,7 +167,7 @@ func (c *Conn) resolveClickTarget(pos protocol.BlockPos) containerTarget {
 	if b.States != "" {
 		states = blk.ParseStatesString(b.States)
 	}
-	c.netLog("(目标方块 %s %s → 换运行时 ID)", name, b.States)
+	c.netLog("(目标方块 %s %s -> 换运行时 ID)", name, b.States)
 	return containerTarget{Name: name, States: states}
 }
 
@@ -176,7 +176,7 @@ func (c *Conn) clickAt(pos protocol.BlockPos, face int32, target containerTarget
 	if c.Dead() {
 		return fmt.Errorf("连接已断开")
 	}
-	// ① 站到面外侧 + 对准方块中心（同时开位置上报循环）
+	// (1) 站到面外侧 + 对准方块中心（同时开位置上报循环）
 	c.startPositionSync()
 	// NC_NO_AIM=1：跳过"对准/传送"这一步。
 	// 实测对准里的 tp 会被服务端立刻踢（断开紧跟在这一步之后），
@@ -235,7 +235,7 @@ func (c *Conn) clickAt(pos protocol.BlockPos, face int32, target containerTarget
 			continue
 		}
 		// NC_CLICK_TXN_ONLY=1：只发 InventoryTransaction，照 flowers-for-machines
-		// 的 game_interface.(*BotClick).clickBlock —— 它全程只发这一个包，
+		// 的 game_interface.(*BotClick).clickBlock -- 它全程只发这一个包，
 		// 不发 PlayerAction(StartItemUseOn)，也不发 PlayerAuthInput。
 		// 实测这条租赁服对 StartItemUseOn / PlayerAuthInput 都是一发就断，
 		// 而 InventoryTransaction 这个形状还没试过单独发。
@@ -252,7 +252,7 @@ func (c *Conn) clickAt(pos protocol.BlockPos, face int32, target containerTarget
 			}
 			continue
 		}
-		// ② 按下
+		// (2) 按下
 		if err := c.writeOut(&packet.PlayerAction{
 			EntityRuntimeID: rid,
 			ActionType:      protocol.PlayerActionStartItemUseOn,
@@ -260,11 +260,11 @@ func (c *Conn) clickAt(pos protocol.BlockPos, face int32, target containerTarget
 		}); err != nil {
 			return fmt.Errorf("发 StartItemUseOn 失败: %w", err)
 		}
-		// ③ 交互本体（官方形状：挂在 PlayerAuthInput 上）
+		// (3) 交互本体（官方形状：挂在 PlayerAuthInput 上）
 		if err := c.sendAuthTick(&act); err != nil {
 			return fmt.Errorf("发 PlayerAuthInput(交互) 失败: %w", err)
 		}
-		// ④ PhoenixBuilder 的老写法，双保险
+		// (4) PhoenixBuilder 的老写法，双保险
 		if os.Getenv("NC_NO_TXN_CLICK") == "" {
 			if err := c.writeOut(&packet.InventoryTransaction{
 				Actions:         []protocol.InventoryAction{},
@@ -273,7 +273,7 @@ func (c *Conn) clickAt(pos protocol.BlockPos, face int32, target containerTarget
 				return fmt.Errorf("发 InventoryTransaction(ClickBlock) 失败: %w", err)
 			}
 		}
-		// ⑤ 抬起
+		// (5) 抬起
 		if err := c.writeOut(&packet.PlayerAction{
 			EntityRuntimeID: rid,
 			ActionType:      protocol.PlayerActionStopItemUseOn,

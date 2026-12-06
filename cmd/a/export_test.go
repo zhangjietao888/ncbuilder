@@ -97,7 +97,7 @@ func TestExportTargetPath(t *testing.T) {
 		want string
 	}{
 		{
-			name: "没给 savepath → exe 目录",
+			name: "没给 savepath -> exe 目录",
 			spec: exportSpec{name: "我的建筑.mcworld"},
 			want: filepath.Join(exeDir, "我的建筑.mcworld"),
 		},
@@ -107,7 +107,7 @@ func TestExportTargetPath(t *testing.T) {
 			want: filepath.Join(`D:\备份`, "我的建筑.mcworld"),
 		},
 		{
-			name: "savepath 是 .mcworld 文件 → 文件名以它为准",
+			name: "savepath 是 .mcworld 文件 -> 文件名以它为准",
 			spec: exportSpec{name: "我的建筑.mcworld", dir: `D:\备份\最终.mcworld`},
 			want: `D:\备份\最终.mcworld`,
 		},

@@ -7,21 +7,21 @@
 
 ```go
 func (s *Sign) Make() error {
-    helperSignBlock := "minecraft:cherry_wall_sign"      // ① 辅助方块是告示牌自己
+    helperSignBlock := "minecraft:cherry_wall_sign"      // (1) 辅助方块是告示牌自己
     helperBlockStates := `["facing_direction"=4]`
 
-    s.replaceitem("minecraft:air", false)                // ② 清手（防蜜脾误触）
-    SetBlock(center, "minecraft:air", "[]")              // ③ 清位
-    SetBlock(center, helperSignBlock, helperBlockStates) // ④ 直接放辅助告示牌
+    s.replaceitem("minecraft:air", false)                // (2) 清手（防蜜脾误触）
+    SetBlock(center, "minecraft:air", "[]")              // (3) 清位
+    SetBlock(center, helperSignBlock, helperBlockStates) // (4) 直接放辅助告示牌
 
     if 有文字 {
-        CanReachOrMove(center)                           // ⑤ 走到可触及范围
-        api.BotClick().ClickBlock(blockAction)           // ⑥ 点它
-        nbtMap := map[string]any{"FrontText": map[string]any{"Text": "..."}}   // ⑦ 极简！
+        CanReachOrMove(center)                           // (5) 走到可触及范围
+        api.BotClick().ClickBlock(blockAction)           // (6) 点它
+        nbtMap := map[string]any{"FrontText": map[string]any{"Text": "..."}}   // (7) 极简！
         WritePacket(&packet.BlockActorData{Position: center, NBTData: nbtMap})
     }
     // 染色 / 发光 / 涂蜡（用染料、发光墨囊、蜜脾点击）
-    SetBlock(center, 目标方块, 目标状态)                  // ⑧ 最后覆写类型
+    SetBlock(center, 目标方块, 目标状态)                  // (8) 最后覆写类型
 }
 ```
 
@@ -46,10 +46,10 @@ b.r.WritePacket(&packet.InventoryTransaction{
 ### nc 原来的点击（internal/dial/signedit.go）
 
 ```go
-② PlayerAction(StartItemUseOn)        ← 断在这
-③ sendAuthTick(PlayerAuthInput)       ← 也断
-④ InventoryTransaction                ← prism 只有这一步
-⑤ PlayerAction(StopItemUseOn)
+(2) PlayerAction(StartItemUseOn)        <- 断在这
+(3) sendAuthTick(PlayerAuthInput)       <- 也断
+(4) InventoryTransaction                <- prism 只有这一步
+(5) PlayerAction(StopItemUseOn)
 ```
 
 ## 按源码复刻后实测
@@ -58,15 +58,15 @@ b.r.WritePacket(&packet.InventoryTransaction{
 
 ```
 nc> signprism 25700 130 25700 永恒测试2
-  ① 清空 (25700,130,25700)
-  ② 放辅助告示牌 minecraft:cherry_wall_sign
-  ③ 点击辅助告示牌（用 NC_CLICK_NAME 跳过抓取）        ← 没立刻断
-  ④ 发极简 BlockActorData（只写 FrontText.Text）
-  失败 发 BlockActorData 失败：write packet … context canceled
+  (1) 清空 (25700,130,25700)
+  (2) 放辅助告示牌 minecraft:cherry_wall_sign
+  (3) 点击辅助告示牌（用 NC_CLICK_NAME 跳过抓取）        <- 没立刻断
+  (4) 发极简 BlockActorData（只写 FrontText.Text）
+  失败 发 BlockActorData 失败：write packet ... context canceled
   失败 连接已断开
 ```
 
-**进步**：点击那一步（`NC_CLICK_TXN_ONLY`）没有立即断连 ——
+**进步**：点击那一步（`NC_CLICK_TXN_ONLY`）没有立即断连 --
 说明 InventoryTransaction 这个形状本身比 StartItemUseOn / PlayerAuthInput 温和。
 
 **但**：紧接着发 `BlockActorData` 时连接已断。
@@ -84,14 +84,14 @@ nc> signprism 25700 130 25700 永恒测试2
 ## 源码里还确认的几件事
 
 ```
-① nbt_parser/block/sign.go 兼容新旧两种格式：
-   有 IsWaxed → 新格式（FrontText/BackText）
-   没有       → 旧格式（SignText 直接在根上）
+(1) nbt_parser/block/sign.go 兼容新旧两种格式：
+   有 IsWaxed -> 新格式（FrontText/BackText）
+   没有       -> 旧格式（SignText 直接在根上）
 
-② 颜色归一化：SearchForBestColor 把任意 RGB 映射到最近的染料色，
+(2) 颜色归一化：SearchForBestColor 把任意 RGB 映射到最近的染料色，
    空文本时强制 IgnoreLighting=0、SignTextColor=黑
 
-③ nbt_parser/hash 用 StableBytes 做去重：
+(3) nbt_parser/hash 用 StableBytes 做去重：
    FrontText.Text + Color + IgnoreLighting + BackText.Text + ... + IsWaxed
 ```
 

@@ -75,7 +75,7 @@ func decodeNESubChunk(val []byte, baseX, baseY, baseZ int) ([]blk.Block, error) 
 			count := 4096 / perWord
 			// 3/5/6 位是「补齐」编码：每个字装 32/bits 个索引，4096 个装不满时
 			// 要额外多一个 uint32（PhoenixBuilder 的 paletteSize.uint32s 里 +1）。
-			// 少了这一步，后面调色板位置会差 4 字节 —— 实测 6 位批次全都解不开。
+			// 少了这一步，后面调色板位置会差 4 字节 -- 实测 6 位批次全都解不开。
 			if bits == 3 || bits == 5 || bits == 6 {
 				count++
 			}
@@ -153,7 +153,7 @@ func decodeNESubChunk(val []byte, baseX, baseY, baseZ int) ([]blk.Block, error) 
 
 // readPaletteEntryLE 读一个调色板项（小端 NBT compound），返回「方块名+状态串」
 //
-// 关键：**必须把 states 带上**。以前只取 name，导入时所有方块都按默认状态放置 ——
+// 关键：**必须把 states 带上**。以前只取 name，导入时所有方块都按默认状态放置 --
 // 墙上的旗帜（wall_banner）朝向错了就直接贴不住、掉没（实测 29 面旗子整批消失）。
 func readPaletteEntryLE(b []byte, p int) (string, int, error) {
 	if p >= len(b) || b[p] != 0x0a {
@@ -170,7 +170,7 @@ func readPaletteEntryLE(b []byte, p int) (string, int, error) {
 	}
 	name, _ := m["name"].(string)
 	states, _ := m["states"].(map[string]any)
-	// custom_appearance 是客户端侧的方块实体状态，服务端 1.21 不认 ——
+	// custom_appearance 是客户端侧的方块实体状态，服务端 1.21 不认 --
 	// 带上它 setblock 会整条被拒（实测 4 个熔炉直接没落地）
 	delete(states, "custom_appearance")
 	n, s, ok := blk.StateString(name, states)

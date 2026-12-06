@@ -1,7 +1,7 @@
 // Package blk 定义所有格式共用的方块表示与状态串转换。
 //
 // 单独抽出来的理由：六种格式（schematic/schem/mcstructure/litematic/nbt/bdx/mcworld）
-// 解析出来的东西本质相同——坐标 + 方块名 + 状态串，放在底层避免每个格式各写一份。
+// 解析出来的东西本质相同--坐标 + 方块名 + 状态串，放在底层避免每个格式各写一份。
 package blk
 
 import (

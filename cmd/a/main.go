@@ -1,8 +1,8 @@
-// a —— 网易我的世界（基岩版）机器人客户端。
+// a -- 网易我的世界（基岩版）机器人客户端。
 //
 // 用法：
 //
-//	a                     交互引导：登录 → 选服务器 → 输服号 →（有密码才输）→ 进服
+//	a                     交互引导：登录 -> 选服务器 -> 输服号 ->（有密码才输）-> 进服
 //	a -c 10000000         直接指定服号，其余照常引导
 //
 // 进服后先等 10 秒再执行 gamerule 与 OP 检查，之后进入命令行：
@@ -87,7 +87,7 @@ func main() {
 	memStats := fs.Duration("memstats", 0, "每这么久打印一次内存统计（排障用，0=不打印）")
 	fullPackets := fs.Bool("full-packets", true, "补齐官方客户端会发的包（NetworkStackLatency 回包等）")
 	fullRisky := fs.Bool("full-risky", false, "连 PlayerAuthInput / MovePlayer 也发（实测会让租赁服断线，默认关；调通后再开）")
-	resolveOnly := fs.Bool("resolve-only", false, "只跑 A 角色：登录→检索→换链→打印地址后退出")
+	resolveOnly := fs.Bool("resolve-only", false, "只跑 A 角色：登录->检索->换链->打印地址后退出")
 	botsFlag := fs.Int("bots", 0, "B 机器人数量（A 解析地址后直接 dial 入服，不走 world-enter）")
 	botsSerial := fs.Bool("bots-serial", false, "串行启动 B（排查用）")
 	multiBot := fs.Bool("multibot", false, "多机器人测试模式（配合 -bots / -resolve-only）")
@@ -126,13 +126,13 @@ func main() {
 		uidOverride:     strings.TrimSpace(*uidFlag),
 		tokenOverride:   strings.TrimSpace(*tokenFlag),
 		in:              bufio.NewReader(os.Stdin),
-		tickingPerJob:   true, // 一个任务一个常加载区域（建→导→删）
+		tickingPerJob:   true, // 一个任务一个常加载区域（建->导->删）
 	}
 	if err := app.Run(); err != nil {
 		fmt.Println()
 		fmt.Println("  " + err.Error())
 		// 直接退出会让窗口瞬间消失（看起来像闪退），这里等一下让用户看清原因
-		fmt.Print("\n  按回车退出…")
+		fmt.Print("\n  按回车退出...")
 		_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
 		os.Exit(1)
 	}
@@ -140,7 +140,7 @@ func main() {
 
 // usage 打帮助
 func usage() {
-	fmt.Println(`a —— 我的世界机器人客户端
+	fmt.Println(`a -- 我的世界机器人客户端
 
 用法:
   a                      交互引导进服（手机号 / 邮箱）
@@ -327,7 +327,7 @@ joined:
 	// 启动时选了"使用上次设置"：连上服就直接把上次那份任务续上
 	if a.pendingResume != nil {
 		fmt.Println()
-		fmt.Println("  ↻ 使用上次设置，自动续导上次的导入任务…")
+		fmt.Println("  (restart) 使用上次设置，自动续导上次的导入任务...")
 		if err := a.cmdReload1(nil); err != nil {
 			fmt.Println("  自动续导失败：" + err.Error())
 			fmt.Println("     （可以手动输入 reload1 再试一次）")
@@ -365,7 +365,7 @@ func (a *App) ensureLogin() error {
 		return nil
 	}
 
-	// ① 先问要不要用上次登录的账号（手机号/邮箱都一样）
+	// (1) 先问要不要用上次登录的账号（手机号/邮箱都一样）
 	saved := naccount.LoadCredential()
 	if saved != nil && saved.UID != "" && saved.Token != "" && !a.relogin {
 		label := naccount.MethodLabel(saved.Method)
@@ -384,7 +384,7 @@ func (a *App) ensureLogin() error {
 		fmt.Println()
 	}
 
-	// ② 重新登录：先选方式
+	// (2) 重新登录：先选方式
 	method := a.pickMethod()
 
 	return a.loginWith(method)
@@ -417,7 +417,7 @@ func (a *App) ensureServer() error {
 	// 密码：命令行 -p 给了就不问；缓存里有也不问；都没有才提示。
 	//
 	// 之前这里无条件询问，导致 `-p 350035` 传进来还会再被问一次，
-	// 直接回车就把命令行给的密码覆盖成空 —— 服务器设了密码时会一直进不去。
+	// 直接回车就把命令行给的密码覆盖成空 -- 服务器设了密码时会一直进不去。
 	if a.serverPass == "" {
 		if cached := naccount.CachedServerPassword(a.serverCode); cached != "" {
 			a.serverPass = cached
@@ -442,7 +442,7 @@ func (a *App) ensureServer() error {
 
 // ---- 进服 ----
 
-// join 换链 → 连服 → 等 10 秒 → gamerule + OP 检查
+// join 换链 -> 连服 -> 等 10 秒 -> gamerule + OP 检查
 func (a *App) join() error {
 	var conn *dial.Conn
 	var err error
@@ -455,7 +455,7 @@ func (a *App) join() error {
 	}
 	a.conn = conn
 
-	// ③ GameStart 上报（link 通道）
+	// (3) GameStart 上报（link 通道）
 	//
 	// 依据 FunAuth（github.com/yeah-god/FunAuth）：租赁服登录完成后要构造一份
 	// GameStartPayload，注释写明「在 Minecraft 连接建立后再发送」。
@@ -472,23 +472,23 @@ func (a *App) join() error {
 		}
 	}
 
-	fmt.Printf("\n  已进服（机器人名字：%s），等待 %d 秒让世界加载稳定…\n",
+	fmt.Printf("\n  已进服（机器人名字：%s），等待 %d 秒让世界加载稳定...\n",
 		a.displayName, int(afterJoinDelay.Seconds()))
 	waitWithDots(afterJoinDelay)
 
 	// 设置聊天身份（对话入口要用）
 	a.conn.SetChatIdentity(a.displayName, "")
 
-	// ② 先等命令通道打通，否则下面几条命令会被服务端丢掉
+	// (2) 先等命令通道打通，否则下面几条命令会被服务端丢掉
 	a.waitChannelReady()
 
-	// ③ OP 权限检查：跑一条只有 OP 能跑的命令
+	// (3) OP 权限检查：跑一条只有 OP 能跑的命令
 	// 进服后立刻确认连接还活着：实测会出现「刚打印已进服，其实已经断了」的情况，
 	// 这时再去做 OP 检查/游戏内发言只会一路报 context canceled。
 	if a.conn == nil || a.conn.Dead() {
 		return fmt.Errorf("进服后连接已断（服务端拒绝或网络中断），请重试")
 	}
-	fmt.Println("  检查 OP 权限…")
+	fmt.Println("  检查 OP 权限...")
 	if err := a.ensureOP(); err != nil {
 		if errors.Is(err, errConnLost) {
 			// 连接都没了，继续发初始化命令只会刷一堆 "context canceled"
@@ -497,9 +497,9 @@ func (a *App) join() error {
 		fmt.Println("  " + err.Error())
 	}
 
-	// ③ 拿到 OP 后执行初始化命令
-	fmt.Println("  执行初始化命令…")
-	// 交互命令（/list、/testforblock…）要拿到文本回执，必须 feedback=true；
+	// (3) 拿到 OP 后执行初始化命令
+	fmt.Println("  执行初始化命令...")
+	// 交互命令（/list、/testforblock...）要拿到文本回执，必须 feedback=true；
 	// 导入时会临时关掉（见 importVolume 开头），导完再打开。
 	fb := "false"
 	if a.feedback {
@@ -560,7 +560,7 @@ func (a *App) connect() (*dial.Conn, error) {
 	// 否则后面的检索重试只是在同一张废 token 上空转 4 次（"请先登录"）。
 	if uid != "" && token != "" && a.cred.Password != "" {
 		if naccount.RealDisplayName(uid, token) == "" {
-			fmt.Println("  上次的登录态已失效，改用账号密码重新登录…")
+			fmt.Println("  上次的登录态已失效，改用账号密码重新登录...")
 			if lerr := a.loginWithSavedPassword(); lerr != nil {
 				fmt.Printf("  账号密码重登失败：%v\n", lerr)
 			} else {
@@ -569,10 +569,10 @@ func (a *App) connect() (*dial.Conn, error) {
 		}
 	}
 
-	fmt.Printf("  检索租赁服 %s …\n", a.serverCode)
+	fmt.Printf("  检索租赁服 %s ...\n", a.serverCode)
 	ent, err := naccount.SearchServer(a.serverCode, uid, token)
 	if err != nil && strings.Contains(err.Error(), "请先登录") && a.cred.Password != "" {
-		fmt.Println("  检索被拒（请先登录），改用账号密码重新登录后重试…")
+		fmt.Println("  检索被拒（请先登录），改用账号密码重新登录后重试...")
 		if lerr := a.loginWithSavedPassword(); lerr == nil {
 			uid, token = a.cred.UID, a.cred.Token
 			ent, err = naccount.SearchServer(a.serverCode, uid, token)
@@ -592,7 +592,7 @@ func (a *App) connect() (*dial.Conn, error) {
 		a.displayName = "机器人" + uid[max(0, len(uid)-4):]
 	}
 	_ = name
-	fmt.Printf("  服号 %s → server_id %s\n", a.serverCode, serverID)
+	fmt.Printf("  服号 %s -> server_id %s\n", a.serverCode, serverID)
 	fmt.Printf("  机器人名字：%s\n", a.displayName)
 
 	// 换链：接口限流时允许复用上次缓存的链与地址
@@ -624,7 +624,7 @@ func (a *App) connect() (*dial.Conn, error) {
 		return nil, ierr
 	}
 
-	fmt.Println("  正在连接服务器…")
+	fmt.Println("  正在连接服务器...")
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	conn, err := dial.Dial(ctx, dial.Options{
@@ -729,7 +729,7 @@ func (a *App) startMemStats() {
 // startWatchdog 交互模式下的连接看门狗。
 //
 // 背景：挂机时连接被服务端悄悄断掉（socket 没了），REPL 仍在读 stdin，
-// 进程活着但实际早离线 —— 实测挂了 100 分钟后 CPU 完全静止才发现。
+// 进程活着但实际早离线 -- 实测挂了 100 分钟后 CPU 完全静止才发现。
 // 这里每 20 秒查一次：连接标记死掉，或 150 秒没收到任何包，就重连。
 // 导入期间不插手（导入自己有 dead/idle 检测和断点续传）。
 func (a *App) startWatchdog() {
@@ -752,7 +752,7 @@ func (a *App) startWatchdog() {
 			}
 			// 导入期间也要查静默：导入时命令一条接一条发，
 			// 静默超过 60 秒基本可以断定已经被服务端踢了。
-			// 原来这里直接 continue，导致「机器人早已不在服里、nc 却毫无反应」——
+			// 原来这里直接 continue，导致「机器人早已不在服里、nc 却毫无反应」--
 			// 因为服务端静默断开时 Dead() 不会变 true，只有 IdleFor() 能看出来。
 			if a.busy.Load() {
 				c := a.conn
@@ -760,10 +760,10 @@ func (a *App) startWatchdog() {
 					continue
 				}
 				if idle := c.IdleFor(); idle > 30*time.Second && !c.Dead() {
-					fmt.Printf("\a\n  ══════════════════════════════════════════════\n")
-					fmt.Printf("  导入期间连接静默 %v —— 判定已被踢下线\n", idle.Round(time.Second))
+					fmt.Printf("\a\n  ==============================================\n")
+					fmt.Printf("  导入期间连接静默 %v -- 判定已被踢下线\n", idle.Round(time.Second))
 					fmt.Printf("     标记断开，让导入退出并保存断点，随后自动重连续导\n")
-					fmt.Printf("  ══════════════════════════════════════════════\n")
+					fmt.Printf("  ==============================================\n")
 					c.MarkDead()
 				}
 				continue
@@ -777,9 +777,9 @@ func (a *App) startWatchdog() {
 			if !dead && idle < 60*time.Second {
 				continue
 			}
-			fmt.Printf("\a\n  ══════════════════════════════════════════════\n")
-			fmt.Printf("  连接已断（dead=%v 静默 %v），开始重连…\n", dead, idle.Round(time.Second))
-			fmt.Printf("  ══════════════════════════════════════════════\n")
+			fmt.Printf("\a\n  ==============================================\n")
+			fmt.Printf("  连接已断（dead=%v 静默 %v），开始重连...\n", dead, idle.Round(time.Second))
+			fmt.Printf("  ==============================================\n")
 			if err := a.reconnect(); err != nil {
 				fmt.Printf("  重连失败：%v\n", err)
 				fmt.Println("  进程继续运行；可输入 reconnect 再试，或 quit 退出")
@@ -791,7 +791,7 @@ func (a *App) startWatchdog() {
 			// 仅仅是残留一份没导完的断点不触发（那是用户自己没继续）。
 			if a.resumePending.Load() && shouldAutoResume(true, loadCheckpoint(), a.serverCode) && !a.busy.Load() {
 				a.resumePending.Store(false)
-				fmt.Println("  ↻ 导入任务被异常断开，自动续导…")
+				fmt.Println("  (restart) 导入任务被异常断开，自动续导...")
 				if err := a.cmdReload1(nil); err != nil {
 					fmt.Printf("  自动续导失败：%v\n", err)
 					fmt.Println("     可以手动输入 reload1 再试")
@@ -844,7 +844,7 @@ func (a *App) repl() {
 			a.printStatus()
 		case "openctr":
 			// openctr <x> <y> <z> [方块名]
-			// 实测「点击能不能打开容器」——返回窗口 ID 就说明能，
+			// 实测「点击能不能打开容器」--返回窗口 ID 就说明能，
 			// 这是改名/附魔正规链路（铁砧 + ItemStackRequest）的前提。
 			a.cmdOpenContainer(fields[1:])
 		case "signvar":
@@ -894,7 +894,7 @@ func (a *App) repl() {
 			args := append([]string(nil), fields[1:]...)
 			a.startImport("load "+strings.Join(args, " "), func() error { return a.cmdLoad(args) })
 		case "load1":
-			// 新算法：中线切 64×64、Y 整列、按方块种类并发（后台执行）
+			// 新算法：中线切 64x64、Y 整列、按方块种类并发（后台执行）
 			args := append([]string(nil), fields[1:]...)
 			a.startImport("load1 "+strings.Join(args, " "), func() error { return a.cmdLoad1(args) })
 		case "stop", "停止":
@@ -1004,12 +1004,12 @@ func (a *App) repl() {
 				}
 			}
 		case "signopen":
-			// 正确姿势：贴近告示牌 → 空手 → 点告示牌本体 → 等 OpenSign → 写文本
+			// 正确姿势：贴近告示牌 -> 空手 -> 点告示牌本体 -> 等 OpenSign -> 写文本
 			if err := a.cmdSignOpen(fields[1:]); err != nil {
 				fmt.Println("  " + err.Error())
 			}
 		case "pbsign":
-			// 复刻 PB 的告示牌写入流程（手持告示牌 + 点击垫底方块 → 再注入 NBT）
+			// 复刻 PB 的告示牌写入流程（手持告示牌 + 点击垫底方块 -> 再注入 NBT）
 			if err := a.cmdPBSign(fields[1:]); err != nil {
 				fmt.Println("  " + err.Error())
 			}
@@ -1069,9 +1069,9 @@ func (a *App) repl() {
 		case "aiexec":
 			// 用 aiCommand/ExecuteCommandEvent 发一条命令（绕过标准 CommandRequest）
 			//
-			// ️ 必须用原始行文本，不能用 splitArgs 的结果：
+			//  必须用原始行文本，不能用 splitArgs 的结果：
 			// splitArgs 会把引号吃掉，导致带 JSON 的命令（replaceitem 的组件、
-			// 带空格的自定义名）发出去时变成 {minecraft:custom_name:名字} —— 服务端直接判语法错。
+			// 带空格的自定义名）发出去时变成 {minecraft:custom_name:名字} -- 服务端直接判语法错。
 			// 实测：文件里 4 个双引号，经 splitArgs 后剩 0 个。
 			cmd := strings.TrimSpace(strings.TrimPrefix(line, "aiexec"))
 			if cmd == "" {
@@ -1225,7 +1225,7 @@ func (a *App) repl() {
 					}
 				}
 			}
-			fmt.Printf("  %s %v → runtimeID=%d\n", name, states, dial.BlockRuntimeIDOf(name, states))
+			fmt.Printf("  %s %v -> runtimeID=%d\n", name, states, dial.BlockRuntimeIDOf(name, states))
 		case "pushsign":
 			if err := a.cmdPushSign(fields[1:]); err != nil {
 				fmt.Println("  " + err.Error())
@@ -1245,7 +1245,7 @@ func (a *App) repl() {
 					sec = n
 				}
 			}
-			fmt.Printf("  等 %d 秒…\n", sec)
+			fmt.Printf("  等 %d 秒...\n", sec)
 			time.Sleep(time.Duration(sec) * time.Second)
 		case "waitready":
 			if err := a.cmdWaitReady(fields[1:]); err != nil {
@@ -1338,7 +1338,7 @@ func (a *App) cmdLoad(args []string) error {
 		return fmt.Errorf("用法：load <文件> [set] <x> <y> <z>")
 	}
 	// 尾部可能是：x y z        （全量）
-	//             x y z w h l  （只取 w×h×l 一块）
+	//             x y z w h l  （只取 wxhxl 一块）
 	n := len(args)
 	var origin [3]int
 	var size [3]int
@@ -1386,7 +1386,7 @@ func (a *App) cmdLoad(args []string) error {
 const inputBOM = "\ufeff"
 
 // ask 读一行。输入流结束（管道读完/EOF）时置 a.eof 并返回空串，
-// 由 REPL 判断退出 —— 否则会在 EOF 上无限打印提示符，几秒钟就能写出几 GB 日志。
+// 由 REPL 判断退出 -- 否则会在 EOF 上无限打印提示符，几秒钟就能写出几 GB 日志。
 func (a *App) ask() string {
 	line, err := a.in.ReadString('\n')
 	if err != nil {
@@ -1413,7 +1413,7 @@ func waitWithDots(d time.Duration) {
 		if left <= 0 {
 			break
 		}
-		fmt.Printf("\r  等待中… %2d 秒", left)
+		fmt.Printf("\r  等待中... %2d 秒", left)
 	}
 	fmt.Print("\r                          \r")
 }
@@ -1460,10 +1460,10 @@ func (a *App) acquireChain(uid, token, pub, serverID string) (string, string, er
 		return resp.ChainInfo, addr, nil
 	}
 
-	fmt.Println("  正在获取登录链…")
+	fmt.Println("  正在获取登录链...")
 	chain, err := naccount.Chain(uid, token, pub, a.displayName, serverID)
 	if err == nil {
-		fmt.Println("  正在获取服务器地址…")
+		fmt.Println("  正在获取服务器地址...")
 		if a.addrOverride != "" {
 			fmt.Printf("  （用 -addr 覆盖：%s）\n", a.addrOverride)
 			return chain, a.addrOverride, nil
@@ -1585,7 +1585,7 @@ func isChinaMobile(s string) bool {
 	return true
 }
 
-// bindPhone 引导绑定手机号（发码 → 输码 → 提交）
+// bindPhone 引导绑定手机号（发码 -> 输码 -> 提交）
 func (a *App) bindPhone(acc *naccount.Accounts) error {
 	fmt.Print("  手机号：")
 	mobile := strings.TrimSpace(a.ask())
@@ -1622,10 +1622,10 @@ func (a *App) retryPolicy() naccount.RetryPolicy {
 	}
 	p.OnTick = func(left time.Duration) {
 		if left <= 0 {
-			fmt.Printf("\r  重试中…%-30s\n", "")
+			fmt.Printf("\r  重试中...%-30s\n", "")
 			return
 		}
-		fmt.Printf("\r  等待重试… %s   ", humanWait(left))
+		fmt.Printf("\r  等待重试... %s   ", humanWait(left))
 	}
 	return p
 }
@@ -1643,15 +1643,15 @@ func humanWait(d time.Duration) string {
 // 用户完成后按回车，程序再继续。
 func (a *App) promptAction(title string, steps []string, tips string) {
 	fmt.Println()
-	fmt.Println("  ┌─ 需要你操作 ────────────────────────────────")
-	fmt.Printf("  │ %s\n", title)
+	fmt.Println("  +- 需要你操作 --------------------------------")
+	fmt.Printf("  | %s\n", title)
 	for _, l := range steps {
-		fmt.Printf("  │   %s\n", l)
+		fmt.Printf("  |   %s\n", l)
 	}
 	if tips != "" {
-		fmt.Printf("  │ 说明：%s\n", tips)
+		fmt.Printf("  | 说明：%s\n", tips)
 	}
-	fmt.Println("  └────────────────────────────────────────────")
+	fmt.Println("  +--------------------------------------------")
 	fmt.Print("  做完后直接按回车继续（输入 q 放弃）：")
 	if strings.ToLower(strings.TrimSpace(a.ask())) == "q" {
 		fmt.Println("  已放弃")
@@ -1749,7 +1749,7 @@ func (a *App) waitForOP() error {
 // 判断依据用服务端推来的权限表（aiPartnerCommand PermissionStateInit），
 // 不发任何探针命令。
 func (a *App) waitChannelReady() {
-	fmt.Println("  等待命令通道就绪…")
+	fmt.Println("  等待命令通道就绪...")
 	deadline := time.Now().Add(4 * time.Minute)
 	for time.Now().Before(deadline) {
 		if _, known := a.conn.HasOP(); known {
@@ -1775,7 +1775,7 @@ func (m *multiFlag) Set(v string) error {
 
 // parseLoadSpec 解析 "<文件>@x,y,z" 或 "<文件>@x,y,z,w,h,l"
 //
-// 后一种表示只导入文件里的 w×h×l 一块（超大建筑分段导入）。
+// 后一种表示只导入文件里的 wxhxl 一块（超大建筑分段导入）。
 func parseLoadSpec(spec string) (string, [3]int, [3]int) {
 	var origin, size [3]int
 	path := spec
@@ -1800,9 +1800,9 @@ func parseLoadSpec(spec string) (string, [3]int, [3]int) {
 }
 
 // runLoad 执行一次导入（供 REPL 与 -load 共用）
-// 自动分段导入的片大小（X×Y×Z）。
+// 自动分段导入的片大小（XxYxZ）。
 //
-// 一切导入都切片进行：单片 128×64×128 = 1,048,576 格，
+// 一切导入都切片进行：单片 128x64x128 = 1,048,576 格，
 // 索引数组只有 4MB，大文件也不会把内存打爆。
 const (
 	tileW = 128
@@ -1853,7 +1853,7 @@ func (a *App) runLoad(path string, origin [3]int) error {
 		}
 	}
 
-	a.info("  解析 %s …\n", filepath.Base(path))
+	a.info("  解析 %s ...\n", filepath.Base(path))
 	v, err := building.Open(path)
 	if err != nil {
 		return fmt.Errorf("解析失败：%w", err)
@@ -1878,7 +1878,7 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 	tileStart := time.Now()
 
 	// 只解析一次：分段时每片都重新解压 1.5GB，时间全浪费在解压上
-	a.info("  解析 %s …\n", filepath.Base(path))
+	a.info("  解析 %s ...\n", filepath.Base(path))
 	src, serr := building.OpenSchemSource(path)
 	if serr != nil {
 		return fmt.Errorf("解析失败：%w", serr)
@@ -1889,13 +1889,13 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 	nz := (l + tileL - 1) / tileL
 	pieces := nx * ny * nz
 	nonAir, totalCells := src.Stat()
-	a.info("  %d×%d×%d（非空气 %d / %d 格）\n", w, h, l, nonAir, totalCells)
+	a.info("  %dx%dx%d（非空气 %d / %d 格）\n", w, h, l, nonAir, totalCells)
 	if a.last == nil {
 		a.last = &lastImport{}
 	}
 	a.last.src = src
 	a.last.file = path
-	a.info("  自动分段：→ %d×%d×%d 片，共 %d 片，每片 %d×%d×%d\n",
+	a.info("  自动分段：-> %dx%dx%d 片，共 %d 片，每片 %dx%dx%d\n",
 		nx, ny, nz, pieces, tileW, tileH, tileL)
 	if a.prog != nil {
 		a.prog.total = int64(nonAir)
@@ -1910,7 +1910,7 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 		return nil
 	}
 	if doneTiles > 0 {
-		a.info("  ↻ 上次已导完 %d/%d 片，从第 %d 片继续\n", doneTiles, pieces, doneTiles+1)
+		a.info("  (restart) 上次已导完 %d/%d 片，从第 %d 片继续\n", doneTiles, pieces, doneTiles+1)
 		// 进度条按已完成片数先顶到位，否则会一直显示 0%
 		if a.prog != nil && pieces > 0 {
 			done := int64(float64(a.prog.total) * float64(doneTiles) / float64(pieces))
@@ -1947,12 +1947,12 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 					// 登录/凭据/连接类错误：先自己把会话拉回来，拉回来就重导这一片；
 					// 拉不回来才中止（已完成片数已落盘，重跑会接着补）。
 					if fatalImportError(err) {
-						fmt.Printf("  掉线：%v\n  尝试自动恢复…\n", err)
+						fmt.Printf("  掉线：%v\n  尝试自动恢复...\n", err)
 						if rerr := a.reconnect(); rerr != nil {
 							fmt.Printf("  导入中止：%v\n", rerr)
 							return fmt.Errorf("导入中止（断点已保存，重新运行会接着补）：%w", err)
 						}
-						fmt.Println("  已重新进服，重导这一片…")
+						fmt.Println("  已重新进服，重导这一片...")
 						if err2 := a.importVolume(v, org); err2 != nil {
 							if fatalImportError(err2) {
 								fmt.Printf("  导入中止：%v\n", err2)
@@ -1993,12 +1993,12 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 	stopClean := a.startItemCleaner()
 	defer stopClean()
 
-	// 切块是 16×16 的，如果起点不是 16 的倍数，每个任务就会跨两个区块，
-	// 对应的 fill 也会跨区块 —— 实测跨区块的 fill 会被服务端拒绝。
+	// 切块是 16x16 的，如果起点不是 16 的倍数，每个任务就会跨两个区块，
+	// 对应的 fill 也会跨区块 -- 实测跨区块的 fill 会被服务端拒绝。
 	// 这里把 XZ 起点对齐到 16 的倍数（最多挪 15 格），并如实打印。
 	snapped := [3]int{origin[0] &^ 15, origin[1], origin[2] &^ 15}
 	if snapped[0] != origin[0] || snapped[2] != origin[2] {
-		a.info("  起点对齐到区块：%d %d %d → %d %d %d\n",
+		a.info("  起点对齐到区块：%d %d %d -> %d %d %d\n",
 			origin[0], origin[1], origin[2], snapped[0], snapped[1], snapped[2])
 	}
 	origin = snapped
@@ -2023,12 +2023,12 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 
 	// 导入期间必须关掉 sendcommandfeedback：开着的话服务端对**每条**命令回一条
 	// 事件，回执和命令抢同一条链路，实测把速度从 4000+ 块/秒压到 1000 上下。
-	// 早期把它设成 false 后忘了恢复，导致后面所有会话都像被限流 —— 所以这里
+	// 早期把它设成 false 后忘了恢复，导致后面所有会话都像被限流 -- 所以这里
 	// 关掉之后统一在导入结束（含出错）用 restoreImportFeedback() 恢复回 true。
 	// 想让 gamerule 保持 false 的，设 NC_IMPORT_KEEP_QUIET=1。
 	if !a.feedbackWasOffForImport {
 		_ = a.conn.SendCommand("gamerule sendcommandfeedback false")
-		fmt.Printf("\n  [gamerule] sendcommandfeedback → false（导入期间关回执，结束自动恢复 true）\n")
+		fmt.Printf("\n  [gamerule] sendcommandfeedback -> false（导入期间关回执，结束自动恢复 true）\n")
 		time.Sleep(200 * time.Millisecond)
 		a.feedbackWasOffForImport = true
 	}
@@ -2037,11 +2037,11 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 	// 否则一导进去成百上千个命令方块会立刻开跑，卡服还会改世界。
 	//
 	// 注：早期怀疑「放置前关 commandblocksenabled 会让 setblock 被拒」，
-	// 实测证伪 —— 真正的失败原因是**同一坐标重复导入**（方块已存在时
+	// 实测证伪 -- 真正的失败原因是**同一坐标重复导入**（方块已存在时
 	// executeResult 返回 false，方块本身没丢）。所以这里保持原顺序。
 	hasCB := v.HasCommandBlockCommands()
 	if hasCB {
-		a.info("  检测到带命令的命令方块，正在关闭命令方块…\n")
+		a.info("  检测到带命令的命令方块，正在关闭命令方块...\n")
 		_ = a.conn.SendCommand("gamerule commandblockoutput false")
 		time.Sleep(150 * time.Millisecond)
 		_ = a.conn.SendCommand("gamerule commandblocksenabled false")
@@ -2051,8 +2051,8 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 
 	cfg := building.PlanConfig{Origin: origin, SkipEmpty: true}
 	// 任务粒度只放大 Y，不动 XZ：一个任务 = 一次传送 + 一次等区块加载，
-	// 而 Y 方向拉高并不会跨更多区块（区块是 16×16 柱），所以把整列合成一个任务
-	// 只减少传送次数、不增加丢方块的风险。16×20 的旧粒度在稀疏建筑上平均只有
+	// 而 Y 方向拉高并不会跨更多区块（区块是 16x16 柱），所以把整列合成一个任务
+	// 只减少传送次数、不增加丢方块的风险。16x20 的旧粒度在稀疏建筑上平均只有
 	// ~300 方块/任务，传送开销比下发命令还贵，实测被压到 800 块/秒。
 	// NC_JOB=16x20 可退回旧粒度。
 	cfg.Target, cfg.YStep = 16, 20
@@ -2096,7 +2096,7 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 	if cp == nil || !cp.matches(a.loadingFile, origin, [3]int{}) {
 		cp = &importCheckpoint{File: a.loadingFile}
 	} else if cp.Job > 0 {
-		a.info("  ↻ 发现上次断点：已完成 %d/%d 个任务，继续补导\n", cp.Job, len(jobs))
+		a.info("  (restart) 发现上次断点：已完成 %d/%d 个任务，继续补导\n", cp.Job, len(jobs))
 	}
 	// 标记算法与服务器：reload1 续导时据此选回旧算法，并校验是不是同一个服
 	cp.Algo = "load"
@@ -2210,7 +2210,7 @@ func (a *App) loginWith(method naccount.Method) error {
 			return fmt.Errorf("手机号格式不对（应为 1 开头的 11 位数字）")
 		}
 
-		fmt.Println("  正在发送验证码…")
+		fmt.Println("  正在发送验证码...")
 		var smsRes *naccount.SMSResult
 		serr := a.retryPolicy().Do(context.Background(), func() error {
 			var e error
@@ -2228,7 +2228,7 @@ func (a *App) loginWith(method naccount.Method) error {
 				"内容：" + smsRes.UpstreamContent,
 				"用 " + mobile + " 这台手机发送",
 			}, smsRes.Tips)
-			fmt.Println("  正在验证你刚发的短信…")
+			fmt.Println("  正在验证你刚发的短信...")
 			sacc, _, serr = naccount.LoginWithSMS(mobile, "")
 			if serr != nil {
 				return fmt.Errorf("上行短信验证失败：%w", serr)
@@ -2237,7 +2237,7 @@ func (a *App) loginWith(method naccount.Method) error {
 			fmt.Println("  验证码已发送")
 			fmt.Print("  请输入短信验证码：")
 			code := strings.TrimSpace(a.ask())
-			fmt.Println("  正在校验…")
+			fmt.Println("  正在校验...")
 			sacc, _, serr = naccount.LoginWithSMS(mobile, code)
 			if serr != nil {
 				return fmt.Errorf("验证码登录失败：%w", serr)
@@ -2262,7 +2262,7 @@ func (a *App) loginWith(method naccount.Method) error {
 		}
 		cred.Account = acct
 		cred.Password = pwd // 随凭据一起加密保存，断线重登用
-		fmt.Println("  正在登录…")
+		fmt.Println("  正在登录...")
 		for try := 1; try <= 5; try++ {
 			acc, err = naccount.LoginPassword(acct, pwd, dev)
 			if err == nil {
@@ -2270,7 +2270,7 @@ func (a *App) loginWith(method naccount.Method) error {
 			}
 			ae := naccount.AsAPIError(err)
 			if ae.Kind == naccount.ErrSessionKicked {
-				fmt.Printf("  %s，正在重新登录…（第 %d 次）\n", ae.Message, try)
+				fmt.Printf("  %s，正在重新登录...（第 %d 次）\n", ae.Message, try)
 				time.Sleep(2 * time.Second)
 				continue
 			}
@@ -2287,7 +2287,7 @@ func (a *App) loginWith(method naccount.Method) error {
 		return fmt.Errorf("登录失败：%w", err)
 	}
 
-	fmt.Println("  正在换取网易通行证…")
+	fmt.Println("  正在换取网易通行证...")
 	uid, token, err := naccount.Exchange(acc)
 	if err != nil {
 		return fmt.Errorf("换取通行证失败：%w", err)
@@ -2352,10 +2352,10 @@ func splitArgs(line string) []string {
 // banner 启动画面
 func banner() {
 	fmt.Println()
-	fmt.Println("  \x1b[36m╭──────────────────────────────────────────────╮\x1b[0m")
-	fmt.Println("  \x1b[36m│\x1b[0m  \x1b[1mnc\x1b[0m  ·  我的世界机器人客户端                \x1b[36m│\x1b[0m")
-	fmt.Println("  \x1b[36m│\x1b[0m  网易中国版 · 租赁服 · 建筑导入              \x1b[36m│\x1b[0m")
-	fmt.Println("  \x1b[36m╰──────────────────────────────────────────────╯\x1b[0m")
+	fmt.Println("  \x1b[36m+----------------------------------------------+\x1b[0m")
+	fmt.Println("  \x1b[36m|\x1b[0m  \x1b[1mnc\x1b[0m  .  我的世界机器人客户端                \x1b[36m|\x1b[0m")
+	fmt.Println("  \x1b[36m|\x1b[0m  网易中国版 . 租赁服 . 建筑导入              \x1b[36m|\x1b[0m")
+	fmt.Println("  \x1b[36m+----------------------------------------------+\x1b[0m")
 	fmt.Println()
 }
 
@@ -2470,7 +2470,7 @@ func (a *App) announce(content string) {
 		fmt.Printf("  OP 播报失败：%v\n", err)
 		return
 	}
-	fmt.Printf("  📢 已在游戏内播报：%s\n", text)
+	fmt.Printf("  已在游戏内播报：%s\n", text)
 }
 
 // currentNotifyFormat 返回当前使用的游戏内文案模板
@@ -2492,7 +2492,7 @@ func trimSet(args []string) []string {
 // runLoadRegion 只导入文件里的一块（超大建筑分段导入用）
 func (a *App) runLoadRegion(path string, origin, size [3]int) error {
 	a.loadingFile = path
-	fmt.Printf("  解析 %s（只取 %d×%d×%d 一块）…\n", filepath.Base(path), size[0], size[1], size[2])
+	fmt.Printf("  解析 %s（只取 %dx%dx%d 一块）...\n", filepath.Base(path), size[0], size[1], size[2])
 	v, err := building.OpenRegion(path, building.Region{W: size[0], H: size[1], L: size[2]})
 	if err != nil {
 		return fmt.Errorf("解析失败：%w", err)
@@ -2507,10 +2507,10 @@ func (a *App) importOptions() importer.Options {
 	// 不设 NBTWriter 的话，命令方块/告示牌/容器的方块实体数据不会写入
 	opt.NBTWriter = a.conn
 	opt.Latency = a.conn.Latency
-	// 分两趟：先普通方块，再放依附型方块（拉杆/告示牌…），避免掉落
+	// 分两趟：先普通方块，再放依附型方块（拉杆/告示牌...），避免掉落
 	opt.TwoPhase = true
 	// 传送后要等区块真正加载；500ms 太保守，稀疏建筑上光等待就吃掉一半时间。
-	// 150ms 配合 32×40 的块（2×2 区块）实测够用；NC_TP_SETTLE_MS=500 可退回。
+	// 150ms 配合 32x40 的块（2x2 区块）实测够用；NC_TP_SETTLE_MS=500 可退回。
 	opt.TeleportSettle = 300 * time.Millisecond
 	if ms := os.Getenv("NC_TP_SETTLE_MS"); ms != "" {
 		var n int
@@ -2521,8 +2521,8 @@ func (a *App) importOptions() importer.Options {
 	// 必须铺常加载区域。
 	//
 	// importer 里的注释已经写明原因：这个账号是「AI 伙伴」实体，
-	// 服务端会不断把它拉回原位，tp 维持不住 → 远处区块不加载
-	// → fill/setblock 静默失败（实测同一份 10903 块的建筑只落 8247 块，
+	// 服务端会不断把它拉回原位，tp 维持不住 -> 远处区块不加载
+	// -> fill/setblock 静默失败（实测同一份 10903 块的建筑只落 8247 块，
 	//   日志里「失败」却只有 32 条，因为丢方块不报错）。
 	// 之前这里被改成 false（注释提到 runOneJob，但那个函数并不存在），
 	// 导致 legacy 一直残废；现在恢复为 true。
@@ -2536,7 +2536,7 @@ func (a *App) importOptions() importer.Options {
 	//
 	// 原来设 false（半径内不传）是为了省时间，但实测会丢方块：
 	// 半径 64 内的命令发出去了，对应区块却还没加载，服务端静默拒绝
-	// —— 同一份 10903 块的建筑，load 缺 2929 块（27%）。
+	// -- 同一份 10903 块的建筑，load 缺 2929 块（27%）。
 	// 改成每任务传送后：缺失 0，用时 112.8 秒 vs 105.0 秒（几乎无差）。
 	// NC_TP_EVERY_JOB=0 可退回旧行为。
 	opt.TeleportEveryJob = true // 默认：每任务传送，保证区块已加载
@@ -2558,7 +2558,7 @@ func (a *App) importOptions() importer.Options {
 		//
 		// 原来 Rate=0（不限速），命令连珠炮发出去，服务端按 flooding 静默丢弃，
 		// 同一份 10903 块的建筑只落了 8247 块（缺 27%），而日志里「失败」只有 32 条
-		// —— 丢了也不报错，这就是最难查的地方。
+		// -- 丢了也不报错，这就是最难查的地方。
 		// 默认 300 条/秒，与 load1 的命令速率保持一致；-rate 仍可覆盖。
 		opt.Rate = a.rateOverride
 		if opt.Rate <= 0 {
@@ -2583,7 +2583,7 @@ func (a *App) importOptions() importer.Options {
 // ctx 导入用的 context
 // ctx 导入用的 context。
 //
-// 有导入在跑时返回它的可取消 context —— 这样 `stop` 能把长导入真正停下来；
+// 有导入在跑时返回它的可取消 context -- 这样 `stop` 能把长导入真正停下来；
 // 没有导入时退回 Background，行为与以前完全一致。
 func (a *App) ctx() context.Context {
 	if impCtx != nil {
@@ -2613,7 +2613,7 @@ func stdinIsTerminal() bool {
 //
 // 只有第 3 层才恢复交互，而且当前不是终端时直接报错退出，绝不阻塞。
 func (a *App) reconnect() error {
-	fmt.Println("  正在重连…")
+	fmt.Println("  正在重连...")
 
 	prevAuto := a.autoMode
 	a.autoMode = true
@@ -2625,7 +2625,7 @@ func (a *App) reconnect() error {
 	var lastErr error
 	for attempt := 0; attempt < len(backoff); attempt++ {
 		if d := backoff[attempt]; d > 0 {
-			fmt.Printf("  … 等 %v 后第 %d 次重试（服务端冷却）\n", d, attempt+1)
+			fmt.Printf("  ... 等 %v 后第 %d 次重试（服务端冷却）\n", d, attempt+1)
 			time.Sleep(d)
 		}
 		a.close()
@@ -2644,12 +2644,12 @@ func (a *App) reconnect() error {
 		// 第 2 层：邮箱账号用保存的账号密码重新登录
 		// 手机号账号没有可复用的密码（要短信验证码），只能靠上面的会话复用。
 		if a.cred != nil && a.cred.Account != "" && a.cred.Password != "" && a.cred.Method != string(naccount.MethodPhone) {
-			fmt.Println("  尝试用保存的邮箱账号密码重新登录…")
+			fmt.Println("  尝试用保存的邮箱账号密码重新登录...")
 			if lerr := a.loginWithSavedPassword(); lerr != nil {
 				lastErr = lerr
 				fmt.Printf("  账号密码登录失败：%v\n", lerr)
 			} else {
-				fmt.Println("  账号密码登录成功，重新取链…")
+				fmt.Println("  账号密码登录成功，重新取链...")
 				if c2, cerr := a.connect(); cerr == nil {
 					a.conn = c2
 					a.afterReconnect()
@@ -2738,7 +2738,7 @@ func (a *App) idleText() string {
 
 // fatalImportError 判断这个导入错误是不是「继续跑也没意义」的那种
 //
-// 登录失效、没有凭据、连接断了、重连失败 —— 这些继续跑下去只会
+// 登录失效、没有凭据、连接断了、重连失败 -- 这些继续跑下去只会
 // 对着坏连接反复重试，甚至触发空指针，所以要中止整份导入。
 func fatalImportError(err error) bool {
 	if err == nil {
@@ -2770,7 +2770,7 @@ func truncStr(s string, n int) string {
 	if len(s) <= n {
 		return s
 	}
-	return s[:n] + "…"
+	return s[:n] + "..."
 }
 
 // startItemCleaner 导入期间每 30 秒清一次掉落物，返回停止函数。
@@ -2835,13 +2835,13 @@ func (a *App) cmdOpenContainer(args []string) {
 			name = "minecraft:" + name
 		}
 	}
-	fmt.Printf("  尝试打开 (%d,%d,%d) 的 %s …\n", x, y, z, name)
+	fmt.Printf("  尝试打开 (%d,%d,%d) 的 %s ...\n", x, y, z, name)
 	pos := protocol.BlockPos{int32(x), int32(y), int32(z)}
 	start := time.Now()
 	win, err := a.conn.OpenContainerByName(pos, name)
 	if err != nil {
 		fmt.Printf("  打不开：%v（耗时 %v）\n", err, time.Since(start).Round(time.Millisecond))
-		fmt.Println("     这说明服务端没回应点击 —— 改名/附魔的正规链路走不通")
+		fmt.Println("     这说明服务端没回应点击 -- 改名/附魔的正规链路走不通")
 		return
 	}
 	fmt.Printf("  已打开，窗口 ID = %d（耗时 %v）\n", win, time.Since(start).Round(time.Millisecond))

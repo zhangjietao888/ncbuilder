@@ -2,8 +2,8 @@
 //
 // 分工
 // ----
-//   - SNBT（文本形式，如 `{Name:"stone",Count:1b}`）→ 用 github.com/Tnze/go-mc/nbt
-//   - Bedrock 网络 NBT（network little endian，整数是 zigzag varint）→ 用
+//   - SNBT（文本形式，如 `{Name:"stone",Count:1b}`）-> 用 github.com/Tnze/go-mc/nbt
+//   - Bedrock 网络 NBT（network little endian，整数是 zigzag varint）-> 用
 //     gophertunnel 自带的 minecraft/nbt
 //
 // 为什么要两个库：Tnze/go-mc 是 Java 版生态的库，SNBT 支持完整（引号、转义、
@@ -15,12 +15,12 @@
 // -------
 // 树统一用 Go 原生类型，和 gophertunnel 的约定一致：
 //
-//	byte    → TAG_Byte       int16 → TAG_Short
-//	int32   → TAG_Int        int64 → TAG_Long
-//	float32 → TAG_Float      float64 → TAG_Double
-//	string  → TAG_String     []any → TAG_List
-//	map[string]any → TAG_Compound
-//	[]byte / []int32 / []int64 → 三种数组
+//	byte    -> TAG_Byte       int16 -> TAG_Short
+//	int32   -> TAG_Int        int64 -> TAG_Long
+//	float32 -> TAG_Float      float64 -> TAG_Double
+//	string  -> TAG_String     []any -> TAG_List
+//	map[string]any -> TAG_Compound
+//	[]byte / []int32 / []int64 -> 三种数组
 package nbtx
 
 import (
@@ -34,7 +34,7 @@ import (
 
 // wrapKey 是桥接用的临时键名。
 //
-// 为什么要包一层：Tnze 的 SNBT 支持是「字段级」的 —— 类型 nbt.StringifiedMessage
+// 为什么要包一层：Tnze 的 SNBT 支持是「字段级」的 -- 类型 nbt.StringifiedMessage
 // 的字段在 Marshal 时会把 SNBT 文本解析成子树，在 Unmarshal 时会把子树写成
 // SNBT 文本。所以必须给它一个承载字段，这里统一叫 V。
 const wrapKey = "V"
@@ -194,7 +194,7 @@ func DecodeLittleEndian(b []byte) (any, error) {
 	return v, nil
 }
 
-// NetworkLEToSNBT 一步到位：网络 NBT → SNBT（抓包对照时最常用）
+// NetworkLEToSNBT 一步到位：网络 NBT -> SNBT（抓包对照时最常用）
 func NetworkLEToSNBT(b []byte) (string, error) {
 	v, err := DecodeNetworkLE(b)
 	if err != nil {
@@ -203,7 +203,7 @@ func NetworkLEToSNBT(b []byte) (string, error) {
 	return ToSNBT(v)
 }
 
-// SNBTToNetworkLE 一步到位：SNBT → 网络 NBT
+// SNBTToNetworkLE 一步到位：SNBT -> 网络 NBT
 func SNBTToNetworkLE(text string) ([]byte, error) {
 	v, err := ParseSNBT(text)
 	if err != nil {

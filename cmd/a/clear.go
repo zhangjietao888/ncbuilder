@@ -11,7 +11,7 @@ import (
 // cmdClear 把一块区域填成空气（或指定方块）。
 //
 // 为什么要专门做这个命令：/fill 一次最多 32768 格，超了服务端直接 executeResult=false，
-// 而且命令通道被限流时完全没有回执 —— 所以这里按体积自动分段，并逐段重试。
+// 而且命令通道被限流时完全没有回执 -- 所以这里按体积自动分段，并逐段重试。
 //
 //	clear <x1> <y1> <z1> <x2> <y2> <z2> [方块名]
 func (a *App) cmdClear(args []string) error {
@@ -36,7 +36,7 @@ func (a *App) cmdClear(args []string) error {
 	const maxCells = 32000
 	// 按 y 分段：每段的 x/z 覆盖全范围，只切 y
 	total := (x2 - x1 + 1) * (y2 - y1 + 1) * (z2 - z1 + 1)
-	fmt.Printf("  清空 (%d,%d,%d)~(%d,%d,%d) → %s，共 %d 格\n", x1, y1, z1, x2, y2, z2, block, total)
+	fmt.Printf("  清空 (%d,%d,%d)~(%d,%d,%d) -> %s，共 %d 格\n", x1, y1, z1, x2, y2, z2, block, total)
 
 	perLayer := (x2 - x1 + 1) * (z2 - z1 + 1)
 	layersPerBatch := maxCells / perLayer
@@ -87,7 +87,7 @@ func (a *App) cmdWaitReady(args []string) error {
 			return nil
 		}
 		left := int(time.Until(deadline).Seconds())
-		fmt.Printf("  … 还没恢复（第 %d 次），剩余 %ds\n", try, left)
+		fmt.Printf("  ... 还没恢复（第 %d 次），剩余 %ds\n", try, left)
 		time.Sleep(10 * time.Second)
 	}
 	return fmt.Errorf("等了 %d 秒命令通道仍无回执（服务端限流），过一会儿再来", limit)

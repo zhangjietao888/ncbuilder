@@ -7,19 +7,19 @@ package dial
 // 官方 Bedrock 客户端（网易租赁服用的也是同一套 Bedrock 协议，版本 1.21.130 /
 // protocol 898）在 Login 之后的包序是：
 //
-//	RequestNetworkSettings        客户端 → 服务端
-//	Login                         客户端 → 服务端（离线自签链 / 网易链）
-//	ClientToServerHandshake       客户端 → 服务端（服务端发了 ServerToClientHandshake 才回）
-//	ClientCacheStatus             客户端 → 服务端（PlayStatus=LoginSuccess 之后）
-//	ResourcePackClientResponse(1) 客户端 → 服务端（SendPacks，需要下载贴图包时）
-//	ResourcePackClientResponse(2) 客户端 → 服务端（AllPacksDownloaded / 我方策略=拒包）
-//	ResourcePackClientResponse(3) 客户端 → 服务端（Completed）
-//	RequestChunkRadius            客户端 → 服务端（ItemRegistry 之后）
-//	SetLocalPlayerAsInitialised   客户端 → 服务端（ChunkRadiusUpdated + PlayStatus=PlayerSpawn）
-//	NetworkStackLatency（回包）    客户端 → 服务端（服务端带 NeedsResponse 的探针，逐条回）
-//	PlayerAuthInput（每 tick）     客户端 → 服务端（服务端权威移动模式）
-//	MovePlayer（非权威移动模式）    客户端 → 服务端
-//	SubChunkRequest（按需）        客户端 → 服务端
+//	RequestNetworkSettings        客户端 -> 服务端
+//	Login                         客户端 -> 服务端（离线自签链 / 网易链）
+//	ClientToServerHandshake       客户端 -> 服务端（服务端发了 ServerToClientHandshake 才回）
+//	ClientCacheStatus             客户端 -> 服务端（PlayStatus=LoginSuccess 之后）
+//	ResourcePackClientResponse(1) 客户端 -> 服务端（SendPacks，需要下载贴图包时）
+//	ResourcePackClientResponse(2) 客户端 -> 服务端（AllPacksDownloaded / 我方策略=拒包）
+//	ResourcePackClientResponse(3) 客户端 -> 服务端（Completed）
+//	RequestChunkRadius            客户端 -> 服务端（ItemRegistry 之后）
+//	SetLocalPlayerAsInitialised   客户端 -> 服务端（ChunkRadiusUpdated + PlayStatus=PlayerSpawn）
+//	NetworkStackLatency（回包）    客户端 -> 服务端（服务端带 NeedsResponse 的探针，逐条回）
+//	PlayerAuthInput（每 tick）     客户端 -> 服务端（服务端权威移动模式）
+//	MovePlayer（非权威移动模式）    客户端 -> 服务端
+//	SubChunkRequest（按需）        客户端 -> 服务端
 //
 // 前面 9 条 gophertunnel 自己会发（见 minecraft/dial.go:342、conn.go:927、
 // conn.go:1388、conn.go:978/986/1001、conn.go:1328、conn.go:1438），
@@ -27,20 +27,20 @@ package dial
 //
 // 缺的是后面这几条主动上报/回包，这个文件负责补：
 //
-//	NetworkStackLatency 回包   ——  纯回包，风险极低 → Options.FullPackets 控制（默认开）
-//	PlayerAuthInput            ——  主动上报位置，网易走自己的移动通道 → FullRiskyPackets
-//	MovePlayer 心跳            ——  同上 → FullRiskyPackets
+//	NetworkStackLatency 回包   --  纯回包，风险极低 -> Options.FullPackets 控制（默认开）
+//	PlayerAuthInput            --  主动上报位置，网易走自己的移动通道 -> FullRiskyPackets
+//	MovePlayer 心跳            --  同上 -> FullRiskyPackets
 //
 // 两个开关都默认「不改变现有行为的安全性」：FullPackets 默认开（只加回包），
 // FullRiskyPackets 默认关（主动上报包需要实测确认不被踢再打开）。
 //
 // 不发的（有明确理由，见 docs/完整包对照.md）：
 //
-//	TickSync        ——  gophertunnel 1.53 / protocol 898 里已经没有这个包
+//	TickSync        --  gophertunnel 1.53 / protocol 898 里已经没有这个包
 //	                    （packet 包里没有 tick_sync.go，id.go 里也没有 IDTickSync），
 //	                    官方 1.21 客户端也不再发；tick 由 PlayerAuthInput.Tick 承担。
-//	PlayerSkin      ——  只在玩家自己换皮肤时发，进服阶段官方不发。
-//	Interact        ——  只在真的交互（攻击/使用）时发，进服阶段没有交互对象。
+//	PlayerSkin      --  只在玩家自己换皮肤时发，进服阶段官方不发。
+//	Interact        --  只在真的交互（攻击/使用）时发，进服阶段没有交互对象。
 
 import (
 	"encoding/binary"
@@ -75,12 +75,12 @@ func parseNetworkStackLatency(payload []byte) (ts int64, needsResponse bool, ok 
 
 // fullSpawnPackets 在官方包序里 SetLocalPlayerAsInitialised 之后补发主动上报包。
 //
-// 幂等：只会真正执行一次。两个地方会调它 ——
+// 幂等：只会真正执行一次。两个地方会调它 --
 //  1. SpawnAndJoin 里，我们自己确认出生后主动发 SetLocalPlayerAsInitialised 的那条路；
 //  2. run() 里，SpawnAndJoin 正常返回之后。
 //
 // 为什么要两处：网易租赁服上真正把连接标成 loggedIn 的往往是 gophertunnel 自己
-// （conn.go:1431 tryFinaliseClientConn —— 收到 ChunkRadiusUpdated + PlayStatus=PlayerSpawn
+// （conn.go:1431 tryFinaliseClientConn -- 收到 ChunkRadiusUpdated + PlayStatus=PlayerSpawn
 // 就自己补一条 SetLocalPlayerAsInitialised），而那条包会被库的 handle 消费掉，
 // 我们的 ReadPacket 循环根本看不见，于是 SpawnAndJoin 里 spawned 一直是 false。
 // 只挂在 1 上的话，补包在真服上永远发不出去。

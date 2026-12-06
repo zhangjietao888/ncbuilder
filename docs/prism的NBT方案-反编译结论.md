@@ -17,22 +17,22 @@ Go 写的基岩协议库，编译进 `libprism.so`。源码路径全部泄露（
 
 ```
 nbt_assigner/
-├── nbt_console/              ← 关键：模拟玩家的"操作台"
-│     find_block_basic.go     找方块
-│     find_block_advance.go
-│     inventory_slot.go       物品槽位
-│     open_container.go       打开容器
-│     can_reach_or_move.go    距离/移动判断
-├── block_helper/
-│     air.go / anvil.go / loom.go / container.go / complex_block.go
-├── nbt_block/
-│     sign.go                 告示牌
-│     container.go / brewing_stand.go / command_block.go
-│     banner.go / lectern.go / jukebox.go / frame.go / crafter.go
-├── nbt_item/
-│     banner.go / book.go / shield.go
-├── nbt_cache/                容器与方块的缓存
-└── utils/
++-- nbt_console/              <- 关键：模拟玩家的"操作台"
+|     find_block_basic.go     找方块
+|     find_block_advance.go
+|     inventory_slot.go       物品槽位
+|     open_container.go       打开容器
+|     can_reach_or_move.go    距离/移动判断
++-- block_helper/
+|     air.go / anvil.go / loom.go / container.go / complex_block.go
++-- nbt_block/
+|     sign.go                 告示牌
+|     container.go / brewing_stand.go / command_block.go
+|     banner.go / lectern.go / jukebox.go / frame.go / crafter.go
++-- nbt_item/
+|     banner.go / book.go / shield.go
++-- nbt_cache/                容器与方块的缓存
++-- utils/
       item_transition.go      物品转移
       spawn_empty_block.go    放空方块
 ```
@@ -66,11 +66,11 @@ CommandRequest / CommandOutput      命令
 
 ```
 改名   机器人先 FindOrGenerateNewAnvil 造一个铁砧
-       → ContainerOpen 打开铁砧界面
-       → 把物品放进输入槽
-       → 填名字
-       → 从输出槽取回（此时物品已带 custom_name）
-告示牌 放告示牌 → 点它拿到 OpenSign → 填文本 → 发 BlockActorData
+       -> ContainerOpen 打开铁砧界面
+       -> 把物品放进输入槽
+       -> 填名字
+       -> 从输出槽取回（此时物品已带 custom_name）
+告示牌 放告示牌 -> 点它拿到 OpenSign -> 填文本 -> 发 BlockActorData
 附魔   实测命令可用：/enchant @s <enchantmentName> <level>
 ```
 
@@ -79,25 +79,25 @@ CommandRequest / CommandOutput      命令
 | 项目 | 我们的状态 | prism 的做法 |
 |---|---|---|
 | 附魔 | 直接命令 + components 失败 | `/enchant @s sharpness 5` 可用（已实测通过） |
-| 改名 | `give … custom_name` 失败 | 走**铁砧**，靠 ContainerOpen 建会话 |
+| 改名 | `give ... custom_name` 失败 | 走**铁砧**，靠 ContainerOpen 建会话 |
 | 告示牌 | ClickBlock 拿不到 OpenSign | 走 `nbt_block/sign.go` + open_container |
 | 关键差异 | 我们发交互包被静默拒绝 | 它先建「操作台」：在机器人身边固定位置放辅助方块，距离全在 2~3 格内 |
 
 **最重要的差异**：prism 的 Console 把所有操作都安排在自己身边 2~3 格，
-而我们是"tp 到目标方块旁边直接点"——服务端对这两种的判定不一样。
+而我们是"tp 到目标方块旁边直接点"--服务端对这两种的判定不一样。
 
 ## 五、立即可用的结论
 
 ```
-① 附魔 657 件 → 可以用 /enchant，不用 NBT
-   实测：/enchant @s sharpness 5  → 「已将魔咒应用于…的物品上」
+(1) 附魔 657 件 -> 可以用 /enchant，不用 NBT
+   实测：/enchant @s sharpness 5  -> 「已将魔咒应用于...的物品上」
    注意：必须用附魔名（sharpness），数字 ID（9）会 fail
 
-② 改名 / 告示牌 → 需要「打开容器/铁砧的会话」
+(2) 改名 / 告示牌 -> 需要「打开容器/铁砧的会话」
    下一步应该照 Console 的思路做：在机器人附近固定位置放辅助方块，
-   ContainerOpen 打开 → 操作 → 关闭。而不是 tp 到远处点方块。
+   ContainerOpen 打开 -> 操作 -> 关闭。而不是 tp 到远处点方块。
 
-③ 服务端不是「禁止写 NBT」，是「只认交互会话里产生的 NBT」
-   —— 这解释了为什么 BlockActorData 里的文本会被清空，
+(3) 服务端不是「禁止写 NBT」，是「只认交互会话里产生的 NBT」
+   -- 这解释了为什么 BlockActorData 里的文本会被清空，
       而铁砧里改的名、告示牌编辑器里打的字能留下。
 ```

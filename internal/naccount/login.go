@@ -142,9 +142,9 @@ func (t *loginTemplate) applyHeaders(req *http.Request) {
 // 官方客户端上报的 sa_data 是它自己那台机器的指纹：里面的 udid / first_udid 与
 // mpay 的 udid、sauth_json 的 udid 必须**是同一个值**。模板是从 HAR 抄下来的，
 // 写死的是抓包那台机器的 udid；不替换就会出现「mpay 报 A、pe-auth 的 sa_data 报 B」
-// 的指纹撕裂 —— 这正是风控最容易抓的信号。
+// 的指纹撕裂 -- 这正是风控最容易抓的信号。
 //
-// 只动 udid / first_udid，其余（机型、内存、核心数、网络类型…）保持抓包原值：
+// 只动 udid / first_udid，其余（机型、内存、核心数、网络类型...）保持抓包原值：
 // 这些属于「抄官方」，改了反而更假。
 func renderSAData(tpl *loginTemplate, dev Device) string {
 	sa := tpl.SAData

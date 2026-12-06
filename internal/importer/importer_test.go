@@ -43,7 +43,7 @@ func solidVolume(w, h, l int) *building.Volume {
 	return v
 }
 
-// ── 距离与传送判定 ──────────────────────────────────────
+// -- 距离与传送判定 --------------------------------------
 
 func TestDistanceToJobUsesFarthestCorner(t *testing.T) {
 	j := building.Job{WX0: 0, WX1: 16, WY0: 0, WY1: 20, WZ0: 0, WZ1: 16}
@@ -64,7 +64,7 @@ func TestDistanceToJobUsesFarthestCorner(t *testing.T) {
 // 区块中心在半径内、但远端角超出时，必须传送（这是按中心判会漏的情况）
 func TestNeedsTeleportCornerBeyondRadius(t *testing.T) {
 	j := building.Job{WX0: 0, WX1: 16, WY0: 0, WY1: 20, WZ0: 0, WZ1: 16}
-	// 站在 (0,0,0)：中心 (8,10,8) 距离 ≈ 15.1 < 32，但最远角 ≈ 30.6 —— 仍在 32 内
+	// 站在 (0,0,0)：中心 (8,10,8) 距离 ≈ 15.1 < 32，但最远角 ≈ 30.6 -- 仍在 32 内
 	opt := DefaultOptions()
 	if need, d := NeedsTeleport([3]float64{0, 0, 0}, j, opt); need {
 		t.Fatalf("距离 %v 未超 32，不该传送", d)
@@ -77,7 +77,7 @@ func TestNeedsTeleportCornerBeyondRadius(t *testing.T) {
 
 func TestTeleportTargetClampsYToWorldHeight(t *testing.T) {
 	j := building.Job{WX0: 100, WX1: 116, WY0: -60, WY1: -40, WZ0: 200, WZ1: 216}
-	// 350 超出世界上限（320），必须夹到 315 —— 否则 tp 静默失败，机器人不动
+	// 350 超出世界上限（320），必须夹到 315 -- 否则 tp 静默失败，机器人不动
 	to := TeleportTarget(j, 350)
 	if to != [3]int{108, 315, 208} {
 		t.Fatalf("传送目标 %v，应为 (108,315,208)", to)
@@ -92,7 +92,7 @@ func TestTeleportTargetClampsYToWorldHeight(t *testing.T) {
 	}
 }
 
-// ── 执行流程 ────────────────────────────────────────────
+// -- 执行流程 --------------------------------------------
 
 func TestRunTeleportsOnlyWhenNeeded(t *testing.T) {
 	v := solidVolume(16, 20, 16) // 单块单层
@@ -109,7 +109,7 @@ func TestRunTeleportsOnlyWhenNeeded(t *testing.T) {
 		t.Fatal(err)
 	}
 	if st.Teleports != 1 {
-		t.Fatalf("每个任务都应传送（1 个任务 → 1 次），实际 %d 次", st.Teleports)
+		t.Fatalf("每个任务都应传送（1 个任务 -> 1 次），实际 %d 次", st.Teleports)
 	}
 
 	// 关掉 per-job 传送后，近距离就不该传
@@ -185,7 +185,7 @@ func TestRunNoRepeatedTeleportAfterMoving(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 第一个任务传送到 (8,300,8)；第二个任务 XZ 最远角 (32,16)，
-	// 到 (8,8) 的 XZ 距离 ≈ sqrt(24²+8²) ≈ 25.3 < 32 → 不该再传。
+	// 到 (8,8) 的 XZ 距离 ≈ sqrt(24²+8²) ≈ 25.3 < 32 -> 不该再传。
 	// 这条测试固定住「按 XZ 判距离」这个选择：若把 Y 算进去就会变成每次都传。
 	if st.Teleports != 1 {
 		t.Fatalf("预期 1 次传送（XZ 距离 25.3 < 32），实际 %d", st.Teleports)
@@ -220,7 +220,7 @@ func TestRunCommandCoverage(t *testing.T) {
 	if st.Cells != 8*4*8 {
 		t.Fatalf("覆盖 %d 格，应为 %d", st.Cells, 8*4*8)
 	}
-	// 实心 8×4×8 应当压成很少的 fill
+	// 实心 8x4x8 应当压成很少的 fill
 	if len(s.cmds) == 0 || len(s.cmds) > 3 {
 		t.Fatalf("命令数 %d，实心块应能压到 1~3 条", len(s.cmds))
 	}

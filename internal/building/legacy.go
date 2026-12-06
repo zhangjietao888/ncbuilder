@@ -1,6 +1,6 @@
 package building
 
-// 老版数字方块 ID → Bedrock 方块名。
+// 老版数字方块 ID -> Bedrock 方块名。
 //
 // .schematic 存的是 (id, data) 两字节，命令里要的是名字（"minecraft:stone"）。
 // 完整映射表有 1000+ 项，这里只内置最常用的一批，够跑通流程和小规模测试。
@@ -8,7 +8,7 @@ package building
 //
 //	{"1:0": "minecraft:stone", "17:0": "minecraft:oak_log"}
 //
-// 没命中的会返回 "legacy:<id>:<data>" —— 这个名字服务端不认，会直接报错，
+// 没命中的会返回 "legacy:<id>:<data>" -- 这个名字服务端不认，会直接报错，
 // 所以看到 legacy: 前缀就说明映射表缺项，而不是别的 bug。
 
 import (

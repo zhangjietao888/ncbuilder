@@ -15,15 +15,15 @@ import (
 //
 //	1. 链路 RTT。服务端吃紧时 ACK 变慢，RTT 会明显升高。用「历史最小值」做基线。
 //	2. 实际达成率 = 这一秒真发出去多少条 / 目标多少条。
-//	   注意不能用「单次 WritePacket 耗时」当信号 —— 那个耗时主要来自我们这边
+//	   注意不能用「单次 WritePacket 耗时」当信号 -- 那个耗时主要来自我们这边
 //	   flate 压缩 + flush 一个大批次（实测 100~200ms），和服务端负载无关，
 //	   拿它调速会一路降到下限（踩过这个坑）。
 //
 // 策略：
 //
-//	RTT 明显高于基线            → 乘性降速（×0.6）
-//	达成率 < 80%                → 不加速（说明管线已经吃满，加也没用）
-//	RTT 平稳且达成率够          → 缓慢升速（×1.1，每秒最多一次）
+//	RTT 明显高于基线            -> 乘性降速（x0.6）
+//	达成率 < 80%                -> 不加速（说明管线已经吃满，加也没用）
+//	RTT 平稳且达成率够          -> 缓慢升速（x1.1，每秒最多一次）
 type RateController struct {
 	cur  atomic.Uint64 // float64 位模式
 	base atomic.Uint64 // RTT 基线（纳秒）
@@ -102,22 +102,22 @@ func (rc *RateController) Observe(latency time.Duration) (float64, string) {
 	}
 	rtt := rc.lastRTT
 
-	// RTT 异常 → 降速
+	// RTT 异常 -> 降速
 	if rtt > 3*b && rtt > 150*time.Millisecond {
 		next := math.Max(rc.min, cur*0.6)
 		rc.set(next)
 		rc.adjusts++
-		return next, fmt.Sprintf("[调速] %.0f → %.0f 条/秒（RTT %s 明显偏高，服务端吃紧）",
+		return next, fmt.Sprintf("[调速] %.0f -> %.0f 条/秒（RTT %s 明显偏高，服务端吃紧）",
 			cur, next, rtt.Round(time.Millisecond))
 	}
 
-	// 达成率不够 → 说明管线已满，别再往上加
+	// 达成率不够 -> 说明管线已满，别再往上加
 	if fit < 0.8 {
 		rc.lastFit = fit
 		return cur, ""
 	}
 
-	// 平稳且跑到目标 → 慢慢加
+	// 平稳且跑到目标 -> 慢慢加
 	if cur < rc.max {
 		next := cur * 1.1
 		if rc.max-next < rc.max*0.05 {
@@ -127,7 +127,7 @@ func (rc *RateController) Observe(latency time.Duration) (float64, string) {
 		rc.set(next)
 		rc.adjusts++
 		rc.lastFit = fit
-		return next, fmt.Sprintf("[调速] %.0f → %.0f 条/秒（RTT %s 平稳，达成率 %.0f%%，尝试加速）",
+		return next, fmt.Sprintf("[调速] %.0f -> %.0f 条/秒（RTT %s 平稳，达成率 %.0f%%，尝试加速）",
 			cur, next, rtt.Round(time.Millisecond), fit*100)
 	}
 	rc.lastFit = fit

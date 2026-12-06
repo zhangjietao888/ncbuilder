@@ -26,7 +26,7 @@ func TestTileKeyIsolatesOrigin(t *testing.T) {
 	t.Logf("load1: %s", a)
 }
 
-// 2700×2700 按 64 整格切，应该是 43×43
+// 2700x2700 按 64 整格切，应该是 43x43
 func TestTileTotalFor(t *testing.T) {
 	rects := building.MidSplitRects(2700, 2700, load1Tile)
 	if len(rects) != 1849 {
@@ -38,7 +38,7 @@ func TestTileTotalFor(t *testing.T) {
 	// 首片必须整 64
 	r := rects[0]
 	if r.X1-r.X0 != 64 || r.Z1-r.Z0 != 64 {
-		t.Fatalf("首片不是 64×64：%+v", r)
+		t.Fatalf("首片不是 64x64：%+v", r)
 	}
 	// 最后一片取余数 12
 	last := rects[len(rects)-1]
@@ -54,7 +54,7 @@ func TestTileIndexAt(t *testing.T) {
 		t.Fatalf("左上角应在第 0 片，得到 %d", got)
 	}
 	// 第二列第一行：切块是 X 外层、Z 内层，所以是 0*43 + 1？不，X 先走
-	// 2700/64 = 43 段 Z，所以 X+70 落在 X 段 1、Z 段 0 → 1*43 + 0 = 43
+	// 2700/64 = 43 段 Z，所以 X+70 落在 X 段 1、Z 段 0 -> 1*43 + 0 = 43
 	if got := tileIndexAt("load1", 2700, 2700, origin, origin[0]+70, origin[2]+10); got != 43 {
 		t.Fatalf("X+70 应在第 43 片，得到 %d", got)
 	}
@@ -78,7 +78,7 @@ func TestProgressAdvance(t *testing.T) {
 		t.Fatalf("done 期望 300，得到 %d", p.done)
 	}
 	if p.base != base {
-		t.Fatalf("advance 改了 base：%d → %d", base, p.base)
+		t.Fatalf("advance 改了 base：%d -> %d", base, p.base)
 	}
 	if !p.start.Equal(start) {
 		t.Fatal("advance 重置了 start，速度会被归零")
@@ -158,19 +158,19 @@ func TestResumeStart(t *testing.T) {
 // 自动续导只在"导入被异常断开"时触发
 func TestShouldAutoResume(t *testing.T) {
 	cp := &importCheckpoint{File: `C:\a.schematic`, Server: "10000000"}
-	// 正常情况：异常断开 + 断点在身 + 同服 → 触发
+	// 正常情况：异常断开 + 断点在身 + 同服 -> 触发
 	if !shouldAutoResume(true, cp, "10000000") {
 		t.Fatal("异常断开应触发自动续导")
 	}
-	// 没有异常断开（用户自己停的、或只是残留断点）→ 不触发
+	// 没有异常断开（用户自己停的、或只是残留断点）-> 不触发
 	if shouldAutoResume(false, cp, "10000000") {
 		t.Fatal("非异常断开不该触发")
 	}
-	// 换服 → 不触发
+	// 换服 -> 不触发
 	if shouldAutoResume(true, cp, "40012345") {
 		t.Fatal("换服不该触发")
 	}
-	// 没有断点 → 不触发
+	// 没有断点 -> 不触发
 	if shouldAutoResume(true, nil, "10000000") {
 		t.Fatal("没有断点不该触发")
 	}
@@ -178,24 +178,24 @@ func TestShouldAutoResume(t *testing.T) {
 
 // reload1 的两个前提：有任务在身 + 是同一个服务器
 func TestCheckpointUsable(t *testing.T) {
-	// 没有断点 → 不能续导
+	// 没有断点 -> 不能续导
 	if ok, why := checkpointUsable(nil, "10000000"); ok || why == "" {
 		t.Fatalf("空断点应拒绝，得到 ok=%v why=%q", ok, why)
 	}
 	if ok, _ := checkpointUsable(&importCheckpoint{}, "10000000"); ok {
 		t.Fatal("没有文件的断点应拒绝")
 	}
-	// 同服 → 允许
+	// 同服 -> 允许
 	cp := &importCheckpoint{File: `C:\a.schematic`, Server: "10000000"}
 	if ok, _ := checkpointUsable(cp, "10000000"); !ok {
 		t.Fatal("同服应允许")
 	}
-	// 换服 → 拒绝，并说明两边服号
+	// 换服 -> 拒绝，并说明两边服号
 	ok, why := checkpointUsable(cp, "40012345")
 	if ok || !strings.Contains(why, "10000000") || !strings.Contains(why, "40012345") {
 		t.Fatalf("换服应拒绝并提示服号，得到 ok=%v why=%q", ok, why)
 	}
-	// 老断点没记服务器 → 允许但提示
+	// 老断点没记服务器 -> 允许但提示
 	ok, why = checkpointUsable(&importCheckpoint{File: `C:\a.schematic`}, "10000000")
 	if !ok || why == "" {
 		t.Fatalf("无服务器信息应放行并提示，得到 ok=%v why=%q", ok, why)
@@ -205,15 +205,15 @@ func TestCheckpointUsable(t *testing.T) {
 // 续导速度继承：命令行 > 断点 > 默认
 func TestInheritRate(t *testing.T) {
 	cp := &importCheckpoint{Rate: 12000}
-	// 命令行给了 → 用命令行的，不继承
+	// 命令行给了 -> 用命令行的，不继承
 	if r, ok := inheritRate(20000, cp); r != 20000 || ok {
 		t.Fatalf("命令行优先失败：%v %v", r, ok)
 	}
-	// 命令行没给 → 继承断点
+	// 命令行没给 -> 继承断点
 	if r, ok := inheritRate(0, cp); r != 12000 || !ok {
 		t.Fatalf("断点继承失败：%v %v", r, ok)
 	}
-	// 断点没记速度 → 保持 0（走默认 18000）
+	// 断点没记速度 -> 保持 0（走默认 18000）
 	if r, ok := inheritRate(0, &importCheckpoint{}); r != 0 || ok {
 		t.Fatalf("断点无速度时不该继承：%v %v", r, ok)
 	}
@@ -269,7 +269,7 @@ func TestParseLoadTail(t *testing.T) {
 	if !ok || sp != 8000.5 {
 		t.Fatalf("小数速度解析错：sp=%v", sp)
 	}
-	// 没有数字 → 不算坐标
+	// 没有数字 -> 不算坐标
 	if _, _, _, ok = parseLoadTail([]string{"a.schem"}); ok {
 		t.Fatal("没有坐标不该返回 ok")
 	}

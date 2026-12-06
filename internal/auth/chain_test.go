@@ -98,9 +98,9 @@ func TestES384SignatureIsRawRS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// ES384 的 JWT 签名必须是 r‖s 各 48 字节，共 96 —— 不是 DER
+	// ES384 的 JWT 签名必须是 r||s 各 48 字节，共 96 -- 不是 DER
 	if len(sig) != 96 {
-		t.Fatalf("签名长度 %d，应为 96（r‖s 原始拼接）", len(sig))
+		t.Fatalf("签名长度 %d，应为 96（r||s 原始拼接）", len(sig))
 	}
 }
 

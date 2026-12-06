@@ -7,10 +7,10 @@
 //
 // 协议（FunAuth 的 Phoenix 兼容接口）：
 //
-//	GET  /api/new                 → 纯文本 uuid（会话 token）
-//	POST /api/phoenix/login       → Authorization: Bearer <token>
+//	GET  /api/new                 -> 纯文本 uuid（会话 token）
+//	POST /api/phoenix/login       -> Authorization: Bearer <token>
 //	     {username, password, server_code, server_passcode, client_public_key, ...}
-//	     ← {success, chainInfo, ip_address, outfit_info, ...}
+//	     <- {success, chainInfo, ip_address, outfit_info, ...}
 package naccount
 
 import (
@@ -134,5 +134,5 @@ func truncate(s string, n int) string {
 	if len(s) <= n {
 		return s
 	}
-	return s[:n] + "…"
+	return s[:n] + "..."
 }

@@ -7,7 +7,7 @@
 //     然后把 StructureTemplateDataResponse（含上面那份 NBT）发给服务端；
 //  3. 服务端存下来之后，/structure load 就能把它连同方块实体数据一起摆进世界。
 //
-// 这条路绕开了「点击 → OpenSign → BlockActorData」和「ItemStackRequest 容器写入」，
+// 这条路绕开了「点击 -> OpenSign -> BlockActorData」和「ItemStackRequest 容器写入」，
 // 是唯一能把告示牌文字、改名、附魔这些 NBT 原样搬进去的方式。
 package dial
 
@@ -32,7 +32,7 @@ type StructBlock struct {
 // StructTemplate 一份待推送的结构
 type StructTemplate struct {
 	Size   [3]int32
-	Blocks map[[3]int32]StructBlock // 相对坐标 → 方块
+	Blocks map[[3]int32]StructBlock // 相对坐标 -> 方块
 }
 
 // BuildStructureNBT 把 StructTemplate 编成 .mcstructure 的 NBT 表示
@@ -119,7 +119,7 @@ func (c *Conn) PushStructure(name string, pos protocol.BlockPos, t StructTemplat
 		Integrity:                 100,
 		Seed:                      0,
 	}
-	// ① 声明导入
+	// (1) 声明导入
 	if err := c.writeOut(&packet.StructureTemplateDataRequest{
 		StructureName: name,
 		Position:      pos,
@@ -129,7 +129,7 @@ func (c *Conn) PushStructure(name string, pos protocol.BlockPos, t StructTemplat
 		return fmt.Errorf("发 StructureTemplateDataRequest 失败: %w", err)
 	}
 	time.Sleep(150 * time.Millisecond)
-	// ② 把模板本体发过去
+	// (2) 把模板本体发过去
 	if err := c.writeOut(&packet.StructureTemplateDataResponse{
 		StructureName:     name,
 		Success:           true,
@@ -162,7 +162,7 @@ func (c *Conn) PushStructure(name string, pos protocol.BlockPos, t StructTemplat
 		}
 		sort.Slice(ids, func(i, j int) bool { return counts[ids[i]] > counts[ids[j]] })
 		for _, id := range ids {
-			c.netLog("[push] <- id=%d ×%d", id, counts[id])
+			c.netLog("[push] <- id=%d x%d", id, counts[id])
 		}
 		mu.Unlock()
 	}

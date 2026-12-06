@@ -3,7 +3,7 @@ package building
 // .mcworld（基岩世界存档，本质是 ZIP + LevelDB）读取。
 //
 // 复用 internal/mcworld 里的解析器（从 bedrock-client 移植），它负责：
-// 解 zip → 打开 LevelDB → 遍历 SubChunkPrefix 记录 → 解出方块列表。
+// 解 zip -> 打开 LevelDB -> 遍历 SubChunkPrefix 记录 -> 解出方块列表。
 //
 // 文件名里自带区域，形如：
 //
@@ -61,10 +61,10 @@ func OpenMCWorld(path string) (*Volume, error) {
 	h := maxY - minY + 1
 	l := maxZ - minZ + 1
 	if w <= 0 || h <= 0 || l <= 0 {
-		return nil, fmt.Errorf("mcworld 区域非法：%d×%d×%d", w, h, l)
+		return nil, fmt.Errorf("mcworld 区域非法：%dx%dx%d", w, h, l)
 	}
 	if int64(w)*int64(h)*int64(l) > 400_000_000 {
-		return nil, fmt.Errorf("mcworld 区域太大：%d×%d×%d", w, h, l)
+		return nil, fmt.Errorf("mcworld 区域太大：%dx%dx%d", w, h, l)
 	}
 
 	v := &Volume{
@@ -95,13 +95,13 @@ func OpenMCWorld(path string) (*Volume, error) {
 		kept++
 	}
 	if kept == 0 {
-		return nil, fmt.Errorf("mcworld 区域 %d×%d×%d 里没有方块", w, h, l)
+		return nil, fmt.Errorf("mcworld 区域 %dx%dx%d 里没有方块", w, h, l)
 	}
 
-	// 块实体（命令方块 / 容器 / 告示牌…）：按区域裁剪后挂到 Volume.NBT。
+	// 块实体（命令方块 / 容器 / 告示牌...）：按区域裁剪后挂到 Volume.NBT。
 	//
 	// 坐标换成体积内相对坐标（导入器按相对坐标算世界坐标），方块名优先取格子里的，
-	// 取不到再用 id 兜底 —— 顺序很重要：方块名决定导入走哪条写路径。
+	// 取不到再用 id 兜底 -- 顺序很重要：方块名决定导入走哪条写路径。
 	v.NBT = attachNEMCBlockEntities(v, ents, minX, minY, minZ, maxX, maxY, maxZ)
 	if len(v.NBT) > 0 {
 		kinds := map[string]int{}

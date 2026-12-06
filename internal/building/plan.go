@@ -6,16 +6,16 @@ import "fmt"
 //
 // 下发单位（按需求固定）：
 //
-//	XZ 一个切块（≤16×16） × Y 一层（≤20 格）= 一次导入
+//	XZ 一个切块（≤16x16） x Y 一层（≤20 格）= 一次导入
 //
-// 也就是每个任务最多 16×20×16 的一小段柱子。为什么 Y 要分批：
+// 也就是每个任务最多 16x20x16 的一小段柱子。为什么 Y 要分批：
 // 服务端对单次操作的范围有限制，一次灌整根柱子（199 高）会被拒。
 //
 // 坐标系：
 //
 //	世界坐标 = 目标点 + 本地坐标
 //
-// 目标点由调用方给（测试用 0,0,0）。文件自带的 WEOffset 默认不参与 ——
+// 目标点由调用方给（测试用 0,0,0）。文件自带的 WEOffset 默认不参与 --
 // 它是"结构角相对内容最小点"的偏移，只在需要让结构角落落在目标点时才减。
 // 这里加一个 AlignOffset 开关，默认关，测试用不到。
 
@@ -49,7 +49,7 @@ func (j Job) DZ() int { return j.Z1 - j.Z0 }
 
 // String 一行可读描述
 func (j Job) String() string {
-	return fmt.Sprintf("#%d 块%d 层%d  本地 x %d..%d y %d..%d z %d..%d → 世界 x %d..%d y %d..%d z %d..%d  (%d×%d×%d, %d 方块)",
+	return fmt.Sprintf("#%d 块%d 层%d  本地 x %d..%d y %d..%d z %d..%d -> 世界 x %d..%d y %d..%d z %d..%d  (%dx%dx%d, %d 方块)",
 		j.Index, j.Tile, j.YLayer,
 		j.X0, j.X1, j.Y0, j.Y1, j.Z0, j.Z1,
 		j.WX0, j.WX1, j.WY0, j.WY1, j.WZ0, j.WZ1,
@@ -66,7 +66,7 @@ type PlanConfig struct {
 	Origin [3]int
 	// AlignOffset 是否把文件自带的 WEOffset 减掉（让结构角落落在 Origin）
 	AlignOffset bool
-	// SkipEmpty 跳过空任务（整个 16×20×16 里一个方块都没有）。
+	// SkipEmpty 跳过空任务（整个 16x20x16 里一个方块都没有）。
 	// 建筑上面大半是空的，实测 5120 个任务里有 3417 个是空的，
 	// 真下发时全跳过能省掉三分之二的往返。
 	SkipEmpty bool
@@ -110,7 +110,7 @@ func PlanImport(v *Volume, cfg PlanConfig, onJob func(Job, int, int)) []Job {
 				y1 = v.Height
 			}
 
-			// 逐格统计（范围很小，16×20×16 顶多 5120 格）
+			// 逐格统计（范围很小，16x20x16 顶多 5120 格）
 			var n int64
 			for y := y0; y < y1; y++ {
 				for z := t.Z0; z < t.Z1; z++ {

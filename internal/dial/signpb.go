@@ -3,16 +3,16 @@
 // 为什么要用这套：凭空发 BlockActorData 时，服务端会把 FrontText/BackText 丢掉
 // （实测 745 条原始载荷里 Text 全是空）。PB 的做法是：
 //
-//	① /setblock <pos> air                  ← 先清掉原位方块
-//	② /replaceitem entity @s slot.hotbar 0 oak_sign   ← 手上拿一个告示牌
-//	③ PlayerHotBar{slot 0}                 ← 切到 0 号槽
-//	④ /setblock <pos+1> emerald_block      ← 造一个可以点击的「垫块」
-//	⑤ 点击垫块的 4 号面（西面）             ← 客户端「亲手」把手里的告示牌放上去
-//	⑥ /setblock <pos> <目标告示牌方块>       ← 把刚放上去的 oak_sign 覆写成正确种类/朝向
-//	⑦ BlockActorData{pos, 源文件 NBT}       ← 这时注入文字才会被接受
-//	⑧ 恢复垫块
+//	(1) /setblock <pos> air                  <- 先清掉原位方块
+//	(2) /replaceitem entity @s slot.hotbar 0 oak_sign   <- 手上拿一个告示牌
+//	(3) PlayerHotBar{slot 0}                 <- 切到 0 号槽
+//	(4) /setblock <pos+1> emerald_block      <- 造一个可以点击的「垫块」
+//	(5) 点击垫块的 4 号面（西面）             <- 客户端「亲手」把手里的告示牌放上去
+//	(6) /setblock <pos> <目标告示牌方块>       <- 把刚放上去的 oak_sign 覆写成正确种类/朝向
+//	(7) BlockActorData{pos, 源文件 NBT}       <- 这时注入文字才会被接受
+//	(8) 恢复垫块
 //
-// 关键点是 ⑤：告示牌必须由客户端自己放上去，服务端才认这条 BlockActorData。
+// 关键点是 (5)：告示牌必须由客户端自己放上去，服务端才认这条 BlockActorData。
 package dial
 
 import (
@@ -46,21 +46,21 @@ func (c *Conn) WriteSignPB(pos protocol.BlockPos, nbt map[string]any, target str
 	}
 	x, y, z := pos.X(), pos.Y(), pos.Z()
 
-	// ⓪ 先把自己 tp 到告示牌旁边并等回执：
-	// 服务端慢的时候 tp 可能几十秒才生效，错过就会「隔空点击」→ 交互被忽略。
+	// (0) 先把自己 tp 到告示牌旁边并等回执：
+	// 服务端慢的时候 tp 可能几十秒才生效，错过就会「隔空点击」-> 交互被忽略。
 	tp := fmt.Sprintf("tp %d %d %d", x, y+1, z)
 	_ = c.SendCommand(tp)
 	time.Sleep(signPBDelay())
 
-	// ① 清掉原位方块（PB 注释：原来如果是告示牌，NBT 会注入失败）
+	// (1) 清掉原位方块（PB 注释：原来如果是告示牌，NBT 会注入失败）
 	_ = c.SendCommand(fmt.Sprintf("setblock %d %d %d air", x, y, z))
 	time.Sleep(signPBDelay())
 
-	// ② 手上拿告示牌
+	// (2) 手上拿告示牌
 	_ = c.SendCommand("replaceitem entity @s slot.hotbar 0 minecraft:oak_sign")
 	time.Sleep(signPBDelay())
 
-	// ③ 切到 0 号快捷栏
+	// (3) 切到 0 号快捷栏
 	if err := c.writeOut(&packet.PlayerHotBar{
 		SelectedHotBarSlot: 0,
 		WindowID:           0,
@@ -70,28 +70,28 @@ func (c *Conn) WriteSignPB(pos protocol.BlockPos, nbt map[string]any, target str
 	}
 	time.Sleep(signPBDelay())
 
-	// ④ 造垫块
+	// (4) 造垫块
 	helper := protocol.BlockPos{int32(x + 1), int32(y), int32(z)}
 	_ = c.SendCommand(fmt.Sprintf("setblock %d %d %d minecraft:emerald_block", x+1, y, z))
 	time.Sleep(signPBDelay())
 
-	// ⑤ 点击垫块 4 号面（手上拿着告示牌 → 告示牌被放到 pos 上）
+	// (5) 点击垫块 4 号面（手上拿着告示牌 -> 告示牌被放到 pos 上）
 	//
 	// 严格照 PB 的 PlaceBlock（game_control/game_interface/use_item_on_blocks.go:81）：
-	//	PlayerAction(StartItemUseOn) → InventoryTransaction(ClickBlock) → PlayerAction(StopItemUseOn)
+	//	PlayerAction(StartItemUseOn) -> InventoryTransaction(ClickBlock) -> PlayerAction(StopItemUseOn)
 	// 而且事务里的 Position 保持零值（PB 没填），不要塞机器人坐标。
 	if err := c.PlaceBlockPB(helper, 4, 0, "minecraft:emerald_block", c.signHeldItem()); err != nil {
 		return fmt.Errorf("点击垫块失败: %w", err)
 	}
 	time.Sleep(signPBDelay())
 
-	// ⑥ 覆写成正确的告示牌种类/朝向（PB 说覆写不会影响 NBT 注入）
+	// (6) 覆写成正确的告示牌种类/朝向（PB 说覆写不会影响 NBT 注入）
 	if target != "" {
 		_ = c.SendCommand(fmt.Sprintf("setblock %d %d %d %s", x, y, z, cmdBlockArg(target)))
 		time.Sleep(signPBDelay())
 	}
 
-	// ⑦ 注入 NBT
+	// (7) 注入 NBT
 	//
 	// 字段表来自**真客户端**的抓包（BlockActorData id=56，324 字节）：
 	//   id="Sign", isMovable=byte(1), x/y/z=int
@@ -114,7 +114,7 @@ func (c *Conn) WriteSignPB(pos protocol.BlockPos, nbt map[string]any, target str
 		time.Sleep(signPBDelay())
 	}
 
-	// ⑧ 收拾垫块
+	// (8) 收拾垫块
 	_ = c.SendCommand(fmt.Sprintf("setblock %d %d %d air", x+1, y, z))
 	return nil
 }
@@ -136,7 +136,7 @@ func (c *Conn) signHeldItem() protocol.ItemInstance {
 
 // PlaceBlockPB 完全照 PB 的 PlaceBlock 发一次「放置方块」交互。
 //
-//	PlayerAction(StartItemUseOn) → InventoryTransaction(ClickBlock) → PlayerAction(StopItemUseOn)
+//	PlayerAction(StartItemUseOn) -> InventoryTransaction(ClickBlock) -> PlayerAction(StopItemUseOn)
 //
 // 与之前实现的差别：事务里的 Position 保持零值，且用 PlayerAction 包住。
 func (c *Conn) PlaceBlockPB(blockPos protocol.BlockPos, face int32, hotbar int32, blockName string, held protocol.ItemInstance) error {

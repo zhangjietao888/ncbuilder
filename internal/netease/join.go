@@ -14,7 +14,7 @@ package netease
 //	NeteaseJson(203)  {"eventName":"LOGIN_UID","resid":"","uid":"<uid>"}
 //	PyRpc  ["SyncUsingMod", [<modUUIDs>, <SkinID>, <SkinItemID>, true, <botComponent>], nil]
 //	PyRpc  ["SyncVipSkinUUID", [nil], nil]
-//	PyRpc  ["ClientLoadAddonsFinishedFromGac", [], nil]        ← 触发 MCP 校验，可省略
+//	PyRpc  ["ClientLoadAddonsFinishedFromGac", [], nil]        <- 触发 MCP 校验，可省略
 //	PyRpc  ["ModEventC2S", ["Minecraft","preset","GetLoadedInstances",{"playerId":"<uid>"}], nil]
 //	PyRpc  ["arenaGamePlayerFinishLoad", [], nil]
 //	PyRpc  ["ModEventC2S", ["Minecraft","vipEventSystem","PlayerUiInit","<uid>"], nil]
@@ -81,7 +81,7 @@ func JoinSequence(opt JoinOptions) []JoinMessage {
 
 	var msgs []JoinMessage
 	// 验证服务字段：只有同时给了地址和 token 才发。
-	// 位置放在 LOGIN_UID 之前 —— 归属权核验应发生在其它 UI/初始化事件之前，
+	// 位置放在 LOGIN_UID 之前 -- 归属权核验应发生在其它 UI/初始化事件之前，
 	// 与 ToolDelta 接入点「先带 -auth-server/-T 启动，再做登录序列」的顺序一致。
 	if opt.AuthServer != "" && opt.FbToken != "" {
 		msgs = append(msgs, JoinMessage{
@@ -175,8 +175,8 @@ func EncodeJoinMessage(m JoinMessage) ([]byte, error) {
 //
 // 需要这个开关是因为实测两种写法服务端反应不同：
 //
-//	rawPrefix=true  → varint 长度 + JSON（io.ByteSlice 的官方写法）
-//	rawPrefix=false → 只有 JSON 字节
+//	rawPrefix=true  -> varint 长度 + JSON（io.ByteSlice 的官方写法）
+//	rawPrefix=false -> 只有 JSON 字节
 func EncodeJoinMessageEx(m JoinMessage, rawNoPrefix bool) ([]byte, error) {
 	if m.JSON != nil {
 		if rawNoPrefix {
@@ -327,7 +327,7 @@ func CommandUUID(value any) string {
 // 形如：
 //
 //	[ModEventS2C [Minecraft aiCommand ExecuteCommandOutputEvent
-//	   map[cmd:list generate_type:3 msg:命令输出：… uuid:…]]]
+//	   map[cmd:list generate_type:3 msg:命令输出：... uuid:...]]]
 //
 // 只保留 msg 里「命令输出：」之后的部分。
 func CommandMessage(value any) (string, bool) {
@@ -381,7 +381,7 @@ func CommandName(value any) string {
 // 形如：
 //
 //	[ModEventS2C [Minecraft aiPartnerCommand PermissionStateInit
-//	   map[permission:map[attackmobs:true … op:true]]]]
+//	   map[permission:map[attackmobs:true ... op:true]]]]
 //
 // 返回值里的 op 就是「机器人有没有 OP 权限」。
 func PermissionState(value any) (map[string]bool, bool) {

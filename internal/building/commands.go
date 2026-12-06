@@ -5,13 +5,13 @@ import (
 	"strings"
 )
 
-// 把一个小范围（一个导入任务：≤16×20×16）压成命令。
+// 把一个小范围（一个导入任务：≤16x20x16）压成命令。
 //
 // 用贪心盒合并：沿 X 扩、再沿 Z 扩、再沿 Y 扩，能合成一个长方体就发一条 fill，
 // 剩下的零散方块发 setblock。和之前那版思路一样，但这里只需要处理任务内的小范围，
 // 不需要全建筑扫描。
 //
-// 名称解析走 LegacyName（.schematic 的数字 ID → Bedrock 名）。
+// 名称解析走 LegacyName（.schematic 的数字 ID -> Bedrock 名）。
 // 已经是名字的调色板（Sponge .schem）直接用。
 
 // Command 一条待下发命令
@@ -29,7 +29,7 @@ type Command struct {
 //
 //	PhaseAll       一次铺完（旧行为）
 //	PhaseNormal    只铺普通方块
-//	PhaseAttached  只铺依附型方块（拉杆/告示牌/藤蔓/梯子…）
+//	PhaseAttached  只铺依附型方块（拉杆/告示牌/藤蔓/梯子...）
 //
 // 依附型方块必须在支撑方块之后放，否则会立刻变成掉落物。
 type Phase int
@@ -73,7 +73,7 @@ func buildJobCommands(v *Volume, j Job, keep func(string) bool) []Command {
 	// 覆盖标记
 	covered := make([]bool, w*h*l)
 	at := func(x, y, z int) (string, bool) {
-		// 局部坐标 → 体积坐标
+		// 局部坐标 -> 体积坐标
 		vx, vy, vz := j.X0+x, j.Y0+y, j.Z0+z
 		p := int(v.IndexAt(vx, vy, vz))
 		if p <= 0 || p >= len(names) {
@@ -112,12 +112,12 @@ func buildJobCommands(v *Volume, j Job, keep func(string) bool) []Command {
 					continue
 				}
 
-				// ① 沿 +X 扩
+				// (1) 沿 +X 扩
 				x1 := x
 				for !neverMerge(name) && x1+1 < w && same(x1+1, y, z, name) {
 					x1++
 				}
-				// ② 沿 +Z 扩（整条 X 边都要同类型）
+				// (2) 沿 +Z 扩（整条 X 边都要同类型）
 				z1 := z
 				for !neverMerge(name) && z1+1 < l {
 					ok := true
@@ -132,7 +132,7 @@ func buildJobCommands(v *Volume, j Job, keep func(string) bool) []Command {
 					}
 					z1++
 				}
-				// ③ 沿 +Y 扩（整个 XZ 面都要同类型）
+				// (3) 沿 +Y 扩（整个 XZ 面都要同类型）
 				y1 := y
 				for !neverMerge(name) && y1+1 < h {
 					ok := true
@@ -190,7 +190,7 @@ func buildJobCommands(v *Volume, j Job, keep func(string) bool) []Command {
 //
 //	setblock 1 2 3 minecraft:chest ["minecraft:cardinal_direction"="north"]
 //
-// 写成 minecraft:chest[...] 会被当成未知方块名，整条命令失败 —— 表现就是
+// 写成 minecraft:chest[...] 会被当成未知方块名，整条命令失败 -- 表现就是
 // 「带状态的方块（告示牌/箱子/楼梯）导入后全是空气，只剩方块实体」。
 func cmdBlock(name string) string {
 	i := strings.IndexByte(name, '[')
@@ -198,7 +198,7 @@ func cmdBlock(name string) string {
 		return strings.TrimSpace(name)
 	}
 	// 方块名末尾可能已经带空格（源文件里 furnace 的调色板项就是 "minecraft:furnace "），
-	// 直接再补一个会变成「双空格」，服务端解析失败 → 那个方块静默不落地。
+	// 直接再补一个会变成「双空格」，服务端解析失败 -> 那个方块静默不落地。
 	base := strings.TrimSpace(name[:i])
 	return base + " " + name[i:]
 }
@@ -244,7 +244,7 @@ func paletteName(v *Volume, idx int) string {
 	if n == "" {
 		return ""
 	}
-	// light_block 在 1.21 里拆成了 light_block_0 … light_block_15，
+	// light_block 在 1.21 里拆成了 light_block_0 ... light_block_15，
 	// 旧名 + 状态会被服务端判为不存在（实测 fill 直接 false）
 	if base, st := splitNameStates(n); base == "minecraft:light_block" || base == "light_block" {
 		if lvl, ok := lightLevelFromStates(st); ok {

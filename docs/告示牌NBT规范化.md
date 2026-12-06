@@ -6,7 +6,7 @@
 ## 为什么需要
 
 服务端会把 `SignTextColor` **归一成最近的染料色**。源文件里写纯红 `(255,0,0)`，
-导出回来变成红色染料 `(176,46,38)` —— 直接按 int32 比会误报「不同」。
+导出回来变成红色染料 `(176,46,38)` -- 直接按 int32 比会误报「不同」。
 
 以前的 `nbtdiff` / `signlist` 只看文字，不看颜色，所以这个问题一直没暴露，
 但只要开始比颜色就会误判。
@@ -25,8 +25,8 @@ RGBA 编解码        DecodeRGBA / EncodeRGBA
 ### 新旧格式兼容（照源码 Parse 的逻辑）
 
 ```
-根上有 IsWaxed  → 新格式：FrontText / BackText / IsWaxed
-根上没 IsWaxed  → 旧格式：Text / SignTextColor / IgnoreLighting 直接挂根上
+根上有 IsWaxed  -> 新格式：FrontText / BackText / IsWaxed
+根上没 IsWaxed  -> 旧格式：Text / SignTextColor / IgnoreLighting 直接挂根上
 ```
 
 ### 空文本重置（照源码行为）
@@ -43,7 +43,7 @@ RGBA 编解码        DecodeRGBA / EncodeRGBA
 1  22 2 3  正面=""     背面=""   正面色=-  背面色=-   cherry_standing_sign
 2  23 2 3  正面="永恒"  背面="爱"  正面色=3  背面色=3   birch_standing_sign
 3  24 2 3  正面="爱"   背面=""   正面色=8  背面色=-   oak_hanging_sign
-6  27 2 3  正面="永恒"  背面="[…"  正面色=2  背面色=3   bamboo_standing_sign
+6  27 2 3  正面="永恒"  背面="[..."  正面色=2  背面色=3   bamboo_standing_sign
 ```
 
 颜色编号：3=黑色 8=黄绿色 2=灰色 1=淡灰色（对应 DyePalette 下标）
@@ -63,7 +63,7 @@ func signSide(m map[string]any, side string) string {
 
 ```
 6 个单元测试全过：
-  TestNearestDye                  纯红→红色、纯白→白色、纯绿→黄绿色
+  TestNearestDye                  纯红->红色、纯白->白色、纯绿->黄绿色
   TestDecodeEncodeRoundtrip       RGBA 编解码往返
   TestParseSideNewFormat          新格式 + 空文本重置
   TestParseSideLegacyFormat       旧格式
@@ -75,9 +75,9 @@ func signSide(m map[string]any, side string) string {
 
 ```
 signlist sample5.mcworld 0 0 0
-  → 103 块告示牌，45 块带文字，颜色列正常输出
+  -> 103 块告示牌，45 块带文字，颜色列正常输出
 
 nbtdiff -src sample5 -dst sample5
-  → 告示牌总数 103 / 配对成功 103 / 带文字 45
-  → 物品 8850 / 带名 2092 / 带附魔 657（全部一致）
+  -> 告示牌总数 103 / 配对成功 103 / 带文字 45
+  -> 物品 8850 / 带名 2092 / 带附魔 657（全部一致）
 ```

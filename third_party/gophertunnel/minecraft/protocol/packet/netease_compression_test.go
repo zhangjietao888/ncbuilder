@@ -55,7 +55,7 @@ func TestNeteaseStreamRoundTrip(t *testing.T) {
 			}
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("往返测试超时（5 秒）—— 解压流死锁了")
+		t.Fatal("往返测试超时（5 秒）-- 解压流死锁了")
 	}
 }
 

@@ -135,7 +135,7 @@ func (err InvalidStringError) Error() string {
 
 // maximumNestingDepth 从 512 提到 4096：
 //
-// 实测 .schematic（赛博朋克城）里 TileEntities → Items 会一层层嵌套，
+// 实测 .schematic（赛博朋克城）里 TileEntities -> Items 会一层层嵌套，
 // 512 直接报 "maximum nesting depth of 512 was reached"，文件其实没问题。
 const maximumNestingDepth = 4096
 

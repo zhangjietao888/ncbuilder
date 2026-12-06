@@ -2,13 +2,13 @@ package netease
 
 // 网易租赁服在进服后会发三类 PyRpc 挑战，客户端必须应答，否则过一会儿就被断开：
 //
-//	服务器 → ["GetStartType",   [content], nil]
-//	客户端 → ["SetStartType",   [answer],  nil]
+//	服务器 -> ["GetStartType",   [content], nil]
+//	客户端 -> ["SetStartType",   [answer],  nil]
 //
-//	服务器 → ["GetMCPCheckNum", [a, [b]], nil]
-//	客户端 → ["SetMCPCheckNum", [answer],  nil]      （答案由验证服务器算，见下）
+//	服务器 -> ["GetMCPCheckNum", [a, [b]], nil]
+//	客户端 -> ["SetMCPCheckNum", [answer],  nil]      （答案由验证服务器算，见下）
 //
-//	服务器 → ["SetOwnerId", ...]                       （通知，无需回包）
+//	服务器 -> ["SetOwnerId", ...]                       （通知，无需回包）
 //
 // GetStartType 的 content 是 AES-128-CBC 密文：前 16 字节 IV，末字节高半字节做密钥
 // 下标，中间是密文。解出来的明文就是 SetStartType 要带的答案。

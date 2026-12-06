@@ -1,10 +1,10 @@
 package main
 
 // signopen（按操作者指定姿势）：
-//   1. /setblock <x> <y> <z> minecraft:standing_sign   —— 只用命令放
-//   2. /tp @s <x> <y-1> <z>                            —— 站到告示牌**正下方**一格
+//   1. /setblock <x> <y> <z> minecraft:standing_sign   -- 只用命令放
+//   2. /tp @s <x> <y-1> <z>                            -- 站到告示牌**正下方**一格
 //   3. 之后不再有任何传送
-//   4. 空手 → 点击告示牌（优先点底面 face=0，因为机器人在它正下方）→ 等 OpenSign
+//   4. 空手 -> 点击告示牌（优先点底面 face=0，因为机器人在它正下方）-> 等 OpenSign
 //   5. 拿到编辑会话后写 BlockActorData
 //
 // 用法：signopen <x> <y> <z> [文字]
@@ -37,25 +37,25 @@ func (a *App) cmdSignOpen(args []string) error {
 
 	ai := func(cmd string) {
 		if err := a.conn.SendAICommandRaw(cmd); err != nil {
-			fmt.Printf("  %s → %v\n", cmd, err)
+			fmt.Printf("  %s -> %v\n", cmd, err)
 		}
 		time.Sleep(400 * time.Millisecond)
 	}
 
-	// ① 放告示牌
+	// (1) 放告示牌
 	ai(fmt.Sprintf("/setblock %d %d %d minecraft:standing_sign", x, y, z))
 
-	// ② 站到正下方一格（只此一次传送）
+	// (2) 站到正下方一格（只此一次传送）
 	ai(fmt.Sprintf("/tp @s %d %d %d", x, y-1, z))
 	time.Sleep(600 * time.Millisecond)
 
-	// ③ 空手
+	// (3) 空手
 	if err := a.conn.ClearHandPub(); err != nil {
 		fmt.Println("  清空手持失败:", err)
 	}
 	time.Sleep(250 * time.Millisecond)
 
-	// ④ 点击告示牌：机器人在正下方，先点底面 face=0，再依次试其它面
+	// (4) 点击告示牌：机器人在正下方，先点底面 face=0，再依次试其它面
 	rtid, okID := blockmap.NEMCRuntimeID("minecraft:standing_sign")
 	fmt.Printf("  standing_sign rtid=%d（查到=%v），机器人站在 (%d,%d,%d)\n", rtid, okID, x, y-1, z)
 
@@ -76,7 +76,7 @@ func (a *App) cmdSignOpen(args []string) error {
 		fmt.Println("  六个面都试过，没有 OpenSign")
 	}
 
-	// ⑤ 写文本
+	// (5) 写文本
 	if text != "" {
 		m := dial.BuildSignNBTMap(int32(x), int32(y), int32(z), text, "")
 		if err := a.conn.SendRawBlockActorData(x, y, z, m); err != nil {

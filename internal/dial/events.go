@@ -40,22 +40,22 @@ type containerOpenEvent struct {
 // 为什么要按连接隔离：多机器人是同一个进程里的多个 Conn，用全局 map 会在
 // 同一块告示牌上互相抢事件。
 type connState struct {
-	// ── 朝向与位置同步（aim.go）──
+	// -- 朝向与位置同步（aim.go）--
 	aimMu      sync.Mutex
 	yaw, pitch float32
 	syncStop   chan struct{}
 	syncing    bool
 	tick       uint64
 
-	// ── 下行事件 ──
+	// -- 下行事件 --
 	mu   sync.Mutex
 	sign chan signOpenEvent
 	cont chan containerOpenEvent
 	isr  map[int32]chan protocol.ItemStackResponse
 
-	// windows 窗口 ID → 槽位 → 物品栈
+	// windows 窗口 ID -> 槽位 -> 物品栈
 	windows map[uint32]map[byte]protocol.ItemInstance
-	// winBlock 窗口 ID → 点开它时用的方块信息（容器 ID 靠它查）
+	// winBlock 窗口 ID -> 点开它时用的方块信息（容器 ID 靠它查）
 	winBlock map[uint32]containerTarget
 
 	// invVersion 背包快照版本号：每收到一次背包相关包就自增（点击前同步用）
@@ -67,7 +67,7 @@ type connState struct {
 	// reqID ItemStackRequest 的请求 ID 自增器
 	reqID int32
 
-	// signFront 告示牌坐标 → 「正面朝哪一面」的标定结果。
+	// signFront 告示牌坐标 -> 「正面朝哪一面」的标定结果。
 	// 服务端用 OpenSign.FrontSide 告诉我们这次点的是正面还是背面，
 	// 拿它反推朝向，比猜 facing_direction 的语义可靠。
 	signFront map[string]int32
@@ -129,11 +129,11 @@ func (c *Conn) dispatchInbound(pk packet.Packet) {
 	case *packet.MovePlayer:
 		// 服务端把我们传送过去（/tp 或服务端纠正位置）时必须回读坐标。
 		// 之前没接这个包，c.Position() 一直是旧值，点击事务里带的 Position 是错的，
-		// 服务端按「越距」静默丢弃 —— 表现为点了没反应。
+		// 服务端按「越距」静默丢弃 -- 表现为点了没反应。
 		gd := c.inner.GameData()
 		c.netLog("<- MovePlayer eid=%d(本机=%d) pos=%.1f %.1f %.1f mode=%d",
 			p.EntityRuntimeID, gd.EntityRuntimeID, p.Position.X(), p.Position.Y(), p.Position.Z(), p.Mode)
-		// 网易下 eid 可能和 StartGame 里的不一致，所以不再用它过滤——
+		// 网易下 eid 可能和 StartGame 里的不一致，所以不再用它过滤--
 		// 只要收到传送包就更新本地坐标（服务端从不给我们发别的实体的 MovePlayer）。
 		c.SetPosition(float64(p.Position.X()), float64(p.Position.Y()), float64(p.Position.Z()))
 	case *packet.InventoryContent:
@@ -195,7 +195,7 @@ func (c *Conn) dispatchInbound(pk packet.Packet) {
 			} else {
 				st.isrFail++
 			}
-			// 响应里带着「改完之后每个槽位的 netID」——后续请求必须用这个值，
+			// 响应里带着「改完之后每个槽位的 netID」--后续请求必须用这个值，
 			// 否则服务端会判 InvalidItemNetId 直接拒。
 			if r.Status == protocol.ItemStackResponseStatusOK {
 				for _, ci := range r.ContainerInfo {
@@ -241,10 +241,10 @@ func windowGuard(m map[uint32]map[byte]protocol.ItemInstance, windowID uint32) m
 	return w
 }
 
-// responseWindow ItemStackResponse 里的协议容器 ID → 本地窗口 ID。
+// responseWindow ItemStackResponse 里的协议容器 ID -> 本地窗口 ID。
 //
 // 为什么要映射：响应里的 ContainerInfo 用**协议容器名**（12 = 随身背包、
-// 7 = 箱子…），和 ContainerOpen 给的窗口 ID 不是一回事。把箱子的槽位记到
+// 7 = 箱子...），和 ContainerOpen 给的窗口 ID 不是一回事。把箱子的槽位记到
 // 窗口 0（随身背包）上会污染背包快照，之后 prepareItem 的 netID 判断就全错。
 //
 // 先按「已打开的窗口」匹配，再退回随身背包；认不出来就返回 false（宁可不记）。
@@ -264,7 +264,7 @@ func responseWindow(st *connState, containerID byte) (uint32, bool) {
 // setSlotLocal 直接改本地槽位记录。
 //
 // 用途：命令通道（replaceitem / clear）不推回执，本地快照会停留在旧值，
-// 而 heldStack() 之类的判断又依赖它 —— 发完命令就地更新，避免「手上还以为有东西」。
+// 而 heldStack() 之类的判断又依赖它 -- 发完命令就地更新，避免「手上还以为有东西」。
 func (c *Conn) setSlotLocal(windowID uint32, slot byte, it protocol.ItemInstance) {
 	st := c.state()
 	st.mu.Lock()
@@ -305,7 +305,7 @@ func (c *Conn) interactCounters() (opened, closed, isrOK, isrFail int) {
 	return st.openCount, st.closeCount, st.isrOK, st.isrFail
 }
 
-// lastConnPtr 当前连接（包级）—— 背包跟踪器这类没有 *Conn 的地方用它拿连接
+// lastConnPtr 当前连接（包级）-- 背包跟踪器这类没有 *Conn 的地方用它拿连接
 var lastConnPtr atomic.Pointer[Conn]
 
 // selfConn 返回当前连接，没有则 nil

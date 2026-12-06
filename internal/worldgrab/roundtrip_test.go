@@ -7,10 +7,10 @@ import (
 	"nc/internal/mcworld"
 )
 
-// TestWriteReadRoundTrip 解出来的方块 → mcworld.Write → mcworld.Read 能原样读回来。
+// TestWriteReadRoundTrip 解出来的方块 -> mcworld.Write -> mcworld.Read 能原样读回来。
 //
 // 这一段覆盖导出链路里除了网络请求以外的全部环节：
-// 子区块解码 → 世界坐标偏移 → 写 .mcworld → 读回。
+// 子区块解码 -> 世界坐标偏移 -> 写 .mcworld -> 读回。
 func TestWriteReadRoundTrip(t *testing.T) {
 	cells := solidCells(0)
 	// 16³ 里摆几个已知方块（含状态）

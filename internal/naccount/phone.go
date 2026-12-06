@@ -4,9 +4,9 @@ package naccount
 //
 // 三步：
 //
-//	① get_sms     发短信验证码
-//	② verify_sms  校验验证码 → 拿到 ticket
-//	③ finish      用 ticket 换 user（新手机号在这一步自动建号）
+//	(1) get_sms     发短信验证码
+//	(2) verify_sms  校验验证码 -> 拿到 ticket
+//	(3) finish      用 ticket 换 user（新手机号在这一步自动建号）
 //
 // 所以「注册」和「登录」是同一条链路：新号 = 注册，老号 = 登录。
 

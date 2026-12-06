@@ -15,7 +15,7 @@ import (
 //	pushsign <名字> <x> <y> <z> <正面文字> [背面文字]
 //
 // 这条路绕开点击交互：结构里直接带 block_entity_data（FrontText），
-// 服务端 /structure load 时会连 NBT 一起还原 —— 已被「/structure save 你的1122 → load 到别处」验证可行。
+// 服务端 /structure load 时会连 NBT 一起还原 -- 已被「/structure save 你的1122 -> load 到别处」验证可行。
 func (a *App) cmdPushSign(args []string) error {
 	if len(args) < 5 {
 		return fmt.Errorf("用法：pushsign <名字> <x> <y> <z> <正面文字> [背面文字]")
@@ -35,7 +35,7 @@ func (a *App) cmdPushSign(args []string) error {
 		back = args[5]
 	}
 
-	// 1×1×1 的结构：一块立式告示牌 + 方块实体数据（FrontText/BackText）
+	// 1x1x1 的结构：一块立式告示牌 + 方块实体数据（FrontText/BackText）
 	tmpl := dial.StructTemplate{
 		Size: [3]int32{1, 1, 1},
 		Blocks: map[[3]int32]dial.StructBlock{
@@ -57,7 +57,7 @@ func (a *App) cmdPushSign(args []string) error {
 		},
 	}
 	p := protocol.BlockPos{int32(pos[0]), int32(pos[1]), int32(pos[2])}
-	fmt.Printf("  推送结构 %s（1×1×1 告示牌，正=%q）…\n", name, front)
+	fmt.Printf("  推送结构 %s（1x1x1 告示牌，正=%q）...\n", name, front)
 	if err := a.conn.PushStructure(name, p, tmpl); err != nil {
 		return err
 	}

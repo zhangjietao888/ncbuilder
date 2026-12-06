@@ -1,11 +1,11 @@
 package dial
 
-// 容器填充 —— 带「物品改名 / 附魔」的正规链路。
+// 容器填充 -- 带「物品改名 / 附魔」的正规链路。
 //
 // 为什么 replaceitem 不够
 // ----------------------
 // `replaceitem block <x> <y> <z> slot.container <槽> <物品> <数量> <数据值>` 只写
-// 「物品名 + 数量 + 数据值」，**没有任何 NBT 参数** —— 服务端也不接受组件语法
+// 「物品名 + 数量 + 数据值」，**没有任何 NBT 参数** -- 服务端也不接受组件语法
 // （实测 {"minecraft:custom_name":...} 无回执）。所以改名 / 附魔永远丢。
 //
 // 官方客户端怎么做的
@@ -13,12 +13,12 @@ package dial
 //
 //	改名：铁砧窗口 + ItemStackRequest
 //	      背包槽 --Take--> 铁砧输入槽（容器 0 / 槽 1）
-//	      CraftRecipeOptional(FilterStrings=[新名字]) + Consume(输入槽) + Place(产出槽 60/50 → 背包槽)
+//	      CraftRecipeOptional(FilterStrings=[新名字]) + Consume(输入槽) + Place(产出槽 60/50 -> 背包槽)
 //	      （cmd/anvil/main.go 已在本服跑通过这条链路）
 //	附魔：/enchant @s <附魔数字 ID> <等级>，对**手持**物品生效；
 //	      数字 ID 与 NBT 里 tag.ench[].id 是同一套编号，直接透传
-//	放进容器：右键容器拿窗口 ID（ContainerOpen）→
-//	      ItemStackRequest Place（背包槽 → 容器槽，容器 ID 按方块种类查）→ ContainerClose
+//	放进容器：右键容器拿窗口 ID（ContainerOpen）->
+//	      ItemStackRequest Place（背包槽 -> 容器槽，容器 ID 按方块种类查）-> ContainerClose
 //	      物品带着改名 / 附魔后的 NBT 一起过去
 //
 // 物品从哪来：`give @s <物品> <数量> <数据值>`。**必须用 give**：
@@ -85,7 +85,7 @@ type ContainerItem struct {
 // needsRename 这件物品是否需要走铁砧
 func (it ContainerItem) needsRename() bool { return strings.TrimSpace(it.CustomName) != "" }
 
-// enchantByName 附魔名 → 数字 ID（Bedrock 0 基编号，与 NBT 的 tag.ench[].id 一致）
+// enchantByName 附魔名 -> 数字 ID（Bedrock 0 基编号，与 NBT 的 tag.ench[].id 一致）
 var enchantByName = map[string]int{
 	"protection": 0, "fire_protection": 1, "feather_falling": 2, "blast_protection": 3,
 	"projectile_protection": 4, "thorns": 5, "respiration": 6, "depth_strider": 7,
@@ -113,7 +113,7 @@ func enchantID(key string) (int, bool) {
 	return 0, false
 }
 
-// containerIDOf 方块名 → 协议容器 ID（ItemStackRequest 里定位槽位用）
+// containerIDOf 方块名 -> 协议容器 ID（ItemStackRequest 里定位槽位用）
 func containerIDOf(blockName string) byte {
 	base := strings.TrimPrefix(blockName, "minecraft:")
 	if i := strings.IndexAny(base, "[ "); i >= 0 {
@@ -171,15 +171,15 @@ func parseBlockTarget(name string) containerTarget {
 	return t
 }
 
-// ── 窗口 ─────────────────────────────────────────────────────────
+// -- 窗口 ---------------------------------------------------------
 
 // OpenContainer 右键点开 (pos) 处的容器，返回服务端分配的窗口 ID。
 //
 // 内部先把自己摆到方块旁对准（服务端要校验视线与触及距离），再走官方的
-// 「按下 → 交互 → 抬起」点击，等 ContainerOpen。每次 1.5s，最多 5 次，换面试。
+// 「按下 -> 交互 -> 抬起」点击，等 ContainerOpen。每次 1.5s，最多 5 次，换面试。
 //
 // target 可选：传了就能填准 BlockRuntimeID（按状态区分的运行时 ID）
-// 与容器 ID（箱子 7 / 木桶 58 / 潜影盒 30 …）。
+// 与容器 ID（箱子 7 / 木桶 58 / 潜影盒 30 ...）。
 func (c *Conn) OpenContainer(pos protocol.BlockPos, target ...containerTarget) (uint32, error) {
 	if c.Dead() {
 		return 0, fmt.Errorf("连接已断开")
@@ -279,7 +279,7 @@ func (c *Conn) containerIDForWindow(windowID uint32) byte {
 	return containerIDOf(t.Name)
 }
 
-// ── ItemStackRequest 基础件 ───────────────────────────────────────
+// -- ItemStackRequest 基础件 ---------------------------------------
 
 // nextRequestID 取一个 ItemStackRequest 的请求 ID（服务端按它回包）
 func (c *Conn) nextRequestID() int32 {
@@ -303,7 +303,7 @@ func sri(container, slot byte, netID int32) protocol.StackRequestSlotInfo {
 // takeAction / placeAction 构造转移类动作。
 //
 // gophertunnel 的 transferStackRequestAction 是未导出结构体，复合字面量里不能写
-// 提升字段（Count/Source/Destination），只能先建空结构再赋值 —— 与
+// 提升字段（Count/Source/Destination），只能先建空结构再赋值 -- 与
 // cmd/anvil/main.go 里的写法一致。
 func takeAction(count byte, from, to protocol.StackRequestSlotInfo) *protocol.TakeStackRequestAction {
 	a := &protocol.TakeStackRequestAction{}
@@ -364,7 +364,7 @@ func (c *Conn) moveStack(count byte, src, dst protocol.StackRequestSlotInfo) (pr
 	}, stackReqTimeout)
 }
 
-// ── 取物 / 附魔 / 改名 ───────────────────────────────────────────
+// -- 取物 / 附魔 / 改名 -------------------------------------------
 
 // giveItem 用 give 拿物品（只有 give 会带真实 StackNetworkID）
 func (c *Conn) giveItem(name string, count, data int) error {
@@ -513,7 +513,7 @@ func (c *Conn) prepareItem(it ContainerItem, anvilWin uint32) (byte, protocol.It
 
 	if it.needsRename() {
 		if anvilWin == 0 {
-			return 0, protocol.ItemInstance{}, fmt.Errorf("需要改名但没有打开的铁砧窗口（%s → %q）", it.Name, it.CustomName)
+			return 0, protocol.ItemInstance{}, fmt.Errorf("需要改名但没有打开的铁砧窗口（%s -> %q）", it.Name, it.CustomName)
 		}
 		renamed, err := c.renameInAnvil(anvilWin, slot, inst, it.CustomName)
 		if err != nil {
@@ -543,13 +543,13 @@ func instFromResponse(resp protocol.ItemStackResponse, slot byte, fallback proto
 //
 // 包序（与 cmd/anvil/main.go 在本服验证过的一致）：
 //
-//	#1 Take  背包槽 → 铁砧输入槽（容器 0 / 槽 1）
+//	#1 Take  背包槽 -> 铁砧输入槽（容器 0 / 槽 1）
 //	#2 CraftRecipeOptional(RecipeNetworkID=0, FilterStringIndex=0)
-//	   + Consume(铁砧输入槽) + Place(产出槽 60/50 → 背包槽)
+//	   + Consume(铁砧输入槽) + Place(产出槽 60/50 -> 背包槽)
 //	   FilterStrings = [新名字]
 func (c *Conn) renameInAnvil(anvilWin uint32, slot byte, inst protocol.ItemInstance, name string) (protocol.ItemInstance, error) {
 	count := byte(inst.Stack.Count)
-	// #1 背包 → 铁砧输入槽
+	// #1 背包 -> 铁砧输入槽
 	if _, err := c.stackRequest(protocol.ItemStackRequest{
 		RequestID: c.nextRequestID(),
 		Actions: []protocol.StackRequestAction{
@@ -582,7 +582,7 @@ func (c *Conn) renameInAnvil(anvilWin uint32, slot byte, inst protocol.ItemInsta
 					Source: sri(contAnvilInput, anvilInputSlot, inAnvil.StackNetworkID),
 				},
 			},
-			// 产出槽的 netID 用本次请求 ID —— 与官方客户端 / PhoenixBuilder 一致
+			// 产出槽的 netID 用本次请求 ID -- 与官方客户端 / PhoenixBuilder 一致
 			placeAction(byte(inAnvil.Stack.Count),
 				sri(contCreatedOutput, createdOutputSlot, reqID),
 				sri(contInventory, slot, 0)),
@@ -594,11 +594,11 @@ func (c *Conn) renameInAnvil(anvilWin uint32, slot byte, inst protocol.ItemInsta
 	}
 	out := instFromResponse(resp, slot, inAnvil)
 	out.Stack.Count = uint16(count)
-	c.netLog("铁砧改名完成：槽 %d → %q（netID=%d）", slot, name, out.StackNetworkID)
+	c.netLog("铁砧改名完成：槽 %d -> %q（netID=%d）", slot, name, out.StackNetworkID)
 	return out, nil
 }
 
-// ── 摆放阶段 ─────────────────────────────────────────────────────
+// -- 摆放阶段 -----------------------------------------------------
 
 // putStack 把背包 slot 处的物品放进容器槽 containerSlot
 func (c *Conn) putStack(windowID uint32, containerSlot int, slot byte, inst protocol.ItemInstance) error {
@@ -618,11 +618,11 @@ func (c *Conn) putStack(windowID uint32, containerSlot int, slot byte, inst prot
 	return nil
 }
 
-// ── 对外：单件 ───────────────────────────────────────────────────
+// -- 对外：单件 ---------------------------------------------------
 
 // PutItem 把一件（可改名 / 可附魔的）物品放进指定容器的指定槽。
 //
-// 链路：give 取物 →（有附魔）/enchant →（有自定义名）铁砧改名 → ItemStackRequest Place。
+// 链路：give 取物 ->（有附魔）/enchant ->（有自定义名）铁砧改名 -> ItemStackRequest Place。
 // 需要改名时会在容器 / 机器人上方临时搭一个铁砧（见 anvilSpot），用完拆掉。
 func (c *Conn) PutItem(windowID uint32, slot int, itemName string, count int, customName string, enchants map[string]int) error {
 	it := ContainerItem{
@@ -664,14 +664,14 @@ func (c *Conn) putContainerItem(windowID uint32, it ContainerItem, near protocol
 	return c.putStack(windowID, it.Slot, slot, inst)
 }
 
-// ── 对外：整容器 ─────────────────────────────────────────────────
+// -- 对外：整容器 -------------------------------------------------
 
 // FillContainer 把一批物品填进 (pos) 处的容器。
 //
 // 分批（每批 fillBatch 件）来做，每批只在开头开一次铁砧、一次容器：
 //
-//	阶段一：clear → 开铁砧 → 逐件 give/附魔/改名（改名后的先塞进背包 9..35）
-//	阶段二：开容器 → 逐件 Place（背包槽 → 容器槽）
+//	阶段一：clear -> 开铁砧 -> 逐件 give/附魔/改名（改名后的先塞进背包 9..35）
+//	阶段二：开容器 -> 逐件 Place（背包槽 -> 容器槽）
 //
 // 这样 27 格的箱子只需要 2 次开窗点击，而不是每件物品两次。
 func (c *Conn) FillContainer(pos protocol.BlockPos, blockName string, items []ContainerItem) error {
@@ -709,7 +709,7 @@ func (c *Conn) FillContainer(pos protocol.BlockPos, blockName string, items []Co
 // fillBatchAt 处理一批（≤ fillBatch 件）
 func (c *Conn) fillBatchAt(pos protocol.BlockPos, target containerTarget, batch []ContainerItem) error {
 	// 阶段一：需要改名的先统一改名，塞进背包 9..35（把热栏 0 空出来给下一件 give）
-	held := make(map[int]byte, len(batch)) // 批内下标 → 背包槽
+	held := make(map[int]byte, len(batch)) // 批内下标 -> 背包槽
 	stacks := make(map[int]protocol.ItemInstance, len(batch))
 	needRename := false
 	for _, it := range batch {
@@ -778,7 +778,7 @@ func (c *Conn) fillBatchAt(pos protocol.BlockPos, target containerTarget, batch 
 	return nil
 }
 
-// ── 临时铁砧 ─────────────────────────────────────────────────────
+// -- 临时铁砧 -----------------------------------------------------
 
 // anvilOffset 临时铁砧搭在容器上方多少格（默认 30，避开建筑本体）
 func anvilOffset() int32 {
@@ -837,9 +837,9 @@ func (c *Conn) openAnvil(near protocol.BlockPos) (uint32, func(), error) {
 	return win, cleanup, nil
 }
 
-// ── 排障 ─────────────────────────────────────────────────────────
+// -- 排障 ---------------------------------------------------------
 
-// stackStatusName ItemStackResponse 的状态码 → 人话（只列常见的）
+// stackStatusName ItemStackResponse 的状态码 -> 人话（只列常见的）
 func stackStatusName(code uint8) string {
 	switch code {
 	case protocol.ItemStackResponseStatusOK:
@@ -880,11 +880,11 @@ func describeActions(actions []protocol.StackRequestAction) string {
 	for _, a := range actions {
 		switch v := a.(type) {
 		case *protocol.TakeStackRequestAction:
-			parts = append(parts, fmt.Sprintf("Take(%d,%d/%d→%d/%d)",
+			parts = append(parts, fmt.Sprintf("Take(%d,%d/%d->%d/%d)",
 				v.Count, v.Source.Container.ContainerID, v.Source.Slot,
 				v.Destination.Container.ContainerID, v.Destination.Slot))
 		case *protocol.PlaceStackRequestAction:
-			parts = append(parts, fmt.Sprintf("Place(%d,%d/%d→%d/%d)",
+			parts = append(parts, fmt.Sprintf("Place(%d,%d/%d->%d/%d)",
 				v.Count, v.Source.Container.ContainerID, v.Source.Slot,
 				v.Destination.Container.ContainerID, v.Destination.Slot))
 		case *protocol.ConsumeStackRequestAction:

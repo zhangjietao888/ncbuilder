@@ -2,7 +2,7 @@
 //
 // 标准 Bedrock 客户端连到租赁服之后，还有一段官方协议里没有的握手：
 // 一串走 PyRpc 通道的包。少发包会被踢或卡在加载页；其中最关键的一个
-// 是 ClientLoadAddonsFinishedFromGac —— 它触发服务端的 MCP（附加内容）校验。
+// 是 ClientLoadAddonsFinishedFromGac -- 它触发服务端的 MCP（附加内容）校验。
 //
 // 本包只做两件事：
 //
@@ -36,7 +36,7 @@ type Step struct {
 
 // Sequence 返回进服后的 PyRpc 握手序列。
 //
-// skipMCP=true 时省略 ClientLoadAddonsFinishedFromGac —— 这是跳过 MCP 校验的
+// skipMCP=true 时省略 ClientLoadAddonsFinishedFromGac -- 这是跳过 MCP 校验的
 // 技术手段：服务端把该包当可选能力，缺了按「无 mod 客户端」处理。
 func Sequence(skipMCP bool) []Step {
 	seq := []Step{

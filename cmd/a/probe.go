@@ -3,7 +3,7 @@ package main
 // probe 命令：判定「点击告示牌之后服务端回了什么包」。
 //
 // 为什么放在 REPL 里：租赁服同一个账号只允许一个会话，而且 world-enter 给的地址
-// 授权窗口很短 —— 想「点一下看回包」最稳的办法是复用已经连着的那条会话，
+// 授权窗口很短 -- 想「点一下看回包」最稳的办法是复用已经连着的那条会话，
 // 而不是另开一个进程重新登录（会被当成第二个会话掐掉）。
 //
 // 用法（REPL 里）：
@@ -13,9 +13,9 @@ package main
 //	probe <x> <y> <z> --text-file 路径 同上，文字从 UTF-8 文件读
 //
 // 判定要点：
-//   - 出现 OpenSign(303)  → 点击姿势对，服务端打开了告示牌编辑器
-//   - 没有 OpenSign       → 服务端没认这次点击（视角 / 距离 / 手持物品 / 权限）
-//   - 出现 ItemStackResponse(148) / ContainerOpen(46) → 点击被当成别的交互处理了
+//   - 出现 OpenSign(303)  -> 点击姿势对，服务端打开了告示牌编辑器
+//   - 没有 OpenSign       -> 服务端没认这次点击（视角 / 距离 / 手持物品 / 权限）
+//   - 出现 ItemStackResponse(148) / ContainerOpen(46) -> 点击被当成别的交互处理了
 //
 // 原始字节：NC_GRAB_RAW=<目录> 时，sent_actor_*.bin（我们发出去的）
 // 与 actor_*.bin（服务端推回来的）会成对落在该目录，可直接比对文字有没有被存。
@@ -154,7 +154,7 @@ func (a *App) cmdProbe(args []string) error {
 			if b.Len() > 0 {
 				b.WriteString("  ")
 			}
-			b.WriteString(fmt.Sprintf("%s×%d", probeName(e.id), e.n))
+			b.WriteString(fmt.Sprintf("%sx%d", probeName(e.id), e.n))
 		}
 		fmt.Printf("  [%s] 收到：%s\n", tag, b.String())
 		return cp
@@ -193,9 +193,9 @@ func (a *App) cmdProbe(args []string) error {
 	time.Sleep(time.Duration(waitMS) * time.Millisecond)
 	got := dump("ClickBlock 之后 2.5s")
 	if got[packet.IDOpenSign] > 0 {
-		fmt.Println("  服务端回了 OpenSign —— 点击姿势是对的，编辑器被打开了")
+		fmt.Println("  服务端回了 OpenSign -- 点击姿势是对的，编辑器被打开了")
 	} else {
-		fmt.Println("  服务端没有回 OpenSign —— 这次点击没被当成「打开告示牌编辑器」")
+		fmt.Println("  服务端没有回 OpenSign -- 这次点击没被当成「打开告示牌编辑器」")
 	}
 
 	if doEdit {
@@ -239,7 +239,7 @@ func (a *App) cmdProbe(args []string) error {
 				fmt.Println("  已退回直发 BlockActorData（NBT 带文字）")
 			}
 		} else {
-			fmt.Println("  EditSignSide 成功（OpenSign → BlockActorData 走完）")
+			fmt.Println("  EditSignSide 成功（OpenSign -> BlockActorData 走完）")
 		}
 		time.Sleep(2000 * time.Millisecond)
 		dump("写入之后 2s")

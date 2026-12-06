@@ -1,14 +1,14 @@
 package auth
 
-// 登录链：两截 ES384 JWT，把「客户端公钥 ↔ uid ↔ 服号」绑在一起。
+// 登录链：两截 ES384 JWT，把「客户端公钥 <-> uid <-> 服号」绑在一起。
 //
 // 为什么自己签而不是向微软/网易要
 // ------------------------------
 // 租赁服校验登录链只做三件事：
 //
-//	① 验 t1 签名
-//	② 验 t2 签名
-//	③ 比对 t2.identityPublicKey 与 Login 包里客户端声明的公钥
+//	(1) 验 t1 签名
+//	(2) 验 t2 签名
+//	(3) 比对 t2.identityPublicKey 与 Login 包里客户端声明的公钥
 //
 // 它不会联网回源确认「这条链是不是官方签的」。所以只要能签出结构正确、
 // 签名自洽的链，就能通过。
@@ -17,12 +17,12 @@ package auth
 // ----------------
 //	t1  iss=NetEase  identityPublicKey=<签发方公钥>           自证
 //	t2  iss=NetEase  identityPublicKey=<客户端公钥>
-//	                 extraData={uid, displayName, netease_sid, XUID, identity, …}
+//	                 extraData={uid, displayName, netease_sid, XUID, identity, ...}
 //
 // 两个必须记住的实现细节：
 //
-//	· ES384 的 JWT 签名是 r‖s 各 48 字节直接拼接，不是 DER
-//	· extraData.uid 必须是**数字**，发成字符串会被拒
+//	. ES384 的 JWT 签名是 r||s 各 48 字节直接拼接，不是 DER
+//	. extraData.uid 必须是**数字**，发成字符串会被拒
 
 import (
 	"crypto/ecdsa"
@@ -76,7 +76,7 @@ func b64url(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
 
 // SignJWT 生成 ES384 JWT。
 //
-// 签名格式：r‖s 各 48 字节直接拼接 —— 不是 DER SEQUENCE。
+// 签名格式：r||s 各 48 字节直接拼接 -- 不是 DER SEQUENCE。
 func SignJWT(payload map[string]any, key *ecdsa.PrivateKey, x5u string) (string, error) {
 	header := map[string]any{"alg": "ES384", "typ": "JWT", "x5u": x5u}
 	hb, err := json.Marshal(header)
@@ -135,8 +135,8 @@ func VerifyJWT(token string, pub *ecdsa.PublicKey) (map[string]any, error) {
 
 // BuildChain 签一条登录链。
 //
-// serverID 非空 → netease_sid = "<serverID>:RentalGame"（租赁服）
-// serverID 为空 → netease_sid = "<uid>:NetworkGame"（网络服）
+// serverID 非空 -> netease_sid = "<serverID>:RentalGame"（租赁服）
+// serverID 为空 -> netease_sid = "<uid>:NetworkGame"（网络服）
 func BuildChain(key *ecdsa.PrivateKey, id Identity) (*Chain, error) {
 	pub, err := PublicKeyB64(key)
 	if err != nil {
@@ -198,7 +198,7 @@ func BuildChain(key *ecdsa.PrivateKey, id Identity) (*Chain, error) {
 	return &Chain{Tokens: []string{t1, t2}, PublicKey: pub, ClientKey: key}, nil
 }
 
-// JSON 返回 {"chain":["t1","t2"]} —— 客户端要原样塞进 Login 包的格式
+// JSON 返回 {"chain":["t1","t2"]} -- 客户端要原样塞进 Login 包的格式
 func (c *Chain) JSON() (string, error) {
 	b, err := json.Marshal(map[string]any{"chain": c.Tokens})
 	if err != nil {

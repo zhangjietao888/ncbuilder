@@ -1,4 +1,4 @@
-// nbtdiff —— 源 .mcworld 与导出 .mcworld 的方块实体逐条对比。
+// nbtdiff -- 源 .mcworld 与导出 .mcworld 的方块实体逐条对比。
 //
 // 只读，不改任何东西。比对三样东西：
 //
@@ -141,7 +141,7 @@ func lessKey(a, b [3]int) bool {
 // signSide 取某一侧的文字。
 //
 // 现在统一走 internal/signnbt：那边兼容新旧两种格式，
-// 并且照源码处理了「空文本 → 重置颜色/发光」的情况。
+// 并且照源码处理了「空文本 -> 重置颜色/发光」的情况。
 func signSide(m map[string]any, side string) string {
 	if m == nil {
 		return ""
@@ -275,7 +275,7 @@ func main() {
 	srcPath := fs.String("src", "", "源 mcworld")
 	dstPath := fs.String("dst", "", "导出 mcworld")
 	dump := fs.Int("dump", 0, "打印前 N 条方块实体原始结构（0 不打印）")
-	dumpKind := fs.String("dumpkind", "", "只 dump 这一类（container / sign / Chest / Sign …）")
+	dumpKind := fs.String("dumpkind", "", "只 dump 这一类（container / sign / Chest / Sign ...）")
 	keys := fs.Bool("keys", false, "统计源存档里容器物品 NBT 的键路径（排查用）")
 	jsonOut := fs.String("json", "", "把汇总数字写到 JSON 文件")
 	verbose := fs.Bool("v", false, "打印逐条差异（最多 40 条）")
@@ -321,7 +321,7 @@ func main() {
 	}
 
 	off := detectOffset(src, dst)
-	fmt.Printf("坐标平移量（源 → 导出）：(%d,%d,%d)\n\n", off[0], off[1], off[2])
+	fmt.Printf("坐标平移量（源 -> 导出）：(%d,%d,%d)\n\n", off[0], off[1], off[2])
 
 	// ---- 告示牌 ----
 	var signs []signPair
@@ -464,11 +464,11 @@ func main() {
 	fmt.Println("== 容器物品 ==")
 	fmt.Printf("  源容器（含 Items）%d 个，配对 %d 个，整块没出现在导出里 %d 个\n",
 		len(conts), len(conts)-disappeared, disappeared)
-	fmt.Printf("  物品件数：源 %d  →  导出 %d\n", srcItems, dstItems)
-	fmt.Printf("  含自定义名的容器：源 %d  →  导出仍含 %d\n", contCustomSrc, contCustomOK)
-	fmt.Printf("  含附魔的容器：    源 %d  →  导出仍含 %d\n", contEnchSrc, contEnchOK)
-	fmt.Printf("  带名物品件数：    源 %d  →  导出 %d\n", srcItemCustom, dstItemCustom)
-	fmt.Printf("  带附魔物品件数：  源 %d  →  导出 %d\n", srcItemEnch, dstItemEnch)
+	fmt.Printf("  物品件数：源 %d  ->  导出 %d\n", srcItems, dstItems)
+	fmt.Printf("  含自定义名的容器：源 %d  ->  导出仍含 %d\n", contCustomSrc, contCustomOK)
+	fmt.Printf("  含附魔的容器：    源 %d  ->  导出仍含 %d\n", contEnchSrc, contEnchOK)
+	fmt.Printf("  带名物品件数：    源 %d  ->  导出 %d\n", srcItemCustom, dstItemCustom)
+	fmt.Printf("  带附魔物品件数：  源 %d  ->  导出 %d\n", srcItemEnch, dstItemEnch)
 	if len(customLosses) > 0 {
 		fmt.Println("  丢名的容器样本：")
 		for _, s := range customLosses {
@@ -496,7 +496,7 @@ func main() {
 	}
 	fmt.Println()
 	fmt.Println("== 命令方块（基线） ==")
-	fmt.Printf("  源 %d 个 → 导出 %d 个\n", srcCmd, dstCmd)
+	fmt.Printf("  源 %d 个 -> 导出 %d 个\n", srcCmd, dstCmd)
 
 	if *jsonOut != "" {
 		rep := map[string]any{
@@ -623,7 +623,7 @@ func reportItemKeys(src []unit) {
 			continue
 		}
 		if len(v) > 120 {
-			v = v[:120] + "…"
+			v = v[:120] + "..."
 		}
 		fmt.Printf("  %-20s %s\n", k, v)
 	}
@@ -690,7 +690,7 @@ func pretty(v any, depth int) string {
 		b.WriteString(pad + "}")
 	case []any:
 		if len(t) > 4 {
-			b.WriteString(fmt.Sprintf("[%d 项] %s…", len(t), pretty(t[0], depth+1)))
+			b.WriteString(fmt.Sprintf("[%d 项] %s...", len(t), pretty(t[0], depth+1)))
 			return b.String()
 		}
 		b.WriteString("[\n")

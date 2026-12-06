@@ -13,7 +13,7 @@ package netease
 //	["S2CHeartBeat", [{"is_64": nil, "t": <int>, "is_android": nil}], nil]
 //
 // 心跳决定会不会被踢：服务端周期性发 S2CHeartBeat，客户端必须回一条
-// C2SHeartBeat。不回 → 过一会儿收到
+// C2SHeartBeat。不回 -> 过一会儿收到
 // Disconnect(reason=110, message="netease.report.kick.hint")。
 //
 // 回包的形状这里选择「照抄原结构、只改消息名」：网易的字段会随版本增减，
@@ -109,8 +109,8 @@ func msgName(v any) string {
 
 // HeartbeatReply 判断是否为心跳请求，并生成回包。
 //
-// 只改消息名：S2CHeartBeat → C2SHeartBeat，其余字段原样带回。
-// 编码走标准 PyRpc（msgpack + 尾部 operationType），operationType 用 Send 常量 ——
+// 只改消息名：S2CHeartBeat -> C2SHeartBeat，其余字段原样带回。
+// 编码走标准 PyRpc（msgpack + 尾部 operationType），operationType 用 Send 常量 --
 // 之前粗暴地"原样回显"会漏掉那 4 字节，服务端不认。
 func HeartbeatReply(payload []byte) (reply []byte, isHeartbeat bool, err error) {
 	mp, _, err := DecodePyRpc(payload)

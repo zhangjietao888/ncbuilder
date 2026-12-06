@@ -1,14 +1,14 @@
 package main
 
 // testsignhere：在指定（或脚下）位置摆一块告示牌并写入文字，
-// 用来验证「导入通道（SendBlockNBT → BlockActorData）能不能写告示牌文字」。
+// 用来验证「导入通道（SendBlockNBT -> BlockActorData）能不能写告示牌文字」。
 //
 // 关键教训（2026-12-03 实测）：
-//   · tp 在**服务端**生效，但本地 Position() 不一定跟着变。
-//     于是 NBT 被写到旧坐标的方块上 → 服务端找不到方块 → 整条丢弃 → 文字为空。
-//   · 所以这里支持显式给坐标，并在 tp 后同步本地位置（SetPosition），
+//   . tp 在**服务端**生效，但本地 Position() 不一定跟着变。
+//     于是 NBT 被写到旧坐标的方块上 -> 服务端找不到方块 -> 整条丢弃 -> 文字为空。
+//   . 所以这里支持显式给坐标，并在 tp 后同步本地位置（SetPosition），
 //     保证「放方块」与「写 NBT」用的是同一个坐标。
-//   · 另外 setblock 必须落在**已加载区块**：空地（未加载）会静默失败。
+//   . 另外 setblock 必须落在**已加载区块**：空地（未加载）会静默失败。
 
 import (
 	"fmt"
@@ -65,7 +65,7 @@ func (a *App) cmdTestSignHere(args []string) error {
 
 	fmt.Printf("  目标方块 (%d,%d,%d)，文字=%q\n", x, y, z, text)
 
-	// ① 摆方块（AI 命令通道，相对坐标对当前服务端位置生效）
+	// (1) 摆方块（AI 命令通道，相对坐标对当前服务端位置生效）
 	if explicit {
 		if err := a.conn.SendAICommandRaw(fmt.Sprintf("/setblock %d %d %d minecraft:standing_sign", x, y, z)); err != nil {
 			fmt.Println("  发 AI setblock 失败:", err)
@@ -77,7 +77,7 @@ func (a *App) cmdTestSignHere(args []string) error {
 	}
 	time.Sleep(800 * time.Millisecond)
 
-	// ② 写方块实体 NBT（坐标必须与 ① 完全一致，否则服务端丢弃）
+	// (2) 写方块实体 NBT（坐标必须与 (1) 完全一致，否则服务端丢弃）
 	m := dial.BuildSignNBTMap(int32(x), int32(y), int32(z), text, "")
 	// TextOwner 实验：服务端能建出 FrontText 结构但把 Text 清空，
 	// 怀疑它按 TextOwner 校验作者身份。用 NC_SIGN_OWNER 覆盖两面的 TextOwner。
@@ -100,16 +100,16 @@ func (a *App) cmdTestSignHere(args []string) error {
 	}, x, y, z); err != nil {
 		return fmt.Errorf("SendBlockNBT 失败: %w", err)
 	}
-	fmt.Println("  已写入告示牌 NBT，等服务端回声…")
+	fmt.Println("  已写入告示牌 NBT，等服务端回声...")
 	time.Sleep(1500 * time.Millisecond)
 
-	// ③ 读服务端回推的方块实体
+	// (3) 读服务端回推的方块实体
 	found := false
 	for _, e := range dial.ActorCacheSnapshot() {
 		if e.X == x && e.Y == y && e.Z == z {
 			found = true
 			front, back := dial.SignTextOf(e.Raw)
-			fmt.Printf("  ← 服务端回声: FrontText=%q BackText=%q raw=%d 字节\n", front, back, len(e.Raw))
+			fmt.Printf("  <- 服务端回声: FrontText=%q BackText=%q raw=%d 字节\n", front, back, len(e.Raw))
 		}
 	}
 	if !found {

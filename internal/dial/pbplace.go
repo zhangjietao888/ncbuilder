@@ -4,7 +4,7 @@ package dial
 //
 // 为什么单独写一份：我们自己 signedit.go 里那套会额外设置
 // TriggerType=PlayerInput，而 PB 的实现**不设** TriggerType（保持 0），
-// 且发包顺序是 PlayerAction → InventoryTransaction → PlayerAction。
+// 且发包顺序是 PlayerAction -> InventoryTransaction -> PlayerAction。
 // 服务端对这两种写法的反应不同，所以两套都保留，便于对照。
 
 import (

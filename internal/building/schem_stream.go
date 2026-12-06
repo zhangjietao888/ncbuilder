@@ -308,7 +308,7 @@ func OpenStat(path string) (*Volume, error) {
 
 // OpenRegion 只解析 .schematic / .schem 里的一块区域
 //
-// 超大建筑（比如 1971×256×1562 的城市）整份展开要 3GB 内存，
+// 超大建筑（比如 1971x256x1562 的城市）整份展开要 3GB 内存，
 // 这里只把需要的那一块做成 Volume，其余数据读一遍就丢。
 func OpenRegion(path string, reg Region) (*Volume, error) {
 	f, err := os.Open(path)
@@ -518,8 +518,8 @@ func parseSchematic(n *nbtReader) (*schemData, error) {
 //
 // 两种写法都要认：
 //
-//	TAG_Byte_Array(7)        —— 真正的 .schematic 用这种
-//	TAG_List(9) of TAG_Byte  —— 有些导出器（含 gophertunnel 的 Marshal）会写成列表
+//	TAG_Byte_Array(7)        -- 真正的 .schematic 用这种
+//	TAG_List(9) of TAG_Byte  -- 有些导出器（含 gophertunnel 的 Marshal）会写成列表
 func (n *nbtReader) readByteArray(t byte) ([]byte, error) {
 	switch t {
 	case tagByteArray:
@@ -559,7 +559,7 @@ func (n *nbtReader) readByteArray(t byte) ([]byte, error) {
 	return nil, nil
 }
 
-// readPalette 读 Sponge 的 Palette（名字 → 索引）
+// readPalette 读 Sponge 的 Palette（名字 -> 索引）
 func (n *nbtReader) readPalette() (map[string]int32, error) {
 	out := make(map[string]int32, 64)
 	for {
@@ -595,7 +595,7 @@ func buildSchematicVolume(sd *schemData) (*Volume, error) {
 		return nil, fmt.Errorf("缺少 Width/Height/Length（不是 .schematic）")
 	}
 	if int64(w)*int64(h)*int64(l) > 400_000_000 {
-		return nil, fmt.Errorf("体积过大：%d×%d×%d（%d 格）。分段导入写法：load <文件> <x> <y> <z> <宽> <高> <长>",
+		return nil, fmt.Errorf("体积过大：%dx%dx%d（%d 格）。分段导入写法：load <文件> <x> <y> <z> <宽> <高> <长>",
 			w, h, l, int64(w)*int64(h)*int64(l))
 	}
 
@@ -763,10 +763,10 @@ func buildSchematicRegion(sd *schemData, reg Region) (*Volume, error) {
 		l = fullL - z0
 	}
 	if w <= 0 || h <= 0 || l <= 0 {
-		return nil, fmt.Errorf("区域超出文件范围（文件 %d×%d×%d）", fullW, fullH, fullL)
+		return nil, fmt.Errorf("区域超出文件范围（文件 %dx%dx%d）", fullW, fullH, fullL)
 	}
 	if int64(w)*int64(h)*int64(l) > 400_000_000 {
-		return nil, fmt.Errorf("区域过大：%d×%d×%d", w, h, l)
+		return nil, fmt.Errorf("区域过大：%dx%dx%d", w, h, l)
 	}
 
 	v := &Volume{Width: w, Height: h, Length: l, Format: "MCEdit .schematic（片段）", Palette: []string{""}}
@@ -859,7 +859,7 @@ func (sd *schemData) spongeIndices() []uint16 {
 	return idx
 }
 
-// spongePalette 返回「体积调色板」和「Sponge 调色板下标 → 体积调色板下标」（0 = 空气）
+// spongePalette 返回「体积调色板」和「Sponge 调色板下标 -> 体积调色板下标」（0 = 空气）
 func spongePalette(sd *schemData) ([]string, []int32) {
 	maxIdx := int32(0)
 	for _, v := range sd.palette {

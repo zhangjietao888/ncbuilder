@@ -96,9 +96,9 @@ func isExportFilePath(s string) bool {
 
 // exportTargetPath 决定最终写到哪个文件
 //
-//	savepath 为空          → exeDir/文件名
-//	savepath 是 .mcworld   → 直接用它（文件名以 savepath 为准）
-//	savepath 是别的        → 当目录：savepath/文件名
+//	savepath 为空          -> exeDir/文件名
+//	savepath 是 .mcworld   -> 直接用它（文件名以 savepath 为准）
+//	savepath 是别的        -> 当目录：savepath/文件名
 func exportTargetPath(spec exportSpec, exeDir string) string {
 	dir := strings.TrimSpace(spec.dir)
 	if dir != "" && isExportFilePath(dir) {
@@ -138,9 +138,9 @@ func (a *App) cmdExport(args []string) error {
 	}
 
 	// 保存位置：
-	//   没给 savepath   → nc.exe 所在目录
-	//   savepath 是目录 → 目录 + 文件名
-	//   savepath 是 .mcworld 文件 → 直接用它（文件名以它为准）
+	//   没给 savepath   -> nc.exe 所在目录
+	//   savepath 是目录 -> 目录 + 文件名
+	//   savepath 是 .mcworld 文件 -> 直接用它（文件名以它为准）
 	exeDir := ""
 	if spec.dir == "" {
 		exe, err := os.Executable()
@@ -161,7 +161,7 @@ func (a *App) cmdExport(args []string) error {
 		return fmt.Errorf("创建保存目录失败: %w", err)
 	}
 
-	fmt.Printf("  导出区域 %d,%d,%d ~ %d,%d,%d（%d×%d×%d）\n",
+	fmt.Printf("  导出区域 %d,%d,%d ~ %d,%d,%d（%dx%dx%d）\n",
 		x1, y1, z1, x2, y2, z2, x2-x1+1, y2-y1+1, z2-z1+1)
 
 	// 抓取期间别让看门狗插一脚
@@ -195,11 +195,11 @@ func (a *App) cmdExport(args []string) error {
 	//
 	// 实测同一个坐标区域：第一次报「子区块 100 个但解出 0 块」，
 	// 重跑一次就是 10903 块（子区块 1375）。子区块解析支持 v8/v9，
-	// 版本不匹配会明确报错，所以这不是格式问题 —— 是导出时区块数据还没到齐。
+	// 版本不匹配会明确报错，所以这不是格式问题 -- 是导出时区块数据还没到齐。
 	// 这里最多补两次：先把机器人往上抬 8 格（换加载视角）再重新抓。
 	if len(blocks) == 0 {
 		for attempt := 1; attempt <= 2; attempt++ {
-			fmt.Printf("  区域为空，%d 秒后重试（第 %d 次）…\n", 4*attempt, attempt)
+			fmt.Printf("  区域为空，%d 秒后重试（第 %d 次）...\n", 4*attempt, attempt)
 			time.Sleep(time.Duration(4*attempt) * time.Second)
 			_ = a.conn.SendCommand(fmt.Sprintf("tp %d %d %d", (x1+x2)/2, (y1+y2)/2+8+attempt*4, (z1+z2)/2))
 			time.Sleep(4 * time.Second)
@@ -220,7 +220,7 @@ func (a *App) cmdExport(args []string) error {
 
 	levelName := strings.TrimSuffix(spec.name, filepath.Ext(spec.name))
 
-	// 默认写「网易布局」——nc 自己的 load / 导入器（building.Open）能直接读；
+	// 默认写「网易布局」--nc 自己的 load / 导入器（building.Open）能直接读；
 	// 需要标准基岩布局时设 NC_EXPORT_FORMAT=standard。
 	layout := "netease"
 	var n, entN int
@@ -268,8 +268,8 @@ var exportStartAt time.Time
 //
 // 与导入一致的做法：
 //
-//	· 终端（有 TTY）用 \r 原地刷新，一行到底
-//	· 输出被重定向到文件时，改成每 10% 打一行 —— 否则每个 \r 都变成新行，
+//	. 终端（有 TTY）用 \r 原地刷新，一行到底
+//	. 输出被重定向到文件时，改成每 10% 打一行 -- 否则每个 \r 都变成新行，
 //	  日志里就是几十行「导出中 0%（区块 0/36）」，看起来像刷屏
 func printExportProgress(done, total int) {
 	if total <= 0 {

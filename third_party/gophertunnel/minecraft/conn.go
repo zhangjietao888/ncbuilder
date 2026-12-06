@@ -376,7 +376,7 @@ func (conn *Conn) paceWrite() {
 	if d <= 0 {
 		return
 	}
-	// 抖动：0.6x ~ 1.4x。这里用时钟低位做伪随机 —— 不需要密码学随机，
+	// 抖动：0.6x ~ 1.4x。这里用时钟低位做伪随机 -- 不需要密码学随机，
 	// 而且 crypto/rand 已经占用了 rand 这个名字。
 	jitter := 0.6 + 0.8*float64(time.Now().UnixNano()%1000)/1000.0
 	gap := time.Duration(float64(d) * jitter)

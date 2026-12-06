@@ -117,7 +117,7 @@ func dumpBadBatch(stage string, raw []byte) string {
 
 // parseBatch 按 Bedrock 批次格式拆包：每包前面一个 varuint 长度。
 //
-// 拆不动就返回错误 —— 这是判断「压缩解对了没有」的依据：
+// 拆不动就返回错误 -- 这是判断「压缩解对了没有」的依据：
 // 解压出来的字节流如果真是批次，长度前缀一定能走通。
 func parseBatch(data []byte) ([][]byte, error) {
 	b := bytes.NewBuffer(data)
@@ -138,7 +138,7 @@ func parseBatch(data []byte) ([][]byte, error) {
 // parseBatchStrict 在 parseBatch 之上再加一层校验：每个包的首字节必须是合法包 ID。
 //
 // 为什么需要：明文批次和压缩流没法从长度上区分，压缩数据被当成明文硬拆时
-// 有可能「恰好」拆得开，解出的是垃圾包 —— 这些垃圾会把登录状态机搅乱
+// 有可能「恰好」拆得开，解出的是垃圾包 -- 这些垃圾会把登录状态机搅乱
 // （表现为拨号一直等不到 GameData）。
 func parseBatchStrict(data []byte) ([][]byte, error) {
 	pks, err := parseBatch(data)
@@ -221,8 +221,8 @@ func (decoder *Decoder) Decode() (packets [][]byte, err error) {
 // 所以顺序是「先无状态，后状态」：
 //
 //	A. 官方格式：0xfe + 1字节算法id + 压缩（无状态）
-//	B. 每批独立的 raw deflate（无状态）——大批次的真实形态
-//	C. 明文批次（无状态）——小批次常见
+//	B. 每批独立的 raw deflate（无状态）--大批次的真实形态
+//	C. 明文批次（无状态）--小批次常见
 //	D. 有状态的连续 deflate 流（最后兜底，会改状态）
 func (decoder *Decoder) decompressBatch(data []byte) ([][]byte, error) {
 	var errs []string
@@ -231,7 +231,7 @@ func (decoder *Decoder) decompressBatch(data []byte) ([][]byte, error) {
 	//
 	// 实测（NC_FORCE_CONTINUOUS=1 对照）确认：网易**整条连接就是一个 deflate 流**，
 	// 每个批次只是流的一段，必须按顺序喂。之前让「独立 deflate / 明文」先试，
-	// 前几批碰巧能解，但把流打断了，随后的小批次（14 字节那个）就再也解不开 ——
+	// 前几批碰巧能解，但把流打断了，随后的小批次（14 字节那个）就再也解不开 --
 	// 表现就是 ResourcePackStack 收不到、握手卡死。
 	if !ForceIndependent {
 		if decoder.compression != nil {
@@ -239,7 +239,7 @@ func (decoder *Decoder) decompressBatch(data []byte) ([][]byte, error) {
 			if err == nil {
 				if pks, perr := parseBatch(out); perr == nil {
 					if DecodeDebug {
-						fmt.Fprintf(os.Stderr, "[decoder] 批次 %d 字节 → 连续流 出 %d 包\n", len(data), len(pks))
+						fmt.Fprintf(os.Stderr, "[decoder] 批次 %d 字节 -> 连续流 出 %d 包\n", len(data), len(pks))
 					}
 					return pks, nil
 				} else {
@@ -259,7 +259,7 @@ func (decoder *Decoder) decompressBatch(data []byte) ([][]byte, error) {
 			if out, err := comp.Decompress(data[1:], decoder.maxDecompressedLen); err == nil {
 				if pks, perr := parseBatch(out); perr == nil {
 					if DecodeDebug {
-						fmt.Fprintf(os.Stderr, "[decoder] 批次 %d 字节 → 官方格式 出 %d 包\n", len(data), len(pks))
+						fmt.Fprintf(os.Stderr, "[decoder] 批次 %d 字节 -> 官方格式 出 %d 包\n", len(data), len(pks))
 					}
 					return pks, nil
 				} else {
@@ -272,7 +272,7 @@ func (decoder *Decoder) decompressBatch(data []byte) ([][]byte, error) {
 	}
 	if pks, err := parseBatchStrict(data); err == nil {
 		if DecodeDebug {
-			fmt.Fprintf(os.Stderr, "[decoder] 批次 %d 字节 → 明文批次 出 %d 包\n", len(data), len(pks))
+			fmt.Fprintf(os.Stderr, "[decoder] 批次 %d 字节 -> 明文批次 出 %d 包\n", len(data), len(pks))
 		}
 		return pks, nil
 	} else {
@@ -280,7 +280,7 @@ func (decoder *Decoder) decompressBatch(data []byte) ([][]byte, error) {
 	}
 	if pks, err := parseBatch(flateDecompress(data)); err == nil {
 		if DecodeDebug {
-			fmt.Fprintf(os.Stderr, "[decoder] 批次 %d 字节 → 独立deflate 出 %d 包\n", len(data), len(pks))
+			fmt.Fprintf(os.Stderr, "[decoder] 批次 %d 字节 -> 独立deflate 出 %d 包\n", len(data), len(pks))
 		}
 		return pks, nil
 	} else {
@@ -291,7 +291,7 @@ func (decoder *Decoder) decompressBatch(data []byte) ([][]byte, error) {
 
 // flateDecompress 用独立的 flate reader 解一段 raw deflate。
 //
-// 允许「数据比流长」（有些批次后面粘着别的字节），也允许提前结束——
+// 允许「数据比流长」（有些批次后面粘着别的字节），也允许提前结束--
 // 只要能解出一部分就返回，交给 parseBatch 判定合不合法。
 func flateDecompress(data []byte) []byte {
 	if len(data) == 0 {

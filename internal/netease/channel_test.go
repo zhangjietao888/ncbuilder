@@ -65,7 +65,7 @@ func TestHeartbeatReply(t *testing.T) {
 		t.Errorf("回包 operationType = 0x%08x，应为 Send(0x%08x)", f.Header, PyRpcOperationTypeSend)
 	}
 
-	// t 必须原样回显 —— 服务端一般靠它判断是不是新回的包
+	// t 必须原样回显 -- 服务端一般靠它判断是不是新回的包
 	arr := f.Body.([]any)
 	list := arr[1].([]any)
 	m := list[0].(map[string]any)
@@ -151,7 +151,7 @@ func TestSplitFrameRejectsEmpty(t *testing.T) {
 }
 
 func TestMsgpackRoundTrip(t *testing.T) {
-	// 心跳结构 round trip：解 → 编 → 再解，内容一致
+	// 心跳结构 round trip：解 -> 编 -> 再解，内容一致
 	payload := mustHex(t, heartbeatHex)
 	f, _ := DecodeFrame(payload)
 	re, err := EncodeFrame(f)
@@ -166,7 +166,7 @@ func TestMsgpackRoundTrip(t *testing.T) {
 		t.Errorf("round trip 后消息名变成 %q", msgName(f2.Body))
 	}
 	if f2.Header != f.Header {
-		t.Errorf("round trip 后 operationType 变了: 0x%08x → 0x%08x", f.Header, f2.Header)
+		t.Errorf("round trip 后 operationType 变了: 0x%08x -> 0x%08x", f.Header, f2.Header)
 	}
 }
 

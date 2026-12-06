@@ -14,10 +14,10 @@ structpush 造的模板内容（代码里写死的）：
 ```
 箱子 minecraft:chest
   Items[0] = diamond_sword
-    tag.display.Name = "§b雨川之刃"        ← 改名
-    tag.ench = [{id:9, lvl:5}]             ← 附魔锋利 V
+    tag.display.Name = "§b雨川之刃"        <- 改名
+    tag.ench = [{id:9, lvl:5}]             <- 附魔锋利 V
 告示牌 minecraft:birch_standing_sign
-  FrontText.Text = "永恒"                   ← 文字
+  FrontText.Text = "永恒"                   <- 文字
 ```
 
 ## 实测结果
@@ -26,16 +26,16 @@ structpush 造的模板内容（代码里写死的）：
 
 ```
 nc> structpush 25490 130 25490 mystructure:ncprobe2
-  通过 已推送结构 mystructure:ncprobe2（3×3×3，含箱子+告示牌）
+  通过 已推送结构 mystructure:ncprobe2（3x3x3，含箱子+告示牌）
 
 nc> /structure load mystructure:ncprobe2 25490 130 25490
   已加载名为mystructure:ncprobe2的结构
 
 nc> /testforblock 25490 130 25490 minecraft:chest
-  [fail]                                    ← 箱子不存在
+  [fail]                                    <- 箱子不存在
 
 nc> /testforblock 25491 131 25490 minecraft:birch_standing_sign
-  [fail]                                    ← 告示牌不存在
+  [fail]                                    <- 告示牌不存在
 ```
 
 两个命令都回「成功」，但方块一个都没出现。
@@ -48,8 +48,8 @@ nc> structget 25390 130 25390 25392 132 25392 ncg1
   失败 所有组合都没响应（最后错误：6s 内没收到结构响应）
 ```
 
-四组候选（带/不带 `mystructure:` 前缀 × ExportFromSave / QuerySavedStructure）
-全部超时 —— 服务端对 `StructureTemplateDataRequest` 不响应。
+四组候选（带/不带 `mystructure:` 前缀 x ExportFromSave / QuerySavedStructure）
+全部超时 -- 服务端对 `StructureTemplateDataRequest` 不响应。
 
 ## 为什么这很重要
 
@@ -61,7 +61,7 @@ nc> structget 25390 130 25390 25392 132 25392 ncg1
 ## 仍然可行的唯一做法
 
 ```
-手工做模板 → /structure save → /structure load 复制
+手工做模板 -> /structure save -> /structure load 复制
 
 为什么这个行：save 是服务端从「真实世界」里抓，抓出来的是它自己认的数据；
 load 摆回去也是它自己的数据。全程不需要我们构造 NBT。
@@ -73,8 +73,8 @@ load 摆回去也是它自己的数据。全程不需要我们构造 NBT。
 **所以需要你手工做的**：
 
 ```
-· 一个箱子，装上 4 种改名物品 + 7 种附魔组合
-· 一块告示牌，写上目标文字（20 种）
+. 一个箱子，装上 4 种改名物品 + 7 种附魔组合
+. 一块告示牌，写上目标文字（20 种）
 在游戏里放好、放对，告诉我坐标，我用 structure save 存成模板，
 再批量 load 到 5636 / 657 / 45 个目标位置
 ```

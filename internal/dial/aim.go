@@ -5,7 +5,7 @@ package dial
 // 为什么点击前必须先做这两件事
 // ----------------------------
 //  1. **视线命中**：BDS 把 use-item 当交互处理前会校验「玩家权威位置 + 朝向 +
-//     触及距离（生存 4.5 / 创造 5.5 格）」，不满足就静默丢弃 —— 不回任何包。
+//     触及距离（生存 4.5 / 创造 5.5 格）」，不满足就静默丢弃 -- 不回任何包。
 //     表现就是「ClickBlock 发出去了，等不到 OpenSign」。
 //  2. **位置同步**：网易租赁服走服务端权威移动，玩家位置由 PlayerAuthInput
 //     每 tick 上报。只发命令 tp 只改服务端的位置，客户端不上报的话服务端
@@ -41,7 +41,7 @@ var standSettle = 400 * time.Millisecond
 // 四个水平面（Bedrock 面编号：2 北 3 南 4 西 5 东）
 var horizontalFaces = [4]int32{3, 2, 5, 4}
 
-// faceNormal 面编号 → 外法线（单位向量）
+// faceNormal 面编号 -> 外法线（单位向量）
 //
 // Bedrock 的面编号：0 下 1 上 2 北(-Z) 3 南(+Z) 4 西(-X) 5 东(+X)
 func faceNormal(face int32) [3]float64 {
@@ -138,7 +138,7 @@ func (c *Conn) standAndAim(pos protocol.BlockPos, face int32) error {
 	c.SetPosition(stand[0], stand[1], stand[2])
 	c.aimAt(blockCenter(pos))
 	yaw, pitch := c.aimAngles()
-	c.netLog("对准 → tp (%s) yaw=%.1f pitch=%.1f", cmd[3:], yaw, pitch)
+	c.netLog("对准 -> tp (%s) yaw=%.1f pitch=%.1f", cmd[3:], yaw, pitch)
 	if settle := standSettle; settle > 0 {
 		time.Sleep(settle)
 	}

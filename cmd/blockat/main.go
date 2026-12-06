@@ -30,7 +30,7 @@ func main() {
 	fmt.Printf("  (%d,%d,%d) = %s\n", x, y, z, name)
 	for _, nb := range v.NBT {
 		if nb.X == x && nb.Y == y && nb.Z == z {
-			fmt.Printf("     ↑ 有方块实体: kind=%s name=%s\n", nb.Kind, nb.Name)
+			fmt.Printf("     ^ 有方块实体: kind=%s name=%s\n", nb.Kind, nb.Name)
 		}
 	}
 }

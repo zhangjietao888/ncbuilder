@@ -6,12 +6,12 @@
 //
 // 文件格式（照 PB 的 fastbuilder/bdump）：
 //
-//	"BD@"                       ← 未压缩的文件头
+//	"BD@"                       <- 未压缩的文件头
 //	brotli( "BDX\0\0" + 命令流 + "XE" )
 //
 // 命令流里每条命令 = 1 字节 ID + 载荷（多字节整数一律大端）：
 //
-//	1  CreateConstantString       零结尾字符串（字符串池，按出现顺序编号 0,1,2…）
+//	1  CreateConstantString       零结尾字符串（字符串池，按出现顺序编号 0,1,2...）
 //	21 AddInt32XValue             光标 x 增量（int32 大端）
 //	23 AddInt32YValue             光标 y 增量
 //	25 AddInt32ZValue             光标 z 增量
@@ -91,7 +91,7 @@ func main() {
 		fmt.Println("读存档失败:", err)
 		os.Exit(1)
 	}
-	fmt.Printf("  体积 %d×%d×%d\n", v.Width, v.Height, v.Length)
+	fmt.Printf("  体积 %dx%dx%d\n", v.Width, v.Height, v.Length)
 
 	// 收集方块 + 按坐标排序（BDX 靠光标增量移动，顺序影响效率）
 	type cell struct {
@@ -144,7 +144,7 @@ func main() {
 	})
 
 	var body bytes.Buffer
-	// ① 字符串池：先方块名，再状态串
+	// (1) 字符串池：先方块名，再状态串
 	nameID := map[string]uint16{}
 	var names []string
 	for n := range nameSet {
@@ -169,7 +169,7 @@ func main() {
 	emptyStates := stateBase + uint16(len(states))
 	cmdString(&body, "") // 空状态串（无状态的方块用它）
 
-	// ② 方块：光标增量 + 放置
+	// (2) 方块：光标增量 + 放置
 	cur := [3]int32{0, 0, 0}
 	for _, c := range cells {
 		tgt := [3]int32{int32(c.x), int32(c.y), int32(c.z)}
@@ -206,7 +206,7 @@ func main() {
 		}
 	}
 
-	// ③ 打包：BD@ + brotli(BDX\0\0 + 命令流 + XE)
+	// (3) 打包：BD@ + brotli(BDX\0\0 + 命令流 + XE)
 	f, err := os.Create(out)
 	if err != nil {
 		fmt.Println("建文件失败:", err)
@@ -217,7 +217,7 @@ func main() {
 	bw := brotli.NewWriter(f)
 	bw.Write([]byte("BDX"))
 	bw.Write([]byte{0, 0})
-	// PB 读完 "BDX\0" 四个字节后还会读一个零结尾的作者串——我们自己写的那第二个 0
+	// PB 读完 "BDX\0" 四个字节后还会读一个零结尾的作者串--我们自己写的那第二个 0
 	// 正好就是它（作者为空），所以在这里**不要**再塞名字，否则命令流整体错位
 	// （实测：Unknown Command ID: 110，即把 'n' 当成了命令 ID）。
 	bw.Write(body.Bytes())

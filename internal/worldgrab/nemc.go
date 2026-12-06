@@ -9,7 +9,7 @@ package worldgrab
 //
 // 因为哈希不可逆，这里内置一份 NEMC 方块状态全表（gzip 压缩的 BigEndian NBT，
 // 来自 dream-weaver-factory 的 block/nemc/block_states.nbt），启动时算出
-// hash → (方块名, 状态) 的反查表。
+// hash -> (方块名, 状态) 的反查表。
 
 import (
 	"bytes"
@@ -35,7 +35,7 @@ var NEMCBlockCount int
 var (
 	nemcOnce  sync.Once
 	nemcTable map[uint32]Entry
-	// nemcNameOnly 「只按名字」的哈希 → 该方块的默认项
+	// nemcNameOnly 「只按名字」的哈希 -> 该方块的默认项
 	//
 	// 服务端对「全是默认状态」的方块会把 states 整个省掉（实测 dirt 就是
 	// hash(name, {})），所以除了精确哈希，还要留一层按名字的兜底。
@@ -55,7 +55,7 @@ type nemcBlockFile struct {
 	Blocks []nemcBlockState `nbt:"blocks"`
 }
 
-// loadNEMC 解析内置表，建 hash → Entry 反查表
+// loadNEMC 解析内置表，建 hash -> Entry 反查表
 func loadNEMC() {
 	nemcOnce.Do(func() {
 		gz, err := gzip.NewReader(bytes.NewReader(nemcBlockStatesGz))
@@ -159,7 +159,7 @@ func ComputeBlockHash(blockName string, blockStates map[string]any) uint32 {
 // marshalNBTEntry 把 map{key: value} 编成 NBT 小端后去掉外层的 Compound 头尾
 //
 // 结果形如：[类型][键长u16][键][值]，值按 Go 类型选 NBT 类型
-// （string→TAG_String、int32→TAG_Int、int8→TAG_Byte …），这点很关键：
+// （string->TAG_String、int32->TAG_Int、int8->TAG_Byte ...），这点很关键：
 // 状态值用错类型算出来的哈希跟服务端对不上。
 func marshalNBTEntry(key string, value any) []byte {
 	var buf bytes.Buffer
@@ -182,7 +182,7 @@ func fnv1a32(b []byte) uint32 {
 	return h
 }
 
-// blockEntryFrom 方块名 + 状态表 → Entry（名字去前缀、状态转 setblock 串）
+// blockEntryFrom 方块名 + 状态表 -> Entry（名字去前缀、状态转 setblock 串）
 func blockEntryFrom(name string, states map[string]any) (string, string, bool) {
 	n, s, ok := blk.StateString(name, states)
 	if !ok {

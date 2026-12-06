@@ -15,11 +15,11 @@ type Rect struct {
 	Z0, Z1 int
 }
 
-// MidSplitRects 按 max 整格切块：每片都是 max×max，最后一行/列取余数。
+// MidSplitRects 按 max 整格切块：每片都是 maxxmax，最后一行/列取余数。
 //
-// 之前是"把长度均匀分成 ceil(w/max) 段"，2700 会切成 62~63 格——比 64 小，
-// 机器人一口气构建的范围看起来就"没到 64×64"。现在固定 64 的步长，
-// 2700 → 43 段，前 42 段都是 64，最后一段 12。
+// 之前是"把长度均匀分成 ceil(w/max) 段"，2700 会切成 62~63 格--比 64 小，
+// 机器人一口气构建的范围看起来就"没到 64x64"。现在固定 64 的步长，
+// 2700 -> 43 段，前 42 段都是 64，最后一段 12。
 func MidSplitRects(w, l, max int) []Rect {
 	if max <= 0 {
 		max = 64
@@ -62,7 +62,7 @@ type TypeGroup struct {
 
 // BuildTypeGroups 把任务范围内的方块按种类分组，各自压成 fill/setblock。
 //
-// 组内扫描顺序是 Y→Z→X，所以命令天然从下往上；合并只在同种方块之间做
+// 组内扫描顺序是 Y->Z->X，所以命令天然从下往上；合并只在同种方块之间做
 // （neverMerge 的方块照样单独发包）。
 func BuildTypeGroups(v *Volume, j Job) []TypeGroup {
 	w, h, l := j.X1-j.X0, j.Y1-j.Y0, j.Z1-j.Z0
@@ -126,12 +126,12 @@ func BuildTypeGroups(v *Volume, j Job) []TypeGroup {
 			z := (i / w) % l
 			y := i / (w * l)
 
-			// ① +X
+			// (1) +X
 			x1 := x
 			for !neverMerge(name) && x1+1 < w && same(x1+1, y, z, name) {
 				x1++
 			}
-			// ② +Z
+			// (2) +Z
 			z1 := z
 			for !neverMerge(name) && z1+1 < l {
 				ok := true
@@ -146,7 +146,7 @@ func BuildTypeGroups(v *Volume, j Job) []TypeGroup {
 				}
 				z1++
 			}
-			// ③ +Y
+			// (3) +Y
 			y1 := y
 			for !neverMerge(name) && y1+1 < h {
 				ok := true
@@ -193,7 +193,7 @@ func BuildTypeGroups(v *Volume, j Job) []TypeGroup {
 		}
 	}
 
-	// 组间：普通方块先、依附型（告示牌/拉杆/藤蔓…）后；同阶段按最低 Y 从下往上
+	// 组间：普通方块先、依附型（告示牌/拉杆/藤蔓...）后；同阶段按最低 Y 从下往上
 	sort.SliceStable(groups, func(a, b int) bool {
 		aa, ab := IsAttached(groups[a].Name), IsAttached(groups[b].Name)
 		if aa != ab {

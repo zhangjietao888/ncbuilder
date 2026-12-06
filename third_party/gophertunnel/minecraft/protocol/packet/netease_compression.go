@@ -17,9 +17,9 @@ import (
 // 接收方向同样要保持一个长期存活的 flate.Reader。这里踩过两个坑：
 //
 //	坑 1（内存泄漏）：把收到的所有字节 append 到一个 buf，每批从头重新 NewReader 解一遍。
-//	     buf 只增不减，且每次都重解全部历史 → 内存持续上涨 + O(n²) 变慢。
+//	     buf 只增不减，且每次都重解全部历史 -> 内存持续上涨 + O(n²) 变慢。
 //	坑 2（死锁）：改用 io.Pipe 喂数据。io.Pipe 的 Write 会阻塞到读端消费完，
-//	     而 flate reader 并不保证吃掉全部输入 → 写端永久阻塞，拨号卡死。
+//	     而 flate reader 并不保证吃掉全部输入 -> 写端永久阻塞，拨号卡死。
 //
 // 现在的做法：用条件变量维护一个可增长的数据源，flate reader 常驻一个 goroutine，
 // 解出来的数据攒在 out，取走的部分定期裁掉。
@@ -62,7 +62,7 @@ func (neteaseCompression) Compress(decompressed []byte) ([]byte, error) {
 
 // neSource 是喂给常驻 flate.Reader 的可增长数据源。
 //
-// 没有数据时阻塞在读端（条件变量），而不是返回 EOF —— 因为这是个连续流，
+// 没有数据时阻塞在读端（条件变量），而不是返回 EOF -- 因为这是个连续流，
 // 下一批数据随时会到。
 type neSource struct {
 	mu     sync.Mutex
@@ -166,7 +166,7 @@ func (neteaseCompression) Decompress(compressed []byte, limit int) ([]byte, erro
 
 	// 等解压 goroutine 把这一批吐完。
 	//
-	// 不能「一有新数据就返回」——那可能只拿到半个批次，上层拆包会截断，
+	// 不能「一有新数据就返回」--那可能只拿到半个批次，上层拆包会截断，
 	// 表现就是握手卡死。判据改成：输出**停止增长**（静默 30ms）才算这一批结束，
 	// 总上限 600ms 兜底。
 	hardDeadline := time.Now().Add(600 * time.Millisecond)

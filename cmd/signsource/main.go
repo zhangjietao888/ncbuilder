@@ -18,7 +18,7 @@ func main() {
 		fmt.Println("", err)
 		return
 	}
-	fmt.Printf("  体积 %d×%d×%d，NBT 条目 %d 条\n", v.Width, v.Height, v.Length, len(v.NBT))
+	fmt.Printf("  体积 %dx%dx%d，NBT 条目 %d 条\n", v.Width, v.Height, v.Length, len(v.NBT))
 
 	// 先统计存档里有多少 sign 方块
 	signCells := 0

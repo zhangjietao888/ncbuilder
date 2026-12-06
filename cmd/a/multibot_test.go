@@ -3,9 +3,9 @@ package main
 // 多机器人单元测试：全部不连真实服务器
 //
 // 能纯函数验证的都按纯函数测：
-//   · 地址回退顺序（mcserver → cmcc → ctcc → cucc）
-//   · 端口校验、host:port 解析、bot 命名
-//   · JoinByAddress 的参数拼装（BuildDialOptions 这一步，不 dial）
+//   . 地址回退顺序（mcserver -> cmcc -> ctcc -> cucc）
+//   . 端口校验、host:port 解析、bot 命名
+//   . JoinByAddress 的参数拼装（BuildDialOptions 这一步，不 dial）
 // 需要链的地方用 auth.BuildChain 现场签一条（本地密码学，无网络）。
 //
 // 运行：go test ./cmd/a/ -run MultiBot -v
@@ -178,7 +178,7 @@ func TestMultiBotAddressFallbackOrder(t *testing.T) {
 		t.Fatalf("应取 mcserver，得到 %s:%d", h, p)
 	}
 
-	// 去掉默认线路 → 移动
+	// 去掉默认线路 -> 移动
 	step2 := map[string]any{
 		"cmcc_mcserver_host": "2.2.2.2", "cmcc_mcserver_port": float64(10002),
 		"ctcc_mcserver_host": "3.3.3.3", "ctcc_mcserver_port": float64(10003),
@@ -188,7 +188,7 @@ func TestMultiBotAddressFallbackOrder(t *testing.T) {
 		t.Fatalf("应回退到 cmcc，得到 %s:%d", h, p)
 	}
 
-	// 再去掉移动 → 电信
+	// 再去掉移动 -> 电信
 	step3 := map[string]any{
 		"ctcc_mcserver_host": "3.3.3.3", "ctcc_mcserver_port": float64(10003),
 		"cucc_mcserver_host": "4.4.4.4", "cucc_mcserver_port": float64(10004),
@@ -260,7 +260,7 @@ func TestMultiBotResolveAddressFromRaw(t *testing.T) {
 	if _, err := ResolveAddressFromRaw(nil, "sf-9", "x"); err == nil {
 		t.Fatal("nil entity 应报错")
 	}
-	// 有 host 没 port（旧字段路径）→ 端口 0，必须被拒
+	// 有 host 没 port（旧字段路径）-> 端口 0，必须被拒
 	if _, err := ResolveAddressFromRaw(map[string]any{"ip": "6.6.6.6"}, "sf-9", "x"); err == nil {
 		t.Fatal("端口缺失应报错")
 	}
@@ -416,7 +416,7 @@ func TestMultiBotBuildDialOptions(t *testing.T) {
 	if _, err := BuildDialOptions(&ServerAddress{Host: "1.2.3.4", Port: 19132}, dial.Options{}); err == nil {
 		t.Fatal("没有链应报错（B 角色必须带 A 的链）")
 	}
-	// 链存在但解不出身份 → 报错而不是往下 dial
+	// 链存在但解不出身份 -> 报错而不是往下 dial
 	bad := &ServerAddress{Host: "1.2.3.4", Port: 19132, Chain: "不是JSON"}
 	if _, err := BuildDialOptions(bad, dial.Options{}); err == nil {
 		t.Fatal("坏链应报错")
@@ -436,7 +436,7 @@ func TestMultiBotJoinByAddressRejectsBadAddress(t *testing.T) {
 	if conn, err := JoinByAddress(ctx, &ServerAddress{Host: "1.2.3.4", Port: 70000, Chain: "x"}, dial.Options{}); err == nil || conn != nil {
 		t.Fatalf("越界端口应直接报错，得到 conn=%v err=%v", conn, err)
 	}
-	// 地址合法但没有链 → 同样在 dial 之前失败
+	// 地址合法但没有链 -> 同样在 dial 之前失败
 	if conn, err := JoinByAddress(ctx, &ServerAddress{Host: "1.2.3.4", Port: 19132}, dial.Options{}); err == nil || conn != nil {
 		t.Fatalf("缺链应直接报错，得到 conn=%v err=%v", conn, err)
 	}

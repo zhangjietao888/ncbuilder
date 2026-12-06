@@ -4,7 +4,7 @@ package dial
 //
 // 为什么要自己泵包：登录完成后 gophertunnel 不再把包交给 PacketHook，
 // 而是塞进 conn.packets 等 ReadPacket 来取。本客户端平时不读包，
-// 通道满了以后解码线程会卡住 —— 所以抓取期间起一个「泵」，
+// 通道满了以后解码线程会卡住 -- 所以抓取期间起一个「泵」，
 // 只把自己关心的包（SubChunk / ItemRegistry）交给上层，其余丢掉。
 
 import (
@@ -66,11 +66,11 @@ func sweepPoints(minX, minZ, maxX, maxZ int) [][2]int {
 	return out
 }
 
-// grabState 保存服务端下发的注册表（运行时 ID → 方块名）与子区块回调。
+// grabState 保存服务端下发的注册表（运行时 ID -> 方块名）与子区块回调。
 //
 // 注册表有两路来源：
 //   - StartGame 的 Blocks：列表下标就是运行时 ID，带完整 states（优先）
-//   - ItemRegistry 的 Items：RuntimeID → 名字（补空缺）
+//   - ItemRegistry 的 Items：RuntimeID -> 名字（补空缺）
 type grabState struct {
 	mu     sync.RWMutex
 	pal    *worldgrab.Palette
@@ -126,7 +126,7 @@ func (g *grabState) addBlocks(list []protocol.BlockEntry) {
 	g.blocks = len(list)
 }
 
-// addItems 登记物品表：RuntimeID → 名字（不带 states，只补空缺）
+// addItems 登记物品表：RuntimeID -> 名字（不带 states，只补空缺）
 func (g *grabState) addItems(list []protocol.ItemEntry) {
 	if len(list) == 0 {
 		return
@@ -325,7 +325,7 @@ func (c *Conn) GetBlock(ctx context.Context, x, y, z int) (string, string, bool,
 // GrabRegion 拉取世界坐标 [x1,y1,z1]~[x2,y2,z2]（含端点）内的所有非空气方块。
 //
 // 做法：
-//  1. 先 tp 到区域中心 —— 服务端只给玩家附近的区块发数据；
+//  1. 先 tp 到区域中心 -- 服务端只给玩家附近的区块发数据；
 //  2. 按区块发 SubChunkRequest（Position 用区块坐标 + y=0，Offsets 覆盖 -4..19 共 24 层）；
 //  3. 收 SubChunk 包，按「中心 + 偏移」还原成绝对子区块坐标；
 //  4. 全部到齐（或静默超时）后解码，按目标范围裁剪。
@@ -397,14 +397,14 @@ func (c *Conn) grabRegion(ctx context.Context, x1, y1, z1, x2, y2, z2 int, wantN
 	events := make(chan grabEvent, 256)
 	go c.grabPump(pumpCtx, events)
 
-	// ① 传送到区域中心
+	// (1) 传送到区域中心
 	centerX := (minX + maxX) / 2
 	centerY := (minY + maxY) / 2
 	centerZ := (minZ + maxZ) / 2
 	// 要方块实体时先跑远再回来：服务端只在区块「首次」发给这个连接时推 BlockActorData，
 	// 同一个连接里区块早就发过了，不逼一次重载就什么都收不到。
 	//
-	// 光跑远一次还不够 —— 视野只有半径那么点，整块建筑得靠「扫点」逐片拉：
+	// 光跑远一次还不够 -- 视野只有半径那么点，整块建筑得靠「扫点」逐片拉：
 	// 每 48 格传一次（3 个区块），把沿途区块连同方块实体一起收下来。
 	if wantNBT {
 		farX := centerX + 2048
@@ -438,7 +438,7 @@ func (c *Conn) grabRegion(ctx context.Context, x1, y1, z1, x2, y2, z2 int, wantN
 	case <-time.After(grabTPWait):
 	}
 
-	// ② 发请求（泵在传送前已经起来了，见上）
+	// (2) 发请求（泵在传送前已经起来了，见上）
 
 	// 排障：把 LevelChunk 的 RawPayload 落盘（NC_DUMP_LEVELCHUNK=<目录>）
 	//
@@ -624,7 +624,7 @@ collect:
 			case ev.reg != nil:
 				c.grab.addItems(ev.reg.Items)
 			case ev.actor != nil:
-				// 方块实体（命令方块/容器/告示牌…）：服务端在区块首次下发时推过来，
+				// 方块实体（命令方块/容器/告示牌...）：服务端在区块首次下发时推过来，
 				// 带完整 NBT。位置要按「x 有符号 varint / y 无符号 varint / z 有符号」
 				// 还原（见 actorPos）。
 				actorsSeen++
@@ -655,7 +655,7 @@ collect:
 			c.levelChunksSeen())
 	}
 
-	// ③ 解码 + 裁剪
+	// (3) 解码 + 裁剪
 	out := make([]mcworld.Block, 0, 4096)
 	for key, e := range ing.data {
 		if len(e.payload) == 0 {
@@ -692,7 +692,7 @@ collect:
 	}
 
 	if wantNBT {
-		// ④ 子区块尾巴里的方块实体：位置最可靠（实测 (6001,1,6001) 这种精确值），
+		// (4) 子区块尾巴里的方块实体：位置最可靠（实测 (6001,1,6001) 这种精确值），
 		//    内容则用 BlockActorData 的（服务端只推命令方块/告示牌/讲台/结构方块/唱机）。
 		//    两者按 (x,z) 对齐：尾巴给坐标，BlockActorData 给 NBT。
 		// 键必须带 Y：同一根柱子（同一个 x,z）里往往有多个容器，
@@ -766,8 +766,8 @@ collect:
 			}
 			if seen[k] {
 				// BlockActorData 里已经有这个方块实体了，但它**不带容器物品**
-				// （服务端推的箱子 NBT 只有 id/x/y/z/IsOpened…）。
-				// 尾巴里的那份才带 Items —— 用物品更多的那份覆盖。
+				// （服务端推的箱子 NBT 只有 id/x/y/z/IsOpened...）。
+				// 尾巴里的那份才带 Items -- 用物品更多的那份覆盖。
 				if replaced := mergeTailIntoActor(actors, k, raw); replaced {
 					tailEntities++
 				}
@@ -1004,7 +1004,7 @@ func countNBTItems(raw []byte) int {
 	return 0
 }
 
-// blockNameOfEntityID 方块实体 id → 方块名（只覆盖解码失败时常见的几种）
+// blockNameOfEntityID 方块实体 id -> 方块名（只覆盖解码失败时常见的几种）
 func blockNameOfEntityID(id string) string {
 	switch id {
 	case "Furnace":

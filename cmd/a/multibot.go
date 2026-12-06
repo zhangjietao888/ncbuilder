@@ -4,10 +4,10 @@ package main
 //
 // 两个角色的分工：
 //
-//	A 角色（ResolveAddress）—— 走完整登录态链路：
-//	    凭据 → SearchServer 检索服号 → Chain 换链 → EnterServer(world-enter)
-//	    → 拿到 host:port。只做这一件事，拿到地址就可以退出。
-//	B 角色（JoinByAddress）—— 拿 A 交出来的地址 + 同一条链，直接 dial 进服，
+//	A 角色（ResolveAddress）-- 走完整登录态链路：
+//	    凭据 -> SearchServer 检索服号 -> Chain 换链 -> EnterServer(world-enter)
+//	    -> 拿到 host:port。只做这一件事，拿到地址就可以退出。
+//	B 角色（JoinByAddress）-- 拿 A 交出来的地址 + 同一条链，直接 dial 进服，
 //	    不调 world-enter，也不碰账号接口。
 //
 // 为什么 B 可以不 world-enter：world-enter 只是「问一下这个 server_id 现在
@@ -128,7 +128,7 @@ func ValidateServerPort(port int) error {
 
 // PickServerAddress 从 world-enter 的 entity 里挑地址（纯函数）
 //
-// 回退顺序固定为：mcserver → cmcc_mcserver → ctcc_mcserver → cucc_mcserver，
+// 回退顺序固定为：mcserver -> cmcc_mcserver -> ctcc_mcserver -> cucc_mcserver，
 // 都拿不到时再看旧字段 ip / host + port。
 // 只挑「host 与 port 同时有效」的那一条，避免拿到半截数据直接 dial。
 func PickServerAddress(raw map[string]any) (string, int) {
@@ -215,7 +215,7 @@ func CachedAddress(cred *naccount.Credential, serverCode string) *ServerAddress 
 	return addr
 }
 
-// BotName 机器人命名：base-1、base-2 …
+// BotName 机器人命名：base-1、base-2 ...
 //
 // base 为空时用 "bot"；i 小于 1 时按 1 处理（命名不参与登录，
 // 链里的 displayName 才是游戏内昵称，必须与网易存的一致）。
@@ -311,7 +311,7 @@ type BotSpec struct {
 
 // BotSpecs 生成 n 个 B 的启动参数（纯函数）
 //
-// 全部指向同一个 addr（同一服、同一链）—— 这正是「一服多同样的机器人」的验证场景。
+// 全部指向同一个 addr（同一服、同一链）-- 这正是「一服多同样的机器人」的验证场景。
 func BotSpecs(addr *ServerAddress, n int, opt dial.Options) ([]BotSpec, error) {
 	if n <= 0 {
 		return nil, fmt.Errorf("多机器人：数量必须大于 0，收到 %d", n)
@@ -342,7 +342,7 @@ func JoinByAddress(ctx context.Context, addr *ServerAddress, opt dial.Options) (
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	// 注意：ctx 不在这里加超时 —— dial 内部用 final.Timeout 控制握手，
+	// 注意：ctx 不在这里加超时 -- dial 内部用 final.Timeout 控制握手，
 	// 而 ctx 只影响拨号阶段；这里再包一层 cancel 会在返回时把会话打掉。
 	return dial.Dial(ctx, final)
 }
@@ -350,7 +350,7 @@ func JoinByAddress(ctx context.Context, addr *ServerAddress, opt dial.Options) (
 // StartBots 启动 N 个只入服的机器人（并发拨号，互不干扰）
 //
 // 语义：全部用同一份地址与链。同一账号开多个连接会被网易踢（一账号一会话），
-// 所以 N>1 的正式验证要用不同账号 —— 那种场景用 StartBotSet 传各自的链，
+// 所以 N>1 的正式验证要用不同账号 -- 那种场景用 StartBotSet 传各自的链，
 // 见 docs/多机器人.md 的「风险」一节。
 //
 // 返回的连接按下标对应 BotSpecs 生成的名字；部分失败时返回已建成的连接
@@ -448,7 +448,7 @@ func botLabel(specs []BotSpec, i int) string {
 	return BotName("", i+1)
 }
 
-// ResolveAddress A 角色：用登录态 → 检索服号 → 换链 → world-enter，拿到地址
+// ResolveAddress A 角色：用登录态 -> 检索服号 -> 换链 -> world-enter，拿到地址
 //
 // 步骤与 main.go 的 connect 同源，但只做「拿地址」这一段，不 dial。
 // 返回的 addr 不写盘；要落盘用 PersistResolved。
@@ -489,7 +489,7 @@ func ResolveAddressVerbose(cred *naccount.Credential, serverCode string, serverP
 		return nil, fmt.Errorf("多机器人：导出公钥失败：%w", err)
 	}
 
-	log("检索租赁服 %s …", code)
+	log("检索租赁服 %s ...", code)
 	ent, err := naccount.SearchServer(code, uid, token)
 	if err != nil {
 		return nil, fmt.Errorf("多机器人：检索租赁服失败：%w", err)
@@ -498,7 +498,7 @@ func ResolveAddressVerbose(cred *naccount.Credential, serverCode string, serverP
 	if serverID == "" {
 		return nil, fmt.Errorf("多机器人：服号 %s 检索成功但没有 server_id", code)
 	}
-	log("服号 %s → server_id %s", code, serverID)
+	log("服号 %s -> server_id %s", code, serverID)
 
 	// 显示名必须与账号在该服的真实昵称逐字节一致（auth2 的要求）
 	display := naccount.RealDisplayName(uid, token)
@@ -510,13 +510,13 @@ func ResolveAddressVerbose(cred *naccount.Credential, serverCode string, serverP
 	}
 	log("机器人名字：%s", display)
 
-	log("换链 …")
+	log("换链 ...")
 	chain, err := naccount.Chain(uid, token, pub, display, serverID)
 	if err != nil {
 		return nil, fmt.Errorf("多机器人：换链失败：%w", err)
 	}
 
-	log("world-enter 取地址 …")
+	log("world-enter 取地址 ...")
 	res, err := naccount.EnterServer(serverID, uid, token, serverPass)
 	if err != nil {
 		return nil, fmt.Errorf("多机器人：取地址失败：%w", err)

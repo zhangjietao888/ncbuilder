@@ -11,7 +11,7 @@ import (
 	"nc/internal/mcworld"
 )
 
-// TestWriteNeteaseReadableByBuilding 写 → building.Open → 数量/名字一致
+// TestWriteNeteaseReadableByBuilding 写 -> building.Open -> 数量/名字一致
 func TestWriteNeteaseReadableByBuilding(t *testing.T) {
 	blocks := []mcworld.Block{
 		{X: 0, Y: 0, Z: 0, Name: "stone"},
@@ -40,7 +40,7 @@ func TestWriteNeteaseReadableByBuilding(t *testing.T) {
 		t.Fatalf("读回 %d 个方块，期望 %d（%s）", v.Blocks(), len(blocks), v.Describe())
 	}
 	if v.Width != 16 || v.Height != 16 || v.Length != 16 {
-		t.Fatalf("体积应为 16×16×16，实际 %d×%d×%d", v.Width, v.Height, v.Length)
+		t.Fatalf("体积应为 16x16x16，实际 %dx%dx%d", v.Width, v.Height, v.Length)
 	}
 
 	// building 内部把方块名统一成带命名空间的形式

@@ -66,7 +66,7 @@ func (c *Conn) ClickBlockFatalder(pos protocol.BlockPos, face int32, blockName s
 
 	x, y, z := c.Position()
 	// 手动指定交互位置：/tp 之后本地位置可能还是旧的（服务端已经把你挪过去了），
-	// 事务里带上旧位置会被判「位置不一致」→ reason=180。
+	// 事务里带上旧位置会被判「位置不一致」-> reason=180。
 	if v := os.Getenv("NC_CLICK_POS"); v != "" {
 		parts := strings.Split(v, ",")
 		if len(parts) == 3 {
@@ -178,7 +178,7 @@ func (c *Conn) ClickBlockFatalder(pos protocol.BlockPos, face int32, blockName s
 		return nil
 	}
 
-	// 两次「等变更 → 补 PlayerAuthInput」
+	// 两次「等变更 -> 补 PlayerAuthInput」
 	nTimes := 2
 	if os.Getenv("NC_AUTH_ONCE") != "" {
 		nTimes = 1
@@ -192,7 +192,7 @@ func (c *Conn) ClickBlockFatalder(pos protocol.BlockPos, face int32, blockName s
 			}
 		}
 		// NC_AUTH_INTERACT=1：AuthInput 里带上 ItemInteractionData（真客户端都这么发）。
-		// 只发事务、AuthInput 里不带交互声明，服务端可能判「事务没有对应交互」→ 180。
+		// 只发事务、AuthInput 里不带交互声明，服务端可能判「事务没有对应交互」-> 180。
 		if os.Getenv("NC_AUTH_INTERACT") != "" {
 			interact := &protocol.UseItemTransactionData{
 				ActionType:     protocol.UseItemActionClickBlock,

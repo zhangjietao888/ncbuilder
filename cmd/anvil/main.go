@@ -1,13 +1,13 @@
-// anvil —— 用铁砧给物品改名（附魔同一条链路）
+// anvil -- 用铁砧给物品改名（附魔同一条链路）
 //
 // 参考 PhoenixBuilder：game_interface/anvil_operations.go + item_renaming.go
 //
 // 流程：
 //
-//	gamemode 1 → tp → 放石头+铁砧 → give 物品
+//	gamemode 1 -> tp -> 放石头+铁砧 -> give 物品
 //	ClickBlock 打开铁砧（ContainerOpen 给 WindowID）
-//	ItemStackRequest#1：背包槽 → 铁砧输入槽(容器0/槽1)
-//	ItemStackRequest#2：CraftRecipeOptional + Consume(输入槽) + Place(虚拟输出槽→背包)
+//	ItemStackRequest#1：背包槽 -> 铁砧输入槽(容器0/槽1)
+//	ItemStackRequest#2：CraftRecipeOptional + Consume(输入槽) + Place(虚拟输出槽->背包)
 //	                    FilterStrings = [新名字]（铁砧输入框文字）
 //
 // 容器 ID（Bedrock 全容器名）：
@@ -265,7 +265,7 @@ func main() {
 	hasPos = true
 	mu.Unlock()
 	anvilPos = [3]int32{int32(botPos[0]) + 2, int32(botPos[1]), int32(botPos[2])}
-	say("机器人位置 %.1f %.1f %.1f → 铁砧放 %v", botPos[0], botPos[1], botPos[2], anvilPos)
+	say("机器人位置 %.1f %.1f %.1f -> 铁砧放 %v", botPos[0], botPos[1], botPos[2], anvilPos)
 	_ = conn.SendCommand(fmt.Sprintf("setblock %d %d %d stone", anvilPos[0], anvilPos[1]-1, anvilPos[2]))
 	_ = conn.SendCommand(fmt.Sprintf("setblock %d %d %d air", anvilPos[0], anvilPos[1], anvilPos[2]))
 	time.Sleep(600 * time.Millisecond)
@@ -407,7 +407,7 @@ func main() {
 		return
 	}
 
-	// ① 背包 → 铁砧输入槽
+	// (1) 背包 -> 铁砧输入槽
 	take := &protocol.TakeStackRequestAction{}
 	take.Count = byte(item0.Stack.Count)
 	take.Source = sri(contInventory, srcSlot, item0.StackNetworkID)
@@ -440,7 +440,7 @@ func main() {
 	}
 	say("铁砧里物品 netID=%d count=%d（移动响应 status=%d）", inAnvil.StackNetworkID, inAnvil.Stack.Count, last.Status)
 
-	// ② 改名
+	// (2) 改名
 	newID := nextReq()
 	consume := &protocol.ConsumeStackRequestAction{
 		DestroyStackRequestAction: protocol.DestroyStackRequestAction{
@@ -506,13 +506,13 @@ func faceTo(bot [3]float32, blk [3]int32) int32 {
 	ax, ay, az := absf(dx), absf(dy), absf(dz)
 	if ay >= ax && ay >= az {
 		if dy > 0 {
-			return 1 // 机器人在上 → 点上表面
+			return 1 // 机器人在上 -> 点上表面
 		}
 		return 0
 	}
 	if ax >= az {
 		if dx > 0 {
-			return 5 // 机器人在东 → 方块东面
+			return 5 // 机器人在东 -> 方块东面
 		}
 		return 4
 	}

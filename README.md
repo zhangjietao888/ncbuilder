@@ -5,7 +5,8 @@
 ## 编译
 
 ```bash
-go build -o nc.exe ./cmd/a
+go build -o nc ./cmd/a          # Linux / Termux
+go build -o nc.exe ./cmd/a      # Windows
 ```
 
 其它工具各自独立编译，例如：
@@ -125,13 +126,13 @@ NC_DNS=223.5.5.5,1.1.1.1 ./nc      # 多个，按顺序试
 第一次运行会依次问账号、密码、服号、租赁服密码：
 
 ```bash
-./nc.exe
+./nc
 ```
 
 也可以一次给全，适合写脚本：
 
 ```bash
-./nc.exe -u your-account@example.com -P YOUR_PASSWORD -c 10000000 -p SERVER_PASSWORD
+./nc -u your-account@example.com -P YOUR_PASSWORD -c 10000000 -p SERVER_PASSWORD
 ```
 
 进服之后是 REPL，常用命令：

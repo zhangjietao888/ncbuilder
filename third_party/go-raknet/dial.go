@@ -287,7 +287,7 @@ func (dialer Dialer) connect(ctx context.Context, state *connState) (*Conn, erro
 func (dialer Dialer) clientListen(rakConn *Conn, conn net.Conn) {
 	// Create a buffer with the maximum size a UDP packet sent over RakNet is
 	// allowed to have. We can re-use this buffer for each packet.
-	b := make([]byte, maxMTUSize)
+	b := make([]byte, readBufSize)
 	for {
 		n, err := conn.Read(b)
 		if err == nil && n != 0 {
@@ -360,7 +360,7 @@ func (state *connState) discoverMTU(ctx context.Context) error {
 
 	go state.request1(ctx, mtuSizesFor(state.maxMTU))
 
-	b := make([]byte, maxMTUSize)
+	b := make([]byte, readBufSize)
 	for {
 		// Start reading in a loop so that we can find an open connection reply
 		// 1 packet.
@@ -428,7 +428,7 @@ func (state *connState) openConnection(ctx context.Context) error {
 
 	go state.request2(ctx, state.mtu)
 
-	b := make([]byte, maxMTUSize)
+	b := make([]byte, readBufSize)
 	for {
 		// Start reading in a loop so that we can find open connection reply 2
 		// packets.

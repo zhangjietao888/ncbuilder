@@ -19,8 +19,17 @@ import (
 )
 
 const (
-	minMTUSize    = 400
-	maxMTUSize    = 1492
+	minMTUSize = 400
+	maxMTUSize = 1492
+
+	// readBufSize 是收包缓冲区的大小。
+	//
+	// 用 maxMTUSize（1492）当缓冲会在 MTU 探测阶段偶发失败：
+	// 服务端的探测回包可能比 1492 大一点，Linux 的 UDP 收包直接返回
+	// EMSGSIZE（"message too long"），而那个错误不在临时错误列表里，
+	// 于是整次拨号失败。实测重连一次就好，属于纯偶发。
+	// 给足余量，让它能收下任何合理大小的探测回包。
+	readBufSize   = 2048
 	maxWindowSize = 2048
 )
 

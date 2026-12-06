@@ -159,6 +159,7 @@ func usage() {
 进服后可用命令:
   load <文件> set <x> <y> <z>   导入建筑
   status                        查看状态
+  restart                       重新进服（用上次的账号和服务器）
   help                          帮助
   quit                          退出`)
 }
@@ -247,6 +248,11 @@ type App struct {
 	// 只有这个标记为真，看门狗重连后才会自动执行 reload1；
 	// 单纯残留一份没导完的断点不会触发。
 	resumePending atomic.Bool
+
+	// opWatchStop 停止常驻 OP 监控
+	opWatchStop chan struct{}
+	// opAnnounced 本轮是否已经播报过「已获得OP权限」
+	opAnnounced atomic.Bool
 }
 
 // Run 主流程
@@ -330,6 +336,10 @@ joined:
 
 	a.startMemStats()
 	a.startWatchdog()
+	if a.opWatchStop == nil {
+		a.opWatchStop = make(chan struct{})
+	}
+	a.startOPWatch()
 	// 启动时选了"使用上次设置"：连上服就直接把上次那份任务续上
 	if a.pendingResume != nil {
 		fmt.Println()
@@ -865,6 +875,11 @@ func (a *App) repl() {
 			if err := a.runReload(fields[1:]); err != nil {
 				fmt.Println("  " + err.Error())
 			}
+		case "restart":
+			// restart —— 用上次的服务器和账号重新进服，一个词就够
+			if err := a.cmdRestart(); err != nil {
+				fmt.Println("  " + err.Error())
+			}
 		case "reconnect":
 			// 手动重连（排障用）
 			if err := a.reconnect(); err != nil {
@@ -1304,6 +1319,7 @@ func replHelp() {
       例：export 我的建筑 0 64 0 63 127 63
           export 我的建筑 0 64 0 63 127 63 D:\备份
   status    显示连接与导入状态
+  restart   用上次的服务器和账号重新进服，一个词就够
   reload1   续导上一份任务（读断点，从上次停下的片/区块接着导，不重头来）
   help      这份帮助
   quit      退出`)

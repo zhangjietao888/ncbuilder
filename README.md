@@ -16,14 +16,37 @@ go build -o nbtdiff.exe ./cmd/nbtdiff
 
 ## Linux 和 Termux
 
-一键安装（自动判断架构，装到 PATH 里）：
+一键安装。三行命令任选一行，哪行能连上就用哪行：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
 ```
 
-装完直接 `nc` 就能用。Termux 上装到 `$PREFIX/bin`，Linux 上装到 `~/.local/bin`
-（没有写权限时）或 `/usr/local/bin`。已有同名文件会先备份成 `nc.bak`。
+```bash
+curl -fsSL https://cdn.jsdelivr.net/gh/zhangjietao888/ncbuilder@main/install.sh | bash
+```
+
+```bash
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
+```
+
+脚本会自己判断架构、从三个源里挑一个能用的下二进制、解压、装到 PATH。
+
+装到哪：
+
+```
+Termux    $PREFIX/bin/nc
+Linux     /usr/local/bin/nc（有写权限时）或 ~/.local/bin/nc
+```
+
+如果系统里已经有 `nc`（多半是 netcat），脚本会改装成 `ncbuilder`，不覆盖它。
+旧版本会备份成 `nc.bak`。
+
+不联网也能装：先手动下 tar.gz，然后
+
+```bash
+NC_LOCAL_TARBALL=/path/to/nc-linux-arm64.tar.gz bash install.sh
+```
 
 三个平台都是纯静态链接（没有 libc 依赖），解出来直接跑，不需要装任何东西。
 

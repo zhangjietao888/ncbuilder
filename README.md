@@ -104,8 +104,6 @@ reload <x y z>                  补导单块 16³
 stop                            中止导入，机器人留在服里
 status                          连接状态、位置、回执统计
 testcheck                       对当前世界做一次自检
-structget <x1 y1 z1> <x2 y2 z2> 结构通道读取
-structpush <x> <y> <z>          结构通道写入
 quit                            退出
 ```
 
@@ -194,9 +192,6 @@ NC_CLICK_TXN_ONLY=1    点击只发 InventoryTransaction
 replaceitem 带 NBT 参数一律失败，只有不带 NBT 的能成功。
 
 单件附魔可以用 /enchant，比如 `/enchant @s sharpness 5`，但对容器里的物品没用。
-
-能绕过这些限制的只有一条路：/structure save 加 /structure load。服务端从真实世界抓什么就摆什么，
-全程不需要我们构造 NBT。具体测试过程在 docs/结构通道实测-structpush无效.md。
 
 ## 目录
 

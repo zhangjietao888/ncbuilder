@@ -22,7 +22,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $src = Split-Path -Parent $PSScriptRoot
 if (-not (Test-Path (Join-Path $src 'go.mod'))) {
-    $src = 'C:\Users\72168\Desktop\ncbuilder'
+    Write-Host '  找不到 go.mod，请在仓库根目录下运行' -ForegroundColor Red
+    exit 1
 }
 $dist = Join-Path (Split-Path -Parent $src) 'ncbuilder-dist'
 if (-not (Test-Path $dist)) { New-Item -ItemType Directory -Path $dist -Force | Out-Null }
@@ -91,11 +92,14 @@ foreach ($n in @('nc-linux-amd64', 'nc-linux-arm64')) {
 
 Write-Host ''
 Write-Host '=== 4. 同步本地 ===' -ForegroundColor Cyan
-$local = 'C:\Users\72168\Desktop\nc\nc.exe'
-if (Test-Path (Split-Path -Parent $local)) {
-    Copy-Item (Join-Path $dist 'nc-windows-amd64.exe') $local -Force
-    Copy-Item (Join-Path $dist 'nc-windows-amd64.exe') (Join-Path $src 'nc.exe') -Force
-    Write-Host ('  ' + $local + ' 已更新')
+# 本地那份：先更新仓库根目录的，再把用户目录下的（如果存在）也更新
+$inRepo = Join-Path $src 'nc.exe'
+Copy-Item (Join-Path $dist 'nc-windows-amd64.exe') $inRepo -Force
+Write-Host ('  ' + $inRepo + ' 已更新')
+$sibling = Join-Path (Split-Path -Parent $src) 'nc\nc.exe'
+if (Test-Path (Split-Path -Parent $sibling)) {
+    Copy-Item (Join-Path $dist 'nc-windows-amd64.exe') $sibling -Force
+    Write-Host ('  ' + $sibling + ' 已更新')
 }
 
 Write-Host ''

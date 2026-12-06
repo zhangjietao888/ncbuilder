@@ -2,6 +2,7 @@ package importer
 
 import (
 	"context"
+	"os"
 	"testing"
 	"time"
 
@@ -12,7 +13,11 @@ import (
 // 用来对比「每任务传送 + 500ms 等待」和「按半径传送 + 150ms 等待」的差距。
 // 真实块/秒还要叠加服务端回执，但对不上 3900 时先看这里。
 func TestBenchPlanPacing(t *testing.T) {
-	const path = `C:\Users\72168\Desktop\nc-src\_t\cyberpunk_v2.schem`
+	// 基准测试用的建筑文件，从环境变量取，没设就跳过
+	path := os.Getenv("NC_BENCH_SCHEM")
+	if path == "" {
+		t.Skip("没设 NC_BENCH_SCHEM，跳过（这是本地基准，需要一个真实建筑文件）")
+	}
 	src, err := building.OpenSchemSource(path)
 	if err != nil {
 		t.Skipf("打不开样本: %v", err)

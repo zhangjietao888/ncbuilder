@@ -1,6 +1,11 @@
 package building
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+	"path/filepath"
+	"strings"
+)
 
 // TileSource 能按区域切片取内容的蓝图源（load1 的切块导入用）。
 type TileSource interface {
@@ -17,6 +22,16 @@ type TileSource interface {
 // 早先 load1 直接调 OpenSchemSource，于是 .bdx 和 .mcworld.zip 会报
 // "不是 NBT 复合根（tag=66/80）"--那是把它们当 NBT 蓝图解了。
 func OpenTileSource(path string) (TileSource, error) {
+	// .schematic/.schem：大文件优先走「解压到临时文件 + 按片读」，
+	// 内存占用和文件大小无关；Sponge 布局退回全量解析。
+	ext := strings.ToLower(filepath.Ext(path))
+	if ext == ".schematic" || ext == ".schem" {
+		if src, err := OpenStreamSchem(path); err == nil {
+			return src, nil
+		} else if !errors.Is(err, ErrNotStreamable) {
+			// 其它错误（文件坏了等）交给下面的通用路径去报
+		}
+	}
 	if src, err := OpenSchemSource(path); err == nil {
 		return src, nil
 	}

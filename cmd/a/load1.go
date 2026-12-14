@@ -29,7 +29,19 @@ import (
 	"nc/internal/naccount"
 )
 
-const load1Tile = 64
+// load1Tile 片的水平边长。
+//
+// 默认 64。实测大建筑（16 片）导入后一个方块都没落地，1 片的小建筑能成，
+// 所以这里改成可配，方便把大建筑压成 1 片来定位问题。
+// NC_LOAD1_TILE=256 就只切 1 片。
+var load1Tile = func() int {
+	if v := os.Getenv("NC_LOAD1_TILE"); v != "" {
+		if n, e := strconv.Atoi(v); e == nil && n >= 16 {
+			return n
+		}
+	}
+	return 64
+}()
 
 // parseLoadTail 从命令行末尾解析 [set] <x> <y> <z> [速度]。
 //
@@ -93,6 +105,11 @@ func (a *App) cmdLoad1(args []string) error {
 	a.resumePending.Store(false) // 这是新任务，清掉旧的"待自动续导"状态
 	var lastErr error
 	for attempt := 1; attempt <= 10; attempt++ {
+		if importCancelled() {
+			a.resumePending.Store(false)
+			a.info("\n  已按 stop 中止\n")
+			return errCancelled
+		}
 		if attempt > 1 {
 			// 退避：第 2 次 60s、第 3 次 120s、第 4 次 180s...封顶 300s。
 			// 频繁重连会让服务端把配额越收越紧（实测连发三次后单次可发量从 123 万降到 13 万），
@@ -102,10 +119,19 @@ func (a *App) cmdLoad1(args []string) error {
 				backoff = 5 * time.Minute
 			}
 			fmt.Printf("  ... load1 第 %d 次尝试：先等 %v 再重连\n", attempt, backoff)
-			time.Sleep(backoff)
+			if sleepCancelable(backoff) {
+				a.resumePending.Store(false)
+				a.info("\n  已按 stop 中止（等待重连时被取消）\n")
+				return errCancelled
+			}
 			if rerr := a.reconnect(); rerr != nil {
 				lastErr = rerr
 				fmt.Printf("  重连没成：%v\n", rerr)
+				if importCancelled() {
+					a.resumePending.Store(false)
+					a.info("\n  已按 stop 中止\n")
+					return errCancelled
+				}
 				continue
 			}
 		}
@@ -114,6 +140,14 @@ func (a *App) cmdLoad1(args []string) error {
 		if err == nil {
 			a.resumePending.Store(false)
 			return nil
+		}
+		// 用户按了 stop：不是故障，直接结束，别走「重连 + 退避重试」。
+		// 否则 stop 之后会按 60s/120s/... 重试 10 次（累计 40 分钟），
+		// 表现就是「stop 没反应、任务一直占着」。
+		if isCancelled(err) {
+			a.resumePending.Store(false)
+			a.info("\n  已按 stop 中止\n")
+			return errCancelled
 		}
 		// 只有「认证类」错误才直接放弃；连接被踢 / 写入失败属于导入常态，
 		// 继续走重连 + 断点续导（原来这里是反的：非致命错误直接 return，长导入一被踢就整份作废）。
@@ -130,6 +164,15 @@ func (a *App) cmdLoad1(args []string) error {
 
 // runLoad1 新算法主流程：中线切 -> 逐片按种类并发下发
 func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
+	return a.runLoad1From(path, origin, resume, -1, nil)
+}
+
+// runLoad1From 同 runLoad1，但允许指定续导起始片（-1 表示按断点/计数器算），
+// 以及复用已经解析好的建筑源（避免 reload1 把同一个大文件解析两遍）。
+//
+// 为什么不直接改片计数器：机器人位置只是辅助判据，据此回退后不应该
+// 把真实进度永久改小；起始片作为参数传入即可。
+func (a *App) runLoad1From(path string, origin [3]int, resume bool, startOverride int, preSrc building.TileSource) error {
 	if a.conn == nil || a.conn.Dead() {
 		load1Log("启动失败：连接不可用")
 		return fmt.Errorf("连接已断开（当前没有可用会话），先重连再续导")
@@ -140,6 +183,9 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 
 	a.busy.Store(true)
 	defer a.busy.Store(false)
+	if importCancelled() {
+		return errCancelled
+	}
 
 	// 每 30 秒清理一次掉落物。
 	//
@@ -174,52 +220,61 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 		}
 	}()
 
-	// 关回执：和旧路径一致，结束恢复
-	if !a.feedbackWasOffForImport {
-		_ = a.conn.SendCommand("gamerule sendcommandfeedback false")
-		fmt.Println("  [gamerule] sendcommandfeedback -> false（结束自动恢复 true）")
-		a.feedbackWasOffForImport = true
-	}
-	defer a.restoreImportFeedback()
-
-	src, err := building.OpenTileSource(path)
-	if err != nil {
-		return fmt.Errorf("解析失败：%w", err)
+	var src building.TileSource
+	if preSrc != nil {
+		// reload1 已经为了算片数解析过一遍，直接复用，不再解析第二次
+		src = preSrc
+	} else {
+		var err error
+		src, err = building.OpenTileSource(path)
+		if err != nil {
+			return fmt.Errorf("解析失败：%w", err)
+		}
+		// 流式源会解压到临时文件，用完必须关掉（删临时文件）
+		if c, ok := src.(interface{ Close() error }); ok {
+			defer c.Close()
+		}
 	}
 	w, h, l := src.Size()
 	nonAir, _ := src.Stat()
 	origin = [3]int{origin[0] &^ 15, origin[1], origin[2] &^ 15}
 
-	// 关键：先铺常加载区，再放方块。
-	// 实测：不铺常加载区时，load1 报告"10903 块已发"，但世界里只有 6322 块落地 --
-	// 远处的区块没加载，命令被静默丢弃。旧 load 路径（importer）一直有这一步，load1 漏了。
-	{
-		taX0, taZ0 := origin[0], origin[2]
-		taX1, taZ1 := origin[0]+w-1, origin[2]+l-1
-		n := 0
-		for tx := taX0 &^ 63; tx <= taX1; tx += 64 {
-			for tz := taZ0 &^ 63; tz <= taZ1; tz += 64 {
-				_ = a.conn.SendCommand(fmt.Sprintf("tickingarea add %d 0 %d %d 200 %d ncbuild_%d_%d", tx, tz, tx+63, tz+63, tx, tz))
-				n++
-				time.Sleep(35 * time.Millisecond)
-			}
-		}
-		if n > 0 {
-			fmt.Printf("  [常加载] 已铺 %d 个区域（%dx%d），等区块加载...\n", n, taX1-taX0+1, taZ1-taZ0+1)
-			time.Sleep(time.Duration(400+n*40) * time.Millisecond)
-			defer func() { _ = a.conn.SendCommand("tickingarea remove_all") }()
-		}
+	if importCancelled() {
+		// 解析已经花了几十秒，用户在这期间按了 stop：直接结束，
+		// 不去铺常加载区、也不进片循环。
+		return errCancelled
 	}
+
+	// 常加载区：每片设一个，导完就删，不一次铺满整个建筑。
+	//
+	// 以前是开工前把整个建筑范围按 64x64 网格全铺一遍 —— 一个 200x200 的建筑
+	// 就是 16 个常加载区，几百格的大地图能铺出几十上百个。服务端的常加载区
+	// 数量有上限，铺多了后面加不进去，而且建/删本身要花时间。
+	//
+	// 现在改成跟着片走：进片时在片中心设一个，出片时删掉。
+	// 同一时间只有 1 个常加载区。
+	//
+	// 另外：客户端拿不到「区块到底加载完没有」的信号 —— 服务端不发这种包，
+	// 我们之前是靠 testforblock 试探 + 猜。所以这里不做任何探测，
+	// tp 过去固定等 NC_LOAD1_TP_SETTLE_MS（默认 1 秒）就开始导。
+	_ = w
+	_ = l
 	fmt.Printf("  %s  源尺寸 %dx%dx%d（非空气 %d）\n", filepath.Base(path), w, h, l, nonAir)
 
-	absPath, _ := filepath.Abs(path)
+	// 不做绝对路径解析：用户给的相对路径原样保存，
+	// 这样断点/片进度在 Linux/Termux/Windows 之间可迁移。
+	absPath := filepath.Clean(path)
 	key := tileKeyFor("load1", absPath, origin)
 	// load1 = 新任务，永远从第 1 片开始；要接着上次导用 reload1。
 	// （以前这里无条件读片进度，结果"同一个文件、同一个坐标"再发一次 load1
 	// 会悄悄续导上一次的进度，看起来就像没有新建任务。）
 	done := 0
 	if resume {
-		done = resumeStart(true, loadTileProgress(key))
+		if startOverride >= 0 {
+			done = startOverride
+		} else {
+			done = resumeStart(true, loadTileProgress(key))
+		}
 	} else {
 		clearTileProgress(key)
 	}
@@ -286,15 +341,36 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 
 	// 每片开始前把机器人传送到这一片中心：区块不加载服务端会直接吞掉 fill
 	mover := &connMover{conn: a.conn}
-	// 传送高度默认 300（旧算法 importer.TeleportY 就是 300）：
-	// 贴着建筑底部传送会被埋进方块、区块也未必加载全。
-	tpY := 300
+	// 传送高度：默认落在建筑顶部上方 20 格，但不超过 200。
+	//
+	// 原来是写死 300 —— 实测有问题：网易租赁服的世界高度到 256 左右，
+	// tp 到 300 要么失败、要么落在世界外，结果那一片的区块根本没加载，
+	// 后面发的 fill 全被服务端静默吞掉。表现就是「load1 报完成 N 块、
+	// 导出却是 0 方块」。
+	// 落在建筑顶上 8 格，但不能超过 250（世界限高 256 左右，
+	// 超过会被服务端拒绝，那一片区块就不加载了，fill 全被吞）。
+	tpY := origin[1] + h + 8
+	if tpY > 250 {
+		tpY = 250
+	}
+	// 万一建筑本身就顶到 250，退到建筑下沿以下 8 格，别把 bot 埋进去
+	if tpY >= origin[1] && tpY < origin[1]+h {
+		tpY = origin[1] - 8
+		if tpY < 2 {
+			tpY = origin[1] + h + 8
+		}
+	}
+	if tpY < origin[1]+2 && tpY > origin[1] {
+		tpY = origin[1] + 2
+	}
 	if v := os.Getenv("NC_LOAD1_TP_Y"); v != "" {
 		if n, e := strconv.Atoi(v); e == nil {
 			tpY = n
 		}
 	}
-	settle := 200 * time.Millisecond
+	// 等区块加载：原来 200ms 太短，tp 过去区块还没下发就开始 fill，
+	// 服务端直接吞。给 1.5 秒，稳一点。
+	settle := 1000 * time.Millisecond
 	if v := os.Getenv("NC_LOAD1_TP_SETTLE_MS"); v != "" {
 		if n, e := strconv.Atoi(v); e == nil && n >= 0 {
 			settle = time.Duration(n) * time.Millisecond
@@ -304,10 +380,47 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	// 服务端如果开始丢块/积压，再设 NC_LOAD1_TILE_GAP_MS=1000 留出缓冲。
 	tileGap := tileGapFromEnv()
 	fmt.Printf("  传送：每片 tp 到 (片中心, %d)，等区块加载 %v\n", tpY, settle)
+	// 预取窗口：内存里最多放 10 片；当窗口内只剩 2 片时再补 10 片。
+	// 建筑很大时不一次性解析全部，也不每片都现场读盘。
+	regions := make([]building.Region, len(rects))
+	for i, rr := range rects {
+		regions[i] = building.Region{X0: rr.X0, Y0: 0, Z0: rr.Z0, W: rr.X1 - rr.X0, H: h, L: rr.Z1 - rr.Z0}
+	}
+	prefetch := make(map[int]*building.Volume)
+	refill := func(cur int) error {
+		future := 0
+		for i := cur + 1; i < len(regions); i++ {
+			if _, ok := prefetch[i]; ok {
+				future++
+			}
+		}
+		if future > 2 {
+			return nil
+		}
+		added := 0
+		for i := cur + 1; i < len(regions) && added < 10; i++ {
+			if _, ok := prefetch[i]; ok {
+				continue
+			}
+			v, err := src.Region(regions[i])
+			if err != nil {
+				return fmt.Errorf("预取第 %d 片失败：%w", i+1, err)
+			}
+			prefetch[i] = v
+			added++
+		}
+		return nil
+	}
+	if err := refill(-1); err != nil {
+		return err
+	}
+
 	for ti, r := range rects {
 		// 每片开始前查一次：用户按了 stop 就保存断点退出
 		if importCancelled() {
-			saveTileProgress(key, ti-1)
+			// ti 之前的片都已完成，记 ti（第 1..ti 片）；
+			// 原来记 ti-1 会让续导把上一片重导一遍。
+			advanceTileProgress(key, ti)
 			a.info("\n  已按 stop 中止；进度已保存（第 %d/%d 片）\n", ti, len(rects))
 			return errCancelled
 		}
@@ -322,9 +435,18 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 		if ti < done {
 			continue
 		}
-		v, err := src.Region(building.Region{X0: r.X0, Y0: 0, Z0: r.Z0, W: r.X1 - r.X0, H: h, L: r.Z1 - r.Z0})
-		if err != nil {
-			return fmt.Errorf("切第 %d 片失败：%w", ti+1, err)
+		v, ok := prefetch[ti]
+		if !ok {
+			var err error
+			v, err = src.Region(building.Region{X0: r.X0, Y0: 0, Z0: r.Z0, W: r.X1 - r.X0, H: h, L: r.Z1 - r.Z0})
+			if err != nil {
+				return fmt.Errorf("切第 %d 片失败：%w", ti+1, err)
+			}
+		} else {
+			delete(prefetch, ti)
+		}
+		if err := refill(ti); err != nil {
+			return err
 		}
 		job := building.Job{
 			Index: ti + 1,
@@ -335,15 +457,25 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 		}
 		groups := building.SortAttachedLast(building.BuildTypeGroups(v, job))
 		if len(groups) == 0 {
-			saveTileProgress(key, ti+1)
+			_ = a.conn.SendCommand("tickingarea remove_all")
+			advanceTileProgress(key, ti+1)
 			continue
 		}
 
 		// 这一片先传送过去：机器人不跟着区块走，服务端就没加载这片区块，
 		// fill 会被静默丢掉（表现就是"游戏内什么都没出现"）。
-		// 高度用 300（和旧算法 TeleportY 一致），贴地面会被埋进方块里。
 		cx := origin[0] + (r.X0+r.X1)/2
 		cz := origin[2] + (r.Z0+r.Z1)/2
+
+		// 本片唯一的常加载区：覆盖这一片的实际范围，导完立刻删。
+		// 只留一个的好处是永远不会撞服务端的数量上限。
+		taX0 := origin[0] + r.X0
+		taZ0 := origin[2] + r.Z0
+		taX1 := origin[0] + r.X1 - 1
+		taZ1 := origin[2] + r.Z1 - 1
+		_ = a.conn.SendCommand("tickingarea remove ncbuild")
+		_ = a.conn.SendCommand(fmt.Sprintf("tickingarea add %d 0 %d %d 200 %d ncbuild", taX0, taZ0, taX1, taZ1))
+
 		if err := mover.Teleport(cx, tpY, cz); err != nil {
 			// 传送失败不中止：继续在这片用当前站位下发
 			fmt.Printf("\n  第 %d 片传送失败（%v），沿用当前站位\n", ti+1, err)
@@ -361,9 +493,8 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 		if settle > 0 {
 			time.Sleep(settle)
 		}
-		if (ti+1)%25 == 0 {
-			fmt.Printf("\n  . 第 %d/%d 片 @ %d,300,%d\n", ti+1, len(rects), cx, cz)
-		}
+		// 每 25 片的落盘日志走 load1Log（文件），终端只留一条进度条，
+		// 不再打印会打断进度行的「第 N 片」。
 		// 落盘日志：终端进度条一直在刷，出错那行容易被冲掉，事后排查看这个
 		load1Log("片 %d/%d 开始：%dx%dx%d 区域，%d 组 / %d 条命令，tp(%d,300,%d)",
 			ti+1, len(rects), r.X1-r.X0, h, r.Z1-r.Z0, len(groups), countCmds(groups), cx, cz)
@@ -456,8 +587,10 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 			time.Sleep(tileGap)
 		}
 
-		// 片导完：进度 + 断点一起前移
-		saveTileProgress(key, ti+1)
+		// 片导完：先拆掉这一片的常加载区，再前移进度。
+		// 按名字删（ncbuild），不用 remove_all —— 免得把服里别人建的也清了。
+		_ = a.conn.SendCommand("tickingarea remove ncbuild")
+		advanceTileProgress(key, ti+1)
 		saveCheckpoint(importCheckpoint{
 			File:   absPath,
 			Origin: origin,
@@ -469,14 +602,25 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 		})
 	}
 
+	// 进度条收尾到 100%。
+	//
+	// 进度条的 total 是「解析出的非空气方格数」，而 advance 只统计真正发出去的块。
+	// 两者天然不等：依附型方块要分阶段、有些片会整片跳过、空气格不计。
+	// 结果就是进度条卡在 80~90% 然后被 uiEndLine 清掉，看起来像「没解析完」。
+	// 这里在收尾时把它顶到 total，百分比才反映「解析是全的」。
+	prog.setDone(int64(nonAir))
+
 	el := time.Since(start).Seconds()
-	fmt.Printf("\n  load1 完成：%d 片，%d 块，%.1f 秒，%.0f 块/秒\n",
+	// 结束进度行（清干净），再打汇总；否则进度条会留在汇总行上面
+	uiEndLine("  load1 完成：%d 片，%d 块，%.1f 秒，%.0f 块/秒",
 		len(rects)-done, atomic.LoadInt64(&sent), el, float64(atomic.LoadInt64(&sent))/nonNeg(el))
 	load1Log("整份完成：%d 块，%.1f 秒，%.0f 块/秒", atomic.LoadInt64(&sent), el, float64(atomic.LoadInt64(&sent))/nonNeg(el))
-	// 整份完成即清断点：两个文件都要清，否则下次启动还会问「是否续导上次任务」。
-	// （片进度 clearTileProgress 原来就清；import_state.json 之前漏了。）
-	clearTileProgress(key)
-	clearCheckpoint()
+	// 注意：断点/片进度**要等 NBT 趟和自检都成功后再清**。
+	// 以前在这里就清了，结果 NBT/自检阶段掉线重试时读到片计数=0，
+	// 会把整份建筑从头再导一遍（几小时白跑）。
+	// 片已全部发完：导入进度条到此为止。后面的 NBT 趟、自检导出
+	// 共用同一个终端行，先把这里停掉，避免两条进度互相覆盖。
+	prog.stop()
 
 	// -- NBT 趟：load1 只摆方块，命令方块/告示牌/容器这些方块实体数据要单独补 --
 	// 不做这一步，导入出来的建筑就是「有壳没内容」：命令方块没命令、箱子没物品。
@@ -486,12 +630,15 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 	if pendingTiles != nil {
 		load1Log("补导轮次：跳过 NBT 趟")
 	} else if n, err := a.writeAllNBT(path, origin, func(done, total int) {
-		fmt.Printf("\r  [NBT] %d/%d", done, total)
+		uiRender("nbt", "  [NBT] %d/%d", done, total)
 	}); err != nil {
+		uiRelease("nbt")
 		fmt.Println()
 		return fmt.Errorf("NBT 趟失败（%d 个已写）: %w", n, err)
 	} else if n > 0 {
-		fmt.Printf("\r  NBT 趟完成：%d 个方块实体\n", n)
+		uiEndLine("  NBT 趟完成：%d 个方块实体", n)
+	} else {
+		uiRelease("nbt")
 	}
 
 	// 自检 + 补导：服务端会静默丢弃超出配额的方块，必须自己验。
@@ -501,6 +648,12 @@ func (a *App) runLoad1(path string, origin [3]int, resume bool) error {
 			fmt.Printf("  %v\n", err)
 			return err
 		}
+	}
+	// 整份完成（含 NBT 趟与自检）：现在才清断点。
+	// 补导轮次（pendingTiles != nil）不清，外层还等着用。
+	if pendingTiles == nil {
+		clearTileProgress(key)
+		clearCheckpoint()
 	}
 	return nil
 }

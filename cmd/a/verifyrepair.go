@@ -93,6 +93,9 @@ func (a *App) verifyAndRepair(path string, origin [3]int) error {
 		if err != nil {
 			return err
 		}
+		// 自检用的导出只是中间产物，任务结束（或这里返回）时删掉，
+		// 否则每轮自检都在 /tmp 留一份 nc-verify-* 和 .mcworld。
+		defer os.RemoveAll(dir)
 		name := fmt.Sprintf("selfcheck%d", round)
 		if err := a.cmdExport([]string{name,
 			strconv.Itoa(x0), strconv.Itoa(y0), strconv.Itoa(z0),

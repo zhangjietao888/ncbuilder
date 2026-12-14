@@ -26,7 +26,8 @@ type lastImport struct {
 	// origin 世界落点（已对齐 16）
 	origin [3]int
 	// src 分段导入时的源（大 schematic）
-	src *building.SchemSource
+	// src 流式源（大 schematic 只按片读，不整份进内存）
+	src building.TileSource
 	// vol 一次性导入时的 Volume
 	vol *building.Volume
 	// file 文件路径

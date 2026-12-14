@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"sync/atomic"
+	"time"
 )
 
 // errCancelled 用户主动中止
@@ -98,4 +99,30 @@ func (a *App) startExport(name string, fn func() error) {
 		}
 		fmt.Println("  导出结束")
 	}()
+}
+
+// sleepCancelable 分片睡眠 d，期间每 250ms 查一次取消标志。
+//
+// 为什么需要：重试退避动辄 60 秒~5 分钟，用户按了 stop 之后如果还在
+// time.Sleep 里，任务状态迟迟不结束（beginTask 占着），表现就是
+// 「stop 了但不能马上开新任务」。返回 true 表示被取消。
+func sleepCancelable(d time.Duration) bool {
+	if d <= 0 {
+		return importCancelled()
+	}
+	deadline := time.Now().Add(d)
+	for {
+		if importCancelled() {
+			return true
+		}
+		left := time.Until(deadline)
+		if left <= 0 {
+			return false
+		}
+		step := 250 * time.Millisecond
+		if left < step {
+			step = left
+		}
+		time.Sleep(step)
+	}
 }

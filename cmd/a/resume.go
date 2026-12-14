@@ -94,11 +94,8 @@ func clearCheckpoint() {
 
 // matches 断点是否属于这次导入
 func (cp *importCheckpoint) matches(file string, origin, size [3]int) bool {
-	abs, err := filepath.Abs(file)
-	if err != nil {
-		abs = file
-	}
-	return cp.File == abs && cp.Origin == origin && cp.Size == size
+	// 相对路径原样比较，不做绝对路径解析（Linux/Termux/Windows 可迁移）
+	return cp.File == filepath.Clean(file) && cp.Origin == origin && cp.Size == size
 }
 
 // blockKey 任务所属的 32x32 区块键（按世界坐标对齐）
@@ -119,8 +116,7 @@ func blockKey(j building.Job) string {
 func (a *App) runJobsWithResume(v *building.Volume, jobs []building.Job, origin, size [3]int,
 	tile int, cp *importCheckpoint, prog progressHook) error {
 
-	abs, _ := filepath.Abs(cp.File)
-	cp.File = abs
+	cp.File = filepath.Clean(cp.File)
 	cp.Origin = origin
 	cp.Size = size
 	cp.Tile = tile
@@ -316,8 +312,9 @@ func (a *App) addTickingAreaForJob(j building.Job) error {
 		return nil
 	}
 
-	// 先清掉可能残留的（上一个任务删失败会占名额）
-	_ = a.conn.SendCommand("tickingarea remove_all")
+	// 先清掉同名残留（上一个任务删失败会占名额）。
+	// 按名字删而不是 remove_all：服里可能有别人建的常加载区，别一起清了。
+	_ = a.conn.SendCommand("tickingarea remove " + name)
 	time.Sleep(300 * time.Millisecond)
 	msg2, ok2, hasResult2, _ := a.conn.SendCommandResult(cmd, 1500*time.Millisecond)
 	if hasResult2 && ok2 {
@@ -341,6 +338,31 @@ func (a *App) removeTickingAreaForJob(j building.Job) {
 // tileProgressPath 分段导入的片进度文件
 func tileProgressPath() string {
 	return filepath.Join(naccount.ConfigDir(), "import_tiles.json")
+}
+
+// advanceTileProgress 只前进不后退的片进度写入。
+//
+// 为什么需要：自检补导（repair）会以 pendingTiles 只重导个别片，
+// 那些片的序号可能很小；如果直接 saveTileProgress(key, ti+1)，
+// 会把"已经导完 1848 片"的计数改回几十片。以后续导就得从头再跑。
+func advanceTileProgress(file string, done int) {
+	if done <= loadTileProgress(file) {
+		return
+	}
+	saveTileProgress(file, done)
+	// 同步更新 importCheckpoint 里的片号。
+	//
+	// 片计数器（import_tiles.json）和断点（import_checkpoint.json）是两份文件：
+	// 前者给 load 自己用来跳过已完成的片，后者给 startup/reload 用。
+	// 以前只写前者，于是「导到一半被关掉 -> 重开」时 startup 读到的
+	// checkpoint 还停在很靠前的位置（或者根本没有），续导自然接不上。
+	if cp := loadCheckpoint(); cp != nil && filepath.Clean(cp.File) == filepath.Clean(file) {
+		cp.Tile = done + 1
+		if cp.Algo == "" {
+			cp.Algo = "load"
+		}
+		saveCheckpoint(*cp)
+	}
 }
 
 // loadTileProgress 已完成的片数（同一文件才算）
@@ -430,16 +452,23 @@ func (a *App) cmdReload1(args []string) error {
 	algo := cp.Algo
 	algoFrom := "断点"
 	if algo == "" {
-		algo = "load1"
-		algoFrom = "断点未记，兜底"
+		// 断点没记算法 = 旧版 load（importer）写的，只有它不写 Algo。
+		// 以前这里兜底成 load1，结果旧算法的断点被拿去跑新的盲发算法，
+		// 续完之后日志报完成、导出却一个方块都没有。
+		algo = "load"
+		algoFrom = "断点未记，按旧算法"
 	}
 	if v := os.Getenv("NC_RELOAD_ALGO"); v != "" {
 		algo, algoFrom = v, "NC_RELOAD_ALGO 覆盖"
 	}
 
-	src, err := building.OpenSchemSource(cp.File)
+	// 切片源（大 .schematic 走流式：解压到临时文件后按片读，内存不随文件增长）
+	src, err := building.OpenTileSource(cp.File)
 	if err != nil {
 		return fmt.Errorf("解析失败：%w", err)
+	}
+	if c, ok := src.(interface{ Close() error }); ok {
+		defer c.Close()
 	}
 	w, _, l := src.Size()
 
@@ -456,11 +485,10 @@ func (a *App) cmdReload1(args []string) error {
 	// -- 维度 3：机器人进服坐标落在哪一片 --
 	botDone, botAt := -1, ""
 	if a.conn != nil {
-		if x, y, z := (&connMover{conn: a.conn}).Position(); x != 0 || z != 0 {
-			if idx := tileIndexAt(algo, w, l, cp.Origin, int(x), int(z)); idx >= 0 {
-				botDone = idx
-				botAt = fmt.Sprintf("%.0f %.0f %.0f -> 第 %d 片", x, y, z, idx+1)
-			}
+		x, y, z := (&connMover{conn: a.conn}).Position()
+		if idx := tileIndexAt(algo, w, l, cp.Origin, int(x), int(z)); idx >= 0 {
+			botDone = idx
+			botAt = fmt.Sprintf("%.0f %.0f %.0f -> 第 %d 片", x, y, z, idx+1)
 		}
 	}
 
@@ -470,18 +498,10 @@ func (a *App) cmdReload1(args []string) error {
 		fmt.Printf("  切法变了：断点记的是 %d 片，现在是 %d 片 -> 旧片号作废，按机器人位置重新判定\n", cp.Tiles, total)
 		counter, cpDone = 0, 0
 	}
-	start := counter
-	if cpDone < start {
-		start = cpDone
-	}
-	if botDone >= 0 && botDone < start {
-		start = botDone
-	}
-	if start < 0 {
-		start = 0
-	}
-	if start > total {
-		start = total
+	start, botClamped := mergeResumeStart(counter, cpDone, botDone, total)
+	if botClamped {
+		fmt.Printf("    机器人位置比进度落后太多（第 %d 片），超出回退上限 %d 片 -> 忽略这一维\n",
+			botDone+1, botMaxBackfill())
 	}
 
 	fmt.Printf("  (restart) 续导 %s（算法 %s，来自%s）\n", baseName(cp.File), algo, algoFrom)
@@ -501,21 +521,46 @@ func (a *App) cmdReload1(args []string) error {
 
 	fmt.Printf("    => 判定从第 %d 片继续（%d 片已完成）\n", start+1, start)
 
-	// 把判定结果写回断点/计数器，算法内部就会从这一片开始
-	saveTileProgress(key, start)
+	// 只更新断点里的片号；**不要**把倒推后的 start 写回片计数器 ——
+	// 机器人位置可能被出生点/传送带偏，一旦据此把计数器改小，
+	// 真实进度就被永久改掉了（下次只能重导那几十片）。
+	// 从哪片开始通过 startOverride 传给 runLoad1。
 	cp.Tile = start + 1
 	cp.Algo = algo
 	cp.Tiles = total
 	saveCheckpoint(*cp)
 
 	for attempt := 1; attempt <= 10; attempt++ {
+		if importCancelled() {
+			a.resumePending.Store(false)
+			return errCancelled
+		}
+		// 每次重试都按「最新片进度」重算起点：
+		// 上一轮已经导完的片不能在下一次重试里又从头导一遍
+		// （倒推 start 只在第一次 attempt 用，之后交给实时进度）。
+		startAttempt := start
+		if attempt > 1 {
+			if next := loadCheckpoint(); next != nil {
+				cp = next
+			}
+			cpDone2 := 0
+			if cp.Tile > 0 {
+				cpDone2 = cp.Tile - 1
+			}
+			s2, _ := mergeResumeStart(loadTileProgress(key), cpDone2, -1, total)
+			s2, _ = applyBackoff(s2)
+			startAttempt = s2
+		}
 		// 第一轮也要检查连接：拿着一条已经断掉的会话去跑 load1，
 		// 第一条命令就报"连接已断开"，进度条只会停在基准百分比上。
 		if attempt > 1 || a.conn == nil || a.conn.Dead() {
 			fmt.Printf("  ... 续导第 %d 次尝试：先自动重连\n", attempt)
 			if err := a.reconnect(); err != nil {
 				fmt.Printf("  重连没成：%v（%v 后再试）\n", err, reconnectCooldown)
-				time.Sleep(reconnectCooldown)
+				if sleepCancelable(reconnectCooldown) {
+					a.resumePending.Store(false)
+					return errCancelled
+				}
 				continue
 			}
 		}
@@ -525,7 +570,7 @@ func (a *App) cmdReload1(args []string) error {
 			runErr = a.runLoad(cp.File, cp.Origin)
 		} else {
 			fmt.Println("  -> 调度 runLoad1（中线切 64x64、Y 整列、按方块种类并发）")
-			runErr = a.runLoad1(cp.File, cp.Origin, true)
+			runErr = a.runLoad1From(cp.File, cp.Origin, true, startAttempt, src)
 		}
 		if runErr == nil {
 			clearCheckpoint()
@@ -646,4 +691,51 @@ func tileIndexAt(algo string, w, l int, origin [3]int, x, z int) int {
 		}
 	}
 	return -1
+}
+
+// botMaxBackfill 允许「按机器人位置回退」的最大片数。
+//
+// 为什么需要上限：机器人位置只是辅助判据。重连后它可能正站在出生点、
+// 或上一轮被 tp 到别的片，若它在建筑范围内但离真实进度很远，
+// 无上限回退会让续导从很靠前的位置重来（大建筑可能白跑几十分钟）。
+// 默认最多回退 16 片，NC_RELOAD_BOT_MAX_BACK 可调（0 表示不启用该维度）。
+func botMaxBackfill() int {
+	const def = 16
+	v := os.Getenv("NC_RELOAD_BOT_MAX_BACK")
+	if v == "" {
+		return def
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
+		return def
+	}
+	return n
+}
+
+// mergeResumeStart 合并三个进度维度，返回最终起始片（0 开始）以及
+// 「机器人维度是否因为回退过大被忽略」。
+//
+//   - counter / cpDone 取较小值（保守）
+//   - 机器人在其之前时再取更小值，但回退幅度不超过 botMaxBackfill 片
+//   - 结果夹在 [0, total]
+func mergeResumeStart(counter, cpDone, botDone, total int) (start int, botClamped bool) {
+	start = counter
+	if cpDone < start {
+		start = cpDone
+	}
+	if botDone >= 0 && botDone < start {
+		maxBack := botMaxBackfill()
+		if start-botDone > maxBack {
+			botClamped = true
+		} else {
+			start = botDone
+		}
+	}
+	if start < 0 {
+		start = 0
+	}
+	if start > total {
+		start = total
+	}
+	return start, botClamped
 }

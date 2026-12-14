@@ -143,6 +143,8 @@ func (a *App) cmdSignAB(args []string) error {
 	if err != nil {
 		return err
 	}
+	// 校验用的导出是中间产物，返回时清理
+	defer os.RemoveAll(dir)
 	name := "signab"
 	if err := a.cmdExport([]string{name,
 		strconv.Itoa(minX), strconv.Itoa(y - 8), strconv.Itoa(z - 8),

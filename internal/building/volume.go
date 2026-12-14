@@ -89,6 +89,11 @@ func (v *Volume) NameAt(x, y, z int) string {
 
 // Blocks 统计整个体积的非空气方块数
 func (v *Volume) Blocks() int64 {
+	// 统计模式（OpenStat）不建 Index，只有 StatBlocks 有值。
+	// 这里优先用它，否则调用方永远拿到 0。
+	if len(v.Index) == 0 {
+		return int64(v.StatBlocks)
+	}
 	var n int64
 	for _, p := range v.Index {
 		if p > 0 {
@@ -104,7 +109,7 @@ func Open(path string) (*Volume, error) {
 	if IsMCWorldPath(path) {
 		return OpenMCWorld(path)
 	}
-	raw, err := os.ReadFile(path)
+	raw, err := readFileWithProgress(path)
 	if err != nil {
 		return nil, fmt.Errorf("读文件失败: %w", err)
 	}
@@ -113,6 +118,18 @@ func Open(path string) (*Volume, error) {
 		switch string(raw[:3]) {
 		case "BD@", "BDZ":
 			return OpenBDX(raw)
+		}
+	}
+	// 裸 gzip 的 BDX：解压后看是不是 BDX\0
+	if len(raw) >= 2 && raw[0] == 0x1f && raw[1] == 0x8b {
+		if zr, err := gzip.NewReader(bytes.NewReader(raw)); err == nil {
+			if head := make([]byte, 4); true {
+				if _, rerr := io.ReadFull(zr, head); rerr == nil && string(head) == "BDX\x00" {
+					zr.Close()
+					return OpenBDX(raw)
+				}
+			}
+			zr.Close()
 		}
 	}
 
@@ -294,7 +311,10 @@ func openSponge(m map[string]any) (*Volume, error) {
 			v.Palette = append(v.Palette, "")
 			continue
 		}
-		v.Palette = append(v.Palette, n)
+		// Sponge 的调色板 key 是 Java 版写法（minecraft:grass[snowy=false]），
+		// 名字和状态都要转到 Bedrock 1.21 认可的形式。
+		// 转换后为空表示这个方块在目标版本里已经没了，当空气处理。
+		v.Palette = append(v.Palette, modernizeBlock(n, ""))
 	}
 
 	total := w * h * l
@@ -378,3 +398,62 @@ func rawHasCommand(raw []byte) bool {
 
 // NBTCount 带方块实体数据的方块数
 func (v *Volume) NBTCount() int { return len(v.NBT) }
+
+// readFileWithProgress 读整个文件，同时按字节数回报解析进度。
+func readFileWithProgress(path string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	st, serr := f.Stat()
+	total := int64(0)
+	if serr == nil {
+		total = st.Size()
+	}
+	beginParseProgress(total)
+	var buf bytes.Buffer
+	if total > 0 && total < 1<<31 {
+		buf.Grow(int(total))
+	}
+	if _, err := io.Copy(&buf, wrapProgress(f)); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// OpenWithHint 同 Open，但读文件失败时把当前工作目录带进错误里。
+//
+// 用户写相对路径（load 地铁.bdx）找不到文件时，原错误只有
+// 「open 地铁.bdx: The system cannot find the file specified.」——
+// 不知道自己是在哪个目录下找的。补一句 cwd 就能立刻定位。
+func OpenWithHint(path string) (*Volume, error) {
+	v, err := Open(path)
+	if err == nil {
+		return v, nil
+	}
+	if !strings.Contains(err.Error(), "open ") && !strings.Contains(err.Error(), "cannot find") {
+		return nil, err
+	}
+	wd, wderr := os.Getwd()
+	if wderr != nil {
+		return nil, err
+	}
+	return nil, fmt.Errorf("%w\n        当前工作目录：%s\n        可以用绝对路径，或先 cd 到文件所在目录", err, wd)
+}
+
+// OpenTileSourceWithHint 同 OpenTileSource，失败时带上工作目录。
+func OpenTileSourceWithHint(path string) (TileSource, error) {
+	src, err := OpenTileSource(path)
+	if err == nil {
+		return src, nil
+	}
+	if !strings.Contains(err.Error(), "open ") && !strings.Contains(err.Error(), "cannot find") {
+		return nil, err
+	}
+	wd, wderr := os.Getwd()
+	if wderr != nil {
+		return nil, err
+	}
+	return nil, fmt.Errorf("%w\n        当前工作目录：%s\n        可以用绝对路径，或先 cd 到文件所在目录", err, wd)
+}

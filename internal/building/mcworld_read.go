@@ -34,6 +34,14 @@ func readNEMCWorld(path string) ([]blk.Block, []nemcBlockEntity, error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("不是合法的 .mcworld（ZIP 打不开）: %w", err)
 	}
+	var total int64
+	for _, f := range zr.File {
+		name := strings.ReplaceAll(f.Name, "\\", "/")
+		if strings.HasPrefix(name, "db/") && !f.FileInfo().IsDir() {
+			total += int64(f.UncompressedSize64)
+		}
+	}
+	beginParseProgress(total)
 	files := 0
 	for _, f := range zr.File {
 		name := strings.ReplaceAll(f.Name, "\\", "/")
@@ -51,7 +59,7 @@ func readNEMCWorld(path string) ([]blk.Block, []nemcBlockEntity, error) {
 			zr.Close()
 			return nil, nil, err
 		}
-		_, cerr := io.Copy(out, rc)
+		_, cerr := io.Copy(out, wrapProgress(rc))
 		out.Close()
 		rc.Close()
 		if cerr != nil {

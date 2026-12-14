@@ -31,10 +31,11 @@ func importRunning() bool {
 }
 
 // startImport 把一次导入放到后台跑，立刻把 REPL 还给用户。
-func (a *App) startImport(name string, fn func() error) {
+// 返回 false 表示已有任务在跑、这次没启动（看门狗用它判断要不要保留自动续导标记）。
+func (a *App) startImport(name string, fn func() error) bool {
 
 	if !beginTask(name) {
-		return
+		return false
 	}
 
 	fmt.Printf("   导入已在后台开始（%s）；输入 /命令 可照常执行，输入 stop 可中止\n", name)
@@ -42,11 +43,16 @@ func (a *App) startImport(name string, fn func() error) {
 	go func() {
 		defer endTask()
 		if err := fn(); err != nil {
-			fmt.Println("  导入中止：" + err.Error())
+			if isCancelled(err) {
+				fmt.Println("  导入已中止")
+				return
+			}
+			fmt.Println("  导入失败：" + err.Error())
 			return
 		}
 		fmt.Println("  导入结束")
 	}()
+	return true
 }
 
 // stopImport 中止正在进行的导入。机器人连接与游戏内状态不受影响。

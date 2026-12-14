@@ -49,6 +49,20 @@ Linux     /usr/local/bin/nc（有写权限时）或 ~/.local/bin/nc
 如果系统里已经有 `nc`（多半是 netcat），脚本会改装成 `ncbuilder`，不覆盖它。
 旧版本会备份成 `nc.bak`。
 
+### 稳定版和测试版
+
+两个仓库各有一个 `install.sh`，命令名不同，可以同时装：
+
+| | 仓库 | 命令名 | 安装 / 更新命令 |
+|---|---|---|---|
+| 稳定版 | `ncbuilder` | `nc` | `curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh \| bash` |
+| 测试版 | `ncbuilder-beta` | `nc-beta` | `curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh \| bash` |
+
+两者都走 `releases/latest`，发新版本之后这两条命令不用改，重跑一遍就是升级。
+
+稳定版天天用，测试版拿来试新功能。凭据目录共用（`~/.config/nc` 或
+`%APPDATA%\nc`），登录一次就行。
+
 不联网也能装：先手动下 tar.gz，然后
 
 ```bash

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ncbuilder 一键安装
+# ncbuilder 一键安装（稳定版）
 #
 # Termux 或 Linux 上跑：
 #   curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
@@ -17,10 +17,22 @@
 #
 # 二进制下载走三个源，前面失败自动换下一个。
 # 系统里已有 nc（netcat）时会装成 ncbuilder，不覆盖它。
+#
+# ---------------------------------------------------------------------------
+# 稳定版 vs 测试版
+#
+#   稳定版（本脚本）  仓库 ncbuilder        命令名 nc
+#   测试版            仓库 ncbuilder-beta   命令名 nc-beta
+#
+# 两个可以同时装，互不覆盖。想试新功能再装测试版：
+#   curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh | bash
+# ---------------------------------------------------------------------------
 
 set -eu
 
 REPO="zhangjietao888/ncbuilder"
+BIN_NAME="nc"
+ALT_NAME="ncbuilder"
 
 info() { printf '  %s\n' "$*"; }
 warn() { printf '  %s\n' "$*" >&2; }
@@ -59,7 +71,7 @@ if [ -n "${NC_VERSION:-}" ]; then
     info "指定版本 $NC_VERSION"
 else
     base="https://github.com/$REPO/releases/latest/download"
-    info "安装最新版本"
+    info "安装最新稳定版"
 fi
 
 sources="
@@ -69,6 +81,7 @@ https://mirror.ghproxy.com/$base/$asset
 "
 
 # 离线安装：NC_LOCAL_TARBALL=/path/to/nc.tar.gz 时跳过下载
+ok=0
 if [ -n "${NC_LOCAL_TARBALL:-}" ]; then
     [ -f "$NC_LOCAL_TARBALL" ] || fail "NC_LOCAL_TARBALL 指向的文件不存在：$NC_LOCAL_TARBALL"
     cp "$NC_LOCAL_TARBALL" "$tmp/nc.tar.gz"
@@ -76,7 +89,6 @@ if [ -n "${NC_LOCAL_TARBALL:-}" ]; then
     ok=1
 fi
 
-ok="${ok:-0}"
 if [ "$ok" -ne 1 ]; then
 for u in $sources; do
     info "尝试 $u"
@@ -110,14 +122,14 @@ else
 fi
 
 # nc 这个名字常被 netcat 占用。已经存在且不是我们的，就换个名字。
-name="nc"
-if [ -e "$dest/nc" ]; then
-    if "$dest/nc" --help 2>&1 | grep -q "我的世界"; then
-        mv "$dest/nc" "$dest/nc.bak"
-        info "旧版已备份为 nc.bak"
+name="$BIN_NAME"
+if [ -e "$dest/$BIN_NAME" ]; then
+    if "$dest/$BIN_NAME" --help 2>&1 | grep -q "我的世界"; then
+        mv "$dest/$BIN_NAME" "$dest/$BIN_NAME.bak"
+        info "旧版已备份为 $BIN_NAME.bak"
     else
-        name="ncbuilder"
-        info "$dest/nc 是系统自带的（多半是 netcat），改装成 ncbuilder"
+        name="$ALT_NAME"
+        info "$dest/$BIN_NAME 是系统自带的（多半是 netcat），改装成 $ALT_NAME"
     fi
 fi
 
@@ -146,3 +158,6 @@ echo
 info "用法："
 info "  $name               交互引导进服"
 info "  $name --help        看参数"
+echo
+info "想试新功能可以再装测试版（命令名 $BIN_NAME-beta，两个共存）："
+info "  curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh | bash"

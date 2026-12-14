@@ -34,4 +34,4 @@
 
 ---
 
-版本记录见根目录的 `CHANGELOG-Beta.md`。
+版本记录见根目录的 `CHANGELOG.md`。

@@ -39,6 +39,11 @@ type MappingIn struct {
 	AirRID, NEMCAirRID uint32
 }
 
+// invalidNEMC MCRidToNEMCRid 里「没有对应 NEMC id」的哨兵值。
+//
+// 不能用 0：新表的 NEMC id 0 是 blue_candle，是合法方块。
+const invalidNEMC uint32 = 0xFFFFFFFF
+
 var (
 	once    sync.Once
 	mapping *MappingIn
@@ -61,6 +66,25 @@ func load() {
 			return
 		}
 		mapping = &m
+		// 修补 MCRidToNEMCRid：生成表时未映射的位置留的是 0，
+		// 但 0 是蓝蜡烛（blue_candle）的合法 NEMC id，会混淆。
+		// 这里按 NEMCRidToMCRid 反向扫一遍，把没被任何 NEMC id 引用的
+		// 位置改成 invalidNEMC 哨兵。
+		used := make([]bool, len(m.MCRidToNEMCRid))
+		for i := range m.NEMCRidToMCRid {
+			if i < len(m.NEMCRidToVal) && m.NEMCRidToVal[i] == 1 {
+				mc := m.NEMCRidToMCRid[i]
+				if int(mc) < len(used) {
+					used[mc] = true
+				}
+			}
+		}
+		for i := range m.MCRidToNEMCRid {
+			if !used[i] {
+				m.MCRidToNEMCRid[i] = invalidNEMC
+			}
+		}
+
 		nameIdx = make(map[string]uint32, len(m.RIDToMCBlock))
 		for i, b := range m.RIDToMCBlock {
 			if b == nil {
@@ -88,7 +112,14 @@ func NEMCRuntimeID(name string) (uint32, bool) {
 	if i := strings.Index(n, "["); i >= 0 {
 		n = n[:i]
 	}
+	// 表里存的是 1.21.130 的名字，先用原名查；查不到再试倒回旧名
+	// （旧调用方可能还传 1.19 的叫法，比如 planks / wool）
 	mc, ok := nameIdx[n]
+	if !ok {
+		if legacy := legacyName(n); legacy != "" && legacy != n {
+			mc, ok = nameIdx[legacy]
+		}
+	}
 	if !ok {
 		return 0, false
 	}
@@ -96,11 +127,92 @@ func NEMCRuntimeID(name string) (uint32, bool) {
 		return 0, false
 	}
 	nemc := mapping.MCRidToNEMCRid[mc]
-	if nemc == 0 && mapping.NEMCAirRID != 0 {
-		// 0 也算合法值，但大多数情况下 0 表示"没映射"
-		return nemc, true
+	// 0 不能当成有效值：新表的 NEMC id 0 是 blue_candle，
+	// 而 MCRidToNEMCRid 里没映射的位置也填 0 —— 两者会混。
+	// 用 invalidNEMC 哨兵区分。
+	if nemc == invalidNEMC {
+		return 0, false
 	}
 	return nemc, true
+}
+
+// NameByNEMCRuntimeID 由 NEMC 运行时 ID 反查方块名。
+//
+// BDX 的运行时池指令（UseRuntimeIDPool + PlaceRuntimeBlock）里存的就是
+// 这种 ID，要把它翻回方块名才能发 setblock。
+func NameByNEMCRuntimeID(id uint32) (string, bool) {
+	load()
+	if loadErr != nil || mapping == nil {
+		return "", false
+	}
+	if int(id) >= len(mapping.NEMCToName) {
+		return "", false
+	}
+	n := mapping.NEMCToName[id]
+	if n == "" {
+		return "", false
+	}
+	if !strings.HasPrefix(n, "minecraft:") {
+		n = "minecraft:" + n
+	}
+	// 表里记的是 1.19 的叫法，服务器是 1.21.130，出表前换成新名字
+	return ModernName(n), true
+}
+
+// LegacyNameByNEMCRuntimeID 和 NameByNEMCRuntimeID 一样，但不做改名转换。
+// 用于对比「表里原本是什么」和「现在该叫什么」。
+func LegacyNameByNEMCRuntimeID(id uint32) (string, bool) {
+	load()
+	if loadErr != nil || mapping == nil {
+		return "", false
+	}
+	if int(id) >= len(mapping.NEMCToName) {
+		return "", false
+	}
+	n := mapping.NEMCToName[id]
+	if n == "" {
+		return "", false
+	}
+	if !strings.HasPrefix(n, "minecraft:") {
+		n = "minecraft:" + n
+	}
+	return n, true
+}
+
+// BlockByNEMCRuntimeID 由 NEMC 运行时 ID 拿到「方块名 + 完整状态」。
+//
+// 为什么需要：BDX 的 PlaceRuntimeBlock / placeBlockWithRuntimeId 只给一个
+// runtimeId，状态全编码在这个 ID 里。以前只反查出方块名，状态就丢了 ——
+// 结果是楼梯朝向、台阶上下、原木方向全是默认值。
+//
+// 链条是：NEMC runtimeId -> MC runtimeId -> RIDToMCBlock 里的 GeneralBlock，
+// 而 GeneralBlock 自带 Properties（完整的状态 map）。
+//
+// 返回的 map 是副本，调用方随便改。
+func BlockByNEMCRuntimeID(id uint32) (string, map[string]any, bool) {
+	load()
+	if loadErr != nil || mapping == nil {
+		return "", nil, false
+	}
+	if int(id) >= len(mapping.NEMCRidToMCRid) {
+		return "", nil, false
+	}
+	mc := mapping.NEMCRidToMCRid[id]
+	if int(mc) >= len(mapping.RIDToMCBlock) {
+		return "", nil, false
+	}
+	b := mapping.RIDToMCBlock[mc]
+	if b == nil || b.Name == "" {
+		return "", nil, false
+	}
+	props := make(map[string]any, len(b.Properties))
+	for k, v := range b.Properties {
+		props[k] = v
+	}
+	if !strings.HasPrefix(b.Name, "minecraft:") {
+		b.Name = "minecraft:" + b.Name
+	}
+	return b.Name, props, true
 }
 
 // Count 表里有多少个方块（调试用）

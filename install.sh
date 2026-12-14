@@ -1,38 +1,38 @@
 #!/usr/bin/env bash
-# ncbuilder 一键安装（稳定版）
+# ncbuilder 一键安装（测试版）
 #
 # Termux 或 Linux 上跑：
-#   curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh | bash
 #
 # 如果上面那个域名连不上（国内常见），换任一镜像：
-#   curl -fsSL https://cdn.jsdelivr.net/gh/zhangjietao888/ncbuilder@main/install.sh | bash
-#   curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
+#   curl -fsSL https://cdn.jsdelivr.net/gh/zhangjietao888/ncbuilder-beta@main/install.sh | bash
+#   curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh | bash
 #
 # 装到哪：
-#   Termux   $PREFIX/bin/nc
-#   Linux    /usr/local/bin/nc（有权限时）或 ~/.local/bin/nc
+#   Termux   $PREFIX/bin/nc-beta
+#   Linux    /usr/local/bin/nc-beta（有权限时）或 ~/.local/bin/nc-beta
 #
 # 装的是最新版本（releases/latest），发新版之后这条命令不用改。
-# 想装指定版本：NC_VERSION=v1.2.0 sh install.sh
-#
-# 二进制下载走三个源，前面失败自动换下一个。
-# 系统里已有 nc（netcat）时会装成 ncbuilder，不覆盖它。
+# 想装指定版本：NC_VERSION=v1.0.6-beta6 sh install.sh
 #
 # ---------------------------------------------------------------------------
 # 稳定版 vs 测试版
 #
-#   稳定版（本脚本）  仓库 ncbuilder        命令名 nc
-#   测试版            仓库 ncbuilder-beta   命令名 nc-beta
+#   稳定版            仓库 ncbuilder        命令名 nc
+#                      curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
 #
-# 两个可以同时装，互不覆盖。想试新功能再装测试版：
-#   curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh | bash
+#   测试版（本脚本）  仓库 ncbuilder-beta   命令名 nc-beta
+#
+# 两个可以同时装，互不覆盖 —— 稳定版天天用，测试版拿来试新功能。
+# 更新时各跑各的命令，不会串。
 # ---------------------------------------------------------------------------
 
 set -eu
 
-REPO="zhangjietao888/ncbuilder"
-BIN_NAME="nc"
-ALT_NAME="ncbuilder"
+REPO="zhangjietao888/ncbuilder-beta"
+BIN_NAME="nc-beta"
+# nc-beta 不会和 netcat 撞名，但仍然留一个别名兜底
+ALT_NAME="ncbuilder-beta"
 
 info() { printf '  %s\n' "$*"; }
 warn() { printf '  %s\n' "$*" >&2; }
@@ -45,7 +45,7 @@ case "$arch" in
     x86_64|amd64)  asset="nc-linux-amd64.tar.gz" ;;
     *) fail "不支持的架构 $arch（只提供 arm64 和 x86_64）" ;;
 esac
-info "架构 $arch"
+info "架构 $arch（测试版）"
 
 # ---- 2. 下载工具 ----
 # curl 优先；没有就用 wget。
@@ -65,13 +65,13 @@ trap 'rm -rf "$tmp"' EXIT
 
 # 用 releases/latest：GitHub 会自动指向最新那个 release，
 # 所以这条安装命令在发新版本之后不用改。
-# 想装指定版本：NC_VERSION=v1.2.0 sh install.sh
+# 想装指定版本：NC_VERSION=v1.0.6-beta6 sh install.sh
 if [ -n "${NC_VERSION:-}" ]; then
     base="https://github.com/$REPO/releases/download/$NC_VERSION"
     info "指定版本 $NC_VERSION"
 else
     base="https://github.com/$REPO/releases/latest/download"
-    info "安装最新稳定版"
+    info "安装最新测试版"
 fi
 
 sources="
@@ -151,11 +151,11 @@ clean_old() {
 # 装之前先把这个目录里所有旧版本清掉。
 clean_old
 
-# nc 这个名字常被 netcat 占用。还在的话就换个名字，不覆盖系统工具。
+# nc-beta 正常不会撞名，兜一层：被别的程序占了就换别名。
 name="$BIN_NAME"
 if [ -e "$dest/$BIN_NAME" ]; then
     name="$ALT_NAME"
-    info "$dest/$BIN_NAME 被别的程序占用（多半是 netcat），改装成 $ALT_NAME"
+    info "$dest/$BIN_NAME 被别的程序占用，改装成 $ALT_NAME"
 fi
 
 cp "$tmp/nc" "$dest/$name"
@@ -164,7 +164,8 @@ info "安装到 $dest/$name"
 
 # ---- 7. 验证 ----
 if "$dest/$name" --help 2>&1 | head -3 | grep -q "我的世界"; then
-    info "验证通过"
+    ver="$("$dest/$name" -v 2>&1 | head -1 | tr -d '\r')"
+    info "验证通过：$ver"
 else
     warn "装好了但输出不对，手动跑一下：$dest/$name --help"
 fi
@@ -231,5 +232,8 @@ info "用法："
 info "  $name               交互引导进服"
 info "  $name --help        看参数"
 echo
-info "想试新功能可以再装测试版（命令名 $BIN_NAME-beta，两个共存）："
-info "  curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh | bash"
+info "稳定版（命令名 nc）用另一条命令装："
+info "  curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash"
+echo
+info "两个版本的凭据目录是共用的（~/.config/nc 或 %APPDATA%\\nc），"
+info "登录一次就行，不用重复登录。"

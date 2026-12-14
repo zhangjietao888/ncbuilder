@@ -5,7 +5,7 @@
 //	a                     交互引导：登录 -> 选服务器 -> 输服号 ->（有密码才输）-> 进服
 //	a -c 10000000         直接指定服号，其余照常引导
 //
-// 进服后先等 10 秒再执行 gamerule 与 OP 检查，之后进入命令行：
+// 进服后先等 10 秒再执行 gamerule 与 gamemode，之后进入命令行（不再做 OP 检测）：
 //
 //	load <文件> set <x> <y> <z>    导入（自动识别 bdx/schematic/mcstructure/mcworld/litematic/nbt）
 //	status                          当前状态
@@ -18,7 +18,9 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"crypto/rand"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"flag"
 	"fmt"
@@ -57,6 +59,29 @@ func joinDelayFromEnv() time.Duration {
 const notifyInterval = 3 * time.Second
 
 func main() {
+	initConsole()
+
+	// 建筑解析进度（.schematic 解压 / .mcworld 解 zip 等）：单行进度条，
+	// 与导入/导出进度共用同一行（uibar 仲裁）。
+	building.ParseProgress = func(done, total int64) {
+		if total <= 0 || done <= 0 {
+			return
+		}
+		// 先画满 100%，再收尾。
+		//
+		// 原来 done >= total 时直接 uiRelease，进度条永远停在 99% 然后消失 ——
+		// 用户看到的是「解析建筑 99%」一闪而过，像是没跑完。
+		if done >= total {
+			uiRenderForce("parse", "  解析建筑 100%%（%s / %s）", humanSize(done), humanSize(total))
+			uiRelease("parse")
+			return
+		}
+		pct := float64(done) * 100 / float64(total)
+		if pct > 100 {
+			pct = 100
+		}
+		uiRender("parse", "  解析建筑 %3.0f%%（%s / %s）", pct, humanSize(done), humanSize(total))
+	}
 	fs := flag.NewFlagSet("a", flag.ExitOnError)
 	serverCode := fs.String("c", "", "租赁服号（8 位数字）")
 	serverPass := fs.String("p", "", "租赁服密码（没密码就不用给）")
@@ -77,8 +102,8 @@ func main() {
 	noSubChunk := fs.Bool("no-subchunk", false, "不发子区块请求（A/B 排查用）")
 	rateFlag := fs.Float64("rate", 0, "导入命令速率（条/秒）；0 = 用内置自适应调速")
 	noAdaptive := fs.Bool("no-adaptive", false, "关掉自适应调速，固定用 -rate 的速率")
-	feedbackFlag := fs.Bool("feedback", true, "保持 gamerule sendcommandfeedback 开启（交互命令要回执）；导入会自动临时关掉")
-	noFeedbackFlag := fs.Bool("no-feedback", false, "全程关闭 sendcommandfeedback")
+	feedbackFlag := fs.Bool("feedback", false, "进服时把 gamerule sendcommandfeedback 设为 true（交互命令要回执时用）；默认 false 常驻")
+	noFeedbackFlag := fs.Bool("no-feedback", false, "进服时关闭 sendcommandfeedback（默认行为，保留兼容）")
 	var loadList multiFlag
 	fs.Var(&loadList, "load", "进服后直接导入，格式：<文件>@<x>,<y>,<z>（可重复）")
 	uidFlag := fs.String("uid", "", "已有账号的数字 uid（配合 -token 可直接进服）")
@@ -91,8 +116,18 @@ func main() {
 	botsFlag := fs.Int("bots", 0, "B 机器人数量（A 解析地址后直接 dial 入服，不走 world-enter）")
 	botsSerial := fs.Bool("bots-serial", false, "串行启动 B（排查用）")
 	multiBot := fs.Bool("multibot", false, "多机器人测试模式（配合 -bots / -resolve-only）")
+	// -v 和 -version 等价。Go 的 flag 不支持一个变量绑两个名字，
+	// 所以先声明一个 bool 再注册两次。
+	var versionFlag bool
+	fs.BoolVar(&versionFlag, "version", false, "打印版本号、构建时间和平台并退出")
+	fs.BoolVar(&versionFlag, "v", false, "同 -version")
+	autoResumeFlag := fs.Bool("auto-resume", false, "连上后自动续导上次未完成的任务（默认关：只提示，输入 reload1 才续）")
 	fs.Usage = usage
 	fs.Parse(os.Args[1:])
+	if versionFlag {
+		fmt.Printf("nc %s\n", BuildInfo())
+		return
+	}
 
 	app := &App{
 		serverCode:      strings.TrimSpace(*serverCode),
@@ -114,6 +149,7 @@ func main() {
 		noSubChunk:      *noSubChunk,
 		notifyFormat:    *notifyFormat,
 		feedback:        *feedbackFlag && !*noFeedbackFlag,
+		autoResume:      *autoResumeFlag,
 		fullPackets:     *fullPackets,
 		memStats:        *memStats,
 		fullRisky:       *fullRisky,
@@ -146,22 +182,35 @@ func usage() {
 用法:
   ` + prog + `                      交互引导进服（手机号 / 邮箱）
   ` + prog + ` -c <服号>            直接指定租赁服
+  ` + prog + ` -v                   看版本、构建时间、目标平台
 
 参数:
-  -c <服号>      租赁服号（就是 8 位数字那个）
+  -c <服号>      租赁服号（8 位数字）
   -p <密码>      租赁服密码（没密码可省略）
   -u <账号>      账号（手机号/邮箱）
   -P <密码>      账号密码
   -name <名字>   机器人显示名
   -notify <谁>   游戏内进度发送目标，默认 @a
   -no-notify     关闭游戏内进度
+  -v, -version   打印版本号 / 构建时间 / 目标平台并退出
+  -h, -help      这份帮助
 
 进服后可用命令:
-  load <文件> set <x> <y> <z>   导入建筑
-  status                        查看状态
-  restart                       重新进服（用上次的账号和服务器）
-  help                          帮助
-  quit                          退出`)
+  load <文件> set <x> <y> <z>   导入建筑（bdx / schem / schematic / mcworld）
+  export <名> <x1 y1 z1> <x2 y2 z2> [目录]
+                                把服务端一块区域导出成 .mcworld
+  stop                          中止当前导入/导出，机器人仍在游戏内
+  status                        连接状态、位置、回执统计、导入进度
+  pos                           只打印当前位置
+  restart                       用上次的账号和服务器重新进服
+  reload <x y z>                补导 16³ 区域
+  reload <x1 y1 z1 x2 y2 z2>    补导一块范围
+  reload1                       续导上一份任务（读断点接下去）
+  test                          导入内嵌的标准测试建筑
+  help                          这份帮助
+  quit                          退出
+
+也可以直接输入 MC 命令（以 / 开头），例如 /list、/gamerule sendcommandfeedback`)
 }
 
 // App 程序状态
@@ -187,8 +236,6 @@ type App struct {
 	tickingAdded   int
 	tickingRemoved int
 	feedback       bool
-	// feedbackWasOffForImport 导入期间临时关过 feedback，结束后要还原
-	feedbackWasOffForImport bool
 	// feedbackVerified 已经确认 sendcommandfeedback 打开且能收到回执
 	feedbackVerified bool
 	// memStats 内存统计打印间隔（0=不打）
@@ -249,10 +296,17 @@ type App struct {
 	// 单纯残留一份没导完的断点不会触发。
 	resumePending atomic.Bool
 
-	// opWatchStop 停止常驻 OP 监控
-	opWatchStop chan struct{}
-	// opAnnounced 本轮是否已经播报过「已获得OP权限」
-	opAnnounced atomic.Bool
+	// reconnectMu 串行化重连：看门狗、restart 命令、导入重试可能在几乎同一时刻
+	// 各调一次 reconnect()，两个连接会同时建立，后赋值的覆盖前一个 -> 泄漏一条会话。
+	reconnectMu sync.Mutex
+	// autoResume 连上后是否自动续导上次任务（默认 false，只有 -auto-resume 会开）
+	autoResume bool
+	// resumeConfirmed 启动时用户在「是否继续这个任务？」里明确选了 y。
+	//
+	// 和 autoResume 的区别：autoResume 是命令行开关（无条件续导），
+	// resumeConfirmed 是"这一次用户自己说要续"。以前只检查 autoResume，
+	// 结果启动时选了 y 也不续 —— pendingResume 被下面的分支直接清掉了。
+	resumeConfirmed bool
 }
 
 // Run 主流程
@@ -309,6 +363,26 @@ func (a *App) Run() error {
 			if jerr := a.join(); jerr != nil {
 				return jerr
 			}
+		} else if isPasswordError(err) {
+			// 密码错：允许当场重输，最多 3 次。
+			//
+			// 原来直接 return，主程序打一句「按回车退出」就结束了 ——
+			// 用户输错一次就得重开程序（一路回车撞上有密码的服尤其常见）。
+			recovered := false
+			for attempt := 1; attempt <= 3; attempt++ {
+				if !a.promptServerPasswordAgain(attempt) {
+					break
+				}
+				if jerr := a.join(); jerr == nil {
+					recovered = true
+					break
+				} else if !isPasswordError(jerr) {
+					return jerr
+				}
+			}
+			if !recovered {
+				return err
+			}
 		} else {
 			return err
 		}
@@ -336,18 +410,36 @@ joined:
 
 	a.startMemStats()
 	a.startWatchdog()
-	if a.opWatchStop == nil {
-		a.opWatchStop = make(chan struct{})
+	// 启动时选了"使用上次设置"：默认**不**自动续导（手滑进来就被导入很烦），
+	// 只提示有断点；要自动续导请加 -auto-resume。
+	// 续导的两个来源：
+	//   -auto-resume           命令行开关，无条件续导
+	//   启动时答了 y           用户这一次明确说要继续（resumeConfirmed）
+	//
+	// 以前这里只认 autoResume，于是启动时选了 y 也会被清掉，
+	// 只打印一句「需要继续时输入 reload1」—— 用户明明答过 y，却什么都没发生。
+	if a.pendingResume != nil && !a.autoResume && !a.resumeConfirmed {
+		fmt.Println()
+		fmt.Println("  检测到上次未完成的导入任务（断点已保存）。")
+		fmt.Println("    需要继续时输入 reload1；不想续导可忽略，本次不会自动导入。")
+		a.pendingResume = nil
 	}
-	a.startOPWatch()
-	// 启动时选了"使用上次设置"：连上服就直接把上次那份任务续上
+	if a.pendingResume != nil && a.resumeConfirmed && !a.autoResume {
+		fmt.Println()
+		fmt.Println("  (启动时已确认) 自动续导上次的导入任务...")
+	}
 	if a.pendingResume != nil {
 		fmt.Println()
-		fmt.Println("  (restart) 使用上次设置，自动续导上次的导入任务...")
-		if err := a.cmdReload1(nil); err != nil {
-			fmt.Println("  自动续导失败：" + err.Error())
-			fmt.Println("     （可以手动输入 reload1 再试一次）")
-		}
+		fmt.Println("  (-auto-resume) 自动续导上次的导入任务...")
+		// 同样放后台：同步跑会把主线程和看门狗一起占住，只有导入结束才回到 REPL。
+		a.startImport("上次任务续导", func() error {
+			if err := a.cmdReload1(nil); err != nil {
+				fmt.Println("  自动续导失败：" + err.Error())
+				fmt.Println("     （可以手动输入 reload1 再试一次）")
+				return err
+			}
+			return nil
+		})
 	}
 	a.repl()
 	return nil
@@ -423,12 +515,29 @@ func (a *App) credLabel() string {
 
 // ensureServer 保证有服号与密码
 func (a *App) ensureServer() error {
+	// 服号必须是 8 位数字。
+	//
+	// 原来不做校验，用户在这里误输邮箱，会直接拿邮箱去检索租赁服，
+	// 报「没找到租赁服 xxx@xxx.com」，然后进 15 秒 × 4 次的重试循环、
+	// 白等一分钟。格式错应该当场重问。
 	if a.serverCode == "" {
-		fmt.Print("  租赁服号（8 位数字）：")
-		a.serverCode = strings.TrimSpace(a.ask())
-	}
-	if a.serverCode == "" {
-		return fmt.Errorf("没有服号")
+		for attempt := 0; attempt < 5; attempt++ {
+			fmt.Print("  租赁服号（8 位数字）：")
+			code := strings.TrimSpace(a.ask())
+			if code == "" {
+				return fmt.Errorf("没有服号")
+			}
+			if isServerCode(code) {
+				a.serverCode = code
+				break
+			}
+			fmt.Printf("  「%s」不是 8 位数字，重输（直接回车退出）\n", code)
+		}
+		if a.serverCode == "" {
+			return fmt.Errorf("服号格式不对（要求 8 位数字）")
+		}
+	} else if !isServerCode(a.serverCode) {
+		return fmt.Errorf("服号 %q 不是 8 位数字（-c 参数要求纯数字）", a.serverCode)
 	}
 	// 密码：命令行 -p 给了就不问；缓存里有也不问；都没有才提示。
 	//
@@ -436,17 +545,20 @@ func (a *App) ensureServer() error {
 	// 直接回车就把命令行给的密码覆盖成空 -- 服务器设了密码时会一直进不去。
 	if a.serverPass == "" {
 		if cached := naccount.CachedServerPassword(a.serverCode); cached != "" {
-			a.serverPass = cached
-			fmt.Printf("  租赁服密码：用上次记住的（%s）\n", strings.Repeat("*", len(cached)))
-		}
-	}
-	if a.serverPass != "" {
-		// 命令行/缓存已有，跳过询问
-	} else {
-		fmt.Print("  租赁服密码（没密码直接回车）：")
-		pwd := a.ask()
-		if pwd != "" {
-			a.serverPass = pwd
+			// 记住的密码也要给用户一个明确的选择，不能默默拿来用
+			fmt.Printf("  使用上次记住的租赁服密码（%s）？（y/n，回车 = y）：", strings.Repeat("*", len(cached)))
+			ans := strings.ToLower(strings.TrimSpace(a.ask()))
+			switch ans {
+			case "", "y", "yes":
+				a.serverPass = cached
+				fmt.Println("  OK：使用记住的服务器密码")
+			default:
+				fmt.Print("  租赁服密码（没密码直接回车）：")
+				a.serverPass = a.ask()
+			}
+		} else {
+			fmt.Print("  租赁服密码（没密码直接回车）：")
+			a.serverPass = a.ask()
 		}
 	}
 	// 记住这次用的密码，下次不再问
@@ -456,9 +568,24 @@ func (a *App) ensureServer() error {
 	return nil
 }
 
+// promptServerPasswordAgain 进服被拒时重新问一次密码。
+//
+// 服务端返回「进服被拒: 密码错误」时，原来直接打「按回车退出」就结束了 ——
+// 用户输错一次就得重开程序。现在允许当场重输，最多 3 次。
+func (a *App) promptServerPasswordAgain(attempt int) bool {
+	fmt.Printf("\n  密码不对（第 %d/3 次）。重新输入租赁服密码（直接回车放弃）：", attempt)
+	pw := a.ask()
+	if pw == "" {
+		return false
+	}
+	a.serverPass = pw
+	naccount.SaveServerPassword(a.serverCode, pw)
+	return true
+}
+
 // ---- 进服 ----
 
-// join 换链 -> 连服 -> 等 10 秒 -> gamerule + OP 检查
+// join 换链 -> 连服 -> 等 10 秒 -> gamerule + gamemode
 func (a *App) join() error {
 	var conn *dial.Conn
 	var err error
@@ -478,18 +605,27 @@ func (a *App) join() error {
 	// 我们以前完全没有这一步，怀疑这就是服务端不把连接当正常玩家的原因。
 	// 开关：NC_NO_GAMESTART=1 关闭（对照实验用）。
 	if os.Getenv("NC_NO_GAMESTART") == "" && a.cred != nil && a.cred.UID != "" {
-		gp := naccount.GameStartPayload(a.cred.ServerID, a.serverCode, "", "", 1)
-		if out, gerr := naccount.LinkSendGameStart(a.cred.UID, a.cred.Token, "GameStart", gp, 0); gerr != nil {
-			fmt.Printf("  GameStart 上报失败（不影响连接）：%v\n", gerr)
-		} else if os.Getenv("NC_LOG_GAMESTART") != "" {
-			fmt.Printf("  GameStart 已上报：%s\n", truncStr(out, 120))
-		} else {
-			fmt.Println("  GameStart 已上报")
-		}
+		// GameStart 只是「上报在线状态」的旁路请求，慢的时候会白等几秒。
+		// 连接已经建立，这里放到后台发，绝不阻塞进服。
+		cred := *a.cred
+		gp := naccount.GameStartPayload(cred.ServerID, a.serverCode, "", "", 1)
+		go func() {
+			out, gerr := naccount.LinkSendGameStart(cred.UID, cred.Token, "GameStart", gp, 0)
+			if gerr != nil {
+				fmt.Printf("  GameStart 上报失败（不影响连接）：%v\n", gerr)
+			} else if os.Getenv("NC_LOG_GAMESTART") != "" {
+				fmt.Printf("  GameStart 已上报：%s\n", truncStr(out, 120))
+			} else {
+				fmt.Println("  GameStart 已上报")
+			}
+		}()
 	}
 
 	fmt.Printf("\n  已进服（机器人名字：%s），等待 %d 秒让世界加载稳定...\n",
 		a.displayName, int(afterJoinDelay.Seconds()))
+	// 说明清楚：这段时间里敲的命令会被缓冲，等提示符出来才执行。
+	// 不说的话用户会以为自己敲的东西丢了，或者以为已经开始导入了。
+	fmt.Println("  这段时间输入的命令会先排队，等命令通道就绪后按顺序执行")
 	waitWithDots(afterJoinDelay)
 
 	// 设置聊天身份（对话入口要用）
@@ -498,22 +634,12 @@ func (a *App) join() error {
 	// (2) 先等命令通道打通，否则下面几条命令会被服务端丢掉
 	a.waitChannelReady()
 
-	// (3) OP 权限检查：跑一条只有 OP 能跑的命令
-	// 进服后立刻确认连接还活着：实测会出现「刚打印已进服，其实已经断了」的情况，
-	// 这时再去做 OP 检查/游戏内发言只会一路报 context canceled。
+	// (3) 进服后立刻确认连接还活着：实测会出现「刚打印已进服，其实已经断了」。
 	if a.conn == nil || a.conn.Dead() {
 		return fmt.Errorf("进服后连接已断（服务端拒绝或网络中断），请重试")
 	}
-	fmt.Println("  检查 OP 权限...")
-	if err := a.ensureOP(); err != nil {
-		if errors.Is(err, errConnLost) {
-			// 连接都没了，继续发初始化命令只会刷一堆 "context canceled"
-			return fmt.Errorf("%w（进服后立刻掉线，多半是服务端拒绝这个会话）", errConnLost)
-		}
-		fmt.Println("  " + err.Error())
-	}
 
-	// (3) 拿到 OP 后执行初始化命令
+	// (4) 初始化命令（保留 gamerule + gamemode；不做 OP 检测，进入后直接可用）
 	fmt.Println("  执行初始化命令...")
 	// 交互命令（/list、/testforblock...）要拿到文本回执，必须 feedback=true；
 	// 导入时会临时关掉（见 importVolume 开头），导完再打开。
@@ -635,12 +761,37 @@ func (a *App) connect() (*dial.Conn, error) {
 	fmt.Sscanf(uid, "%d", &uidNum)
 
 	// 从链里解出身份（dial 需要）
+	tID := time.Now()
 	identity, ierr := identityFromChain(chain, a.displayName)
 	if ierr != nil {
 		return nil, ierr
 	}
+	fmt.Printf("  · %-26s %6d ms\n", "解析登录链身份", time.Since(tID).Milliseconds())
 
+	if savePath := os.Getenv("NC_SAVE_CHAIN"); savePath != "" {
+		keyDER, kerr := x509.MarshalPKCS8PrivateKey(key)
+		if kerr == nil {
+			payload := map[string]any{
+				"chain": chain, "address": full, "uid": uidNum,
+				"display_name": a.displayName,
+				"identity": map[string]any{
+					"DisplayName": identity.DisplayName, "Identity": identity.Identity,
+					"XUID": identity.XUID, "TitleID": identity.TitleID,
+				},
+				"key_pem": string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER})),
+			}
+			if b, jerr := json.MarshalIndent(payload, "", "  "); jerr == nil {
+				_ = os.WriteFile(savePath, b, 0o600)
+				fmt.Printf("  已保存登录链到 %s\n", savePath)
+				if os.Getenv("NC_SAVE_CHAIN_ONLY") != "" {
+					fmt.Println("  （只取链，不连服务器）")
+					os.Exit(0)
+				}
+			}
+		}
+	}
 	fmt.Println("  正在连接服务器...")
+	tDial := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	conn, err := dial.Dial(ctx, dial.Options{
@@ -652,6 +803,8 @@ func (a *App) connect() (*dial.Conn, error) {
 		AutoSubChunk: !a.noSubChunk, PlayDelay: 0,
 		FullPackets: dial.Bool(a.fullPackets), FullRiskyPackets: a.fullRisky,
 		PacketDelay: 150 * time.Millisecond,
+		Trace:       os.Getenv("NC_TRACE") != "",
+		DumpPath:    os.Getenv("NC_DUMP"),
 		Logf: func(f string, args ...any) {
 			// 失败命令：tickingarea 的非致命失败一律不打；
 			// 其它失败只在 -feedback 调试时显示，避免打断进度条
@@ -659,6 +812,15 @@ func (a *App) connect() (*dial.Conn, error) {
 				msg := fmt.Sprintf(f, args...)
 				if strings.Contains(msg, "tickingarea") {
 					return
+				}
+				// 失败样本落盘：设 NC_LOG_FAIL=<文件> 就能事后看是哪几条命令
+				// 被服务端拒了。原先只在 -feedback 时打到终端，导入期间又被
+				// quiet 吞掉，结果日志只剩「失败 126 条」这种数字，无从下手。
+				if fp := os.Getenv("NC_LOG_FAIL"); fp != "" {
+					if fh, err := os.OpenFile(fp, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
+						fmt.Fprintln(fh, msg)
+						fh.Close()
+					}
 				}
 				// 导入/导出期间绝不打印失败行：会插进进度条里刷屏
 				if a.quiet {
@@ -677,6 +839,7 @@ func (a *App) connect() (*dial.Conn, error) {
 	if err != nil {
 		return nil, fmt.Errorf("连接失败：%w", err)
 	}
+	fmt.Printf("  · %-26s %6d ms\n", "连接服务器(握手)", time.Since(tDial).Milliseconds())
 	return conn, nil
 }
 
@@ -793,6 +956,13 @@ func (a *App) startWatchdog() {
 			if !dead && idle < 60*time.Second {
 				continue
 			}
+			// 导入/导出任务正在进行（例如断线后的退避重试阶段，busy 已经置回 false，
+			// 但任务还活着）：重连交给任务自己的重试逻辑，看门狗不要抢。
+			// 两边各连一次会在几秒内连续握手两次，服务端直接限流（握手 60s 超时），
+			// 恢复反而更慢。
+			if importRunning() {
+				continue
+			}
 			fmt.Printf("\a\n  ==============================================\n")
 			fmt.Printf("  连接已断（dead=%v 静默 %v），开始重连...\n", dead, idle.Round(time.Second))
 			fmt.Printf("  ==============================================\n")
@@ -808,9 +978,19 @@ func (a *App) startWatchdog() {
 			if a.resumePending.Load() && shouldAutoResume(true, loadCheckpoint(), a.serverCode) && !a.busy.Load() {
 				a.resumePending.Store(false)
 				fmt.Println("  (restart) 导入任务被异常断开，自动续导...")
-				if err := a.cmdReload1(nil); err != nil {
-					fmt.Printf("  自动续导失败：%v\n", err)
-					fmt.Println("     可以手动输入 reload1 再试")
+				// 必须放后台：cmdReload1 会一直跑到导入结束（可能几十分钟），
+				// 同步执行会把看门狗堵住 -- 导入期间就没人检测「静默踢线」了，
+				// 机器人对着已断的会话空发一路，看起来像在导、实际全丢。
+				if !a.startImport("自动续导", func() error {
+					if err := a.cmdReload1(nil); err != nil {
+						fmt.Printf("  自动续导失败：%v\n", err)
+						fmt.Println("     可以手动输入 reload1 再试")
+						return err
+					}
+					return nil
+				}) {
+					// 旧任务还没完全退出（beginTask 失败）：保留标记，下一轮看门狗再试
+					a.resumePending.Store(true)
 				}
 			}
 		}
@@ -819,11 +999,11 @@ func (a *App) startWatchdog() {
 
 // repl 交互命令循环
 func (a *App) repl() {
-	fmt.Println("  \x1b[36m可用命令\x1b[0m：load <文件> [set] <x> <y> <z> / export <文件> <x1 y1 z1> <x2 y2 z2> [保存目录] / status / help / quit")
-	fmt.Println("  也可以直接输入 MC 命令（以 / 开头），例如 /list、/gamerule sendcommandfeedback")
-	fmt.Println("  test（导入内嵌标准建筑，会询问导入坐标） / stop（中止当前导入，机器人仍在线）")
-	fmt.Println("  补导：reload <x> <y> <z> 补 16³，或 reload <x1 y1 z1 x2 y2 z2> 补范围")
-	fmt.Println("  导出：export <文件名> <x1 y1 z1> <x2 y2 z2> [保存目录]（不给目录就存到程序所在目录）")
+	// 启动只给最短提示，完整列表看 help。
+	//
+	// 原来这里印 5 行，和 help 的内容互相矛盾（help 多了 restart/reload1，
+	// 两边都没写 stop）。现在只留一句指向 help，避免两处不同步。
+	fmt.Println("  输入 \x1b[36mhelp\x1b[0m 看全部命令；以 / 开头的行会当成游戏命令直接发出去")
 	fmt.Println()
 	for {
 		if a.eof {
@@ -831,8 +1011,9 @@ func (a *App) repl() {
 			fmt.Println()
 			return
 		}
-		fmt.Print("  \x1b[32mnc>\x1b[0m ")
+		uiPrompt("  \x1b[32mnc>\x1b[0m ")
 		line := strings.TrimSpace(a.ask())
+		uiPromptDone()
 		if a.eof {
 			fmt.Println()
 			return
@@ -846,7 +1027,11 @@ func (a *App) repl() {
 		}
 		// 直接输入 MC 命令：发出去并显示服务端返回
 		if strings.HasPrefix(line, "/") {
-			a.runMCCommand(strings.TrimPrefix(line, "/"))
+			// 用户 MC 命令要能看到服务端回执：只在执行这类命令时临时
+			// 打开 gamerule sendcommandfeedback，做完恢复 false。
+			a.withServerFeedback(func() {
+				a.runMCCommand(strings.TrimPrefix(line, "/"))
+			})
 			continue
 		}
 		switch strings.ToLower(fields[0]) {
@@ -872,6 +1057,10 @@ func (a *App) repl() {
 			a.conn.MarkDead()
 			fmt.Println("  已把连接标记为断开（下次导入会自动重连）")
 		case "reload", "补导":
+			if importRunning() || a.busy.Load() {
+				fmt.Println("  有导入任务正在进行，先 stop 再补导")
+				break
+			}
 			if err := a.runReload(fields[1:]); err != nil {
 				fmt.Println("  " + err.Error())
 			}
@@ -881,7 +1070,12 @@ func (a *App) repl() {
 				fmt.Println("  " + err.Error())
 			}
 		case "reconnect":
-			// 手动重连（排障用）
+			// 手动重连（排障用）。导入进行中由任务自己负责重连，
+			// 这里强行插一脚会把任务正在用的会话掐掉。
+			if importRunning() || a.busy.Load() {
+				fmt.Println("  有导入任务正在进行，先 stop 再手动重连")
+				break
+			}
 			if err := a.reconnect(); err != nil {
 				fmt.Println("  重连失败:", err)
 			}
@@ -913,6 +1107,13 @@ func (a *App) repl() {
 			// load = 旧算法（cmdLoad），load1 = 新算法（cmdLoad1），两者互不干扰。
 			// 后台执行：导入过程中仍可继续输入命令，stop 可中止。
 			args := append([]string(nil), fields[1:]...)
+			// 先做参数校验再宣布「已开始」——
+			// 原来 `load` 单敲会先打「导入已在后台开始（load ）」再报用法错，
+			// 看着像已经跑起来了，容易误导。
+			if err := validateLoadArgs(args); err != nil {
+				fmt.Println("  " + err.Error())
+				break
+			}
 			a.startImport("load "+strings.Join(args, " "), func() error { return a.cmdLoad(args) })
 		case "load1":
 			// 新算法：中线切 64x64、Y 整列、按方块种类并发（后台执行）
@@ -922,19 +1123,28 @@ func (a *App) repl() {
 			// 中止正在进行的导入；机器人仍在游戏内，连接不受影响
 			a.stopImport()
 		case "testcheck", "校验":
+			if importRunning() || a.busy.Load() {
+				fmt.Println("  有导入任务正在进行，先 stop 再校验")
+				break
+			}
 			if err := a.cmdTestCheck(fields[1:]); err != nil {
 				fmt.Println("  " + err.Error())
 			}
 		case "test", "测试":
-			// 导入内嵌的标准建筑，坐标当场询问
-			if err := a.cmdTest(fields[1:]); err != nil {
+			// 导入内嵌的标准建筑 + 导出校验。耗时且会连续导入，
+			// 放后台：可 stop、且不会和后台导入并发。
+			args := append([]string(nil), fields[1:]...)
+			// test 需要先交互问坐标，不能包后台（否则 REPL 抢输入，
+			// 坐标会被当成命令，任务又已被占用）。直接同步跑。
+			if err := a.cmdTest(args); err != nil {
 				fmt.Println("  " + err.Error())
 			}
 		case "reload1", "续导":
-			// 读磁盘断点，把上一份任务接着导完（不重头来）
-			if err := a.cmdReload1(fields[1:]); err != nil {
-				fmt.Println("  " + err.Error())
-			}
+			// 读磁盘断点，把上一份任务接着导完（不重头来）。
+			// 和 load/load1 一样放后台：否则 REPL 被占住（stop 打不进去），
+			// 也挡不住另一个后台导入同时跑（两份任务会互相覆盖断点）。
+			args := append([]string(nil), fields[1:]...)
+			a.startImport("reload1 "+strings.Join(args, " "), func() error { return a.cmdReload1(args) })
 		case "structpush":
 			if err := a.cmdStructPush(fields[1:]); err != nil {
 				fmt.Println("  " + err.Error())
@@ -1034,6 +1244,10 @@ func (a *App) repl() {
 			if err := a.cmdPBSign(fields[1:]); err != nil {
 				fmt.Println("  " + err.Error())
 			}
+		case "cbprobe":
+			// cbprobe <x> <y> <z> [命令文本]
+			// 复现 v5.6 的命令方块写入流程，区分「包不可用」和「批量导入缺前提」
+			a.cmdCBProbe(fields[1:])
 		case "testitem":
 			// 验证容器方块实体 NBT 能否写带 NBT 的物品（改名/附魔）
 			if err := a.cmdTestItem(fields[1:]); err != nil {
@@ -1294,9 +1508,48 @@ func (a *App) repl() {
 		case "export":
 			// 把服务端一块区域导出成 .mcworld
 			// 放后台：大区域要几分钟，期间 REPL 仍可输 stop 中止
+			if err := validateExportArgs(fields[1:]); err != nil {
+				fmt.Println("  " + err.Error())
+				break
+			}
 			a.startExport("export "+strings.Join(fields[1:], " "), func() error {
 				return a.cmdExport(fields[1:])
 			})
+		case "setenv":
+			// 实验用：动态设置环境变量（点击姿势 A/B 不用重开进程）
+			if len(fields) < 2 {
+				fmt.Println("  用法: setenv KEY [VALUE]（VALUE 省略 = 清空）")
+				break
+			}
+			val := ""
+			if len(fields) > 2 {
+				val = strings.Join(fields[2:], " ")
+			}
+			if val == "" {
+				os.Unsetenv(fields[1])
+			} else {
+				os.Setenv(fields[1], val)
+			}
+			fmt.Printf("  env %s=%q\n", fields[1], val)
+		case "actordump":
+			_ = a.cmdActorDump(fields[1:])
+		case "actorwatch":
+			_ = a.cmdActorWatch(fields[1:])
+		case "aicmd":
+			// 实验用：把命令通过「AI 命令通道」发送（导入/导出用的就是这条通道）
+			raw := strings.TrimSpace(line[len("aicmd"):])
+			if raw == "" {
+				fmt.Println("  用法: aicmd <完整命令，不带开头的 />")
+				break
+			}
+			if err := a.conn.SendAICommand(raw); err != nil {
+				fmt.Println("  发送失败: " + err.Error())
+			} else {
+				fmt.Println("  已通过 AI 命令通道发送")
+			}
+		case "itemprobe":
+			// 探测命令通道对物品 NBT/组件语法的支持（附魔/改名实验用）
+			_ = a.cmdItemProbe(fields[1:])
 		case "probe":
 			// 排障：点一个方块，打印服务端回了哪些包（判定 OpenSign 通不通）
 			if err := a.cmdProbe(fields[1:]); err != nil {
@@ -1342,10 +1595,20 @@ func (a *App) printStatus() {
 		state = fmt.Sprintf("静默 %v（超过 60 秒会被判定掉线）", idle.Round(time.Second))
 	}
 	fmt.Printf("  连接 %s\n", state)
-	fmt.Printf("  位置 %.1f %.1f %.1f  回执 %d 条  失败 %d 条\n",
+	// 回执/失败只统计本次连接（重连后清零），这样多轮导入不会互相污染
+	fmt.Printf("  位置 %.1f %.1f %.1f  回执 %d 条  失败 %d 条（本次连接）\n",
 		x, y, z, a.conn.CmdEcho(), a.conn.CmdFail())
 	if a.busy.Load() {
 		fmt.Println("  导入进行中")
+	}
+	// 断点与进度文件位置。
+	// 用户想清理续导进度、或者确认「任务到底记没记住」时要知道文件在哪。
+	if cp := loadCheckpoint(); cp != nil {
+		fmt.Printf("  断点 %s  第 %d/%d 片  算法 %s\n",
+			filepath.Base(cp.File), cp.Tile-1, cp.Tiles, cp.Algo)
+	}
+	if p := tileProgressPath(); p != "" {
+		fmt.Printf("  进度文件 %s\n", p)
 	}
 }
 
@@ -1370,7 +1633,15 @@ func (a *App) cmdLoad(args []string) error {
 	//
 	// 旧算法（16³ 切块、逐块传送）保留在 NC_LOAD_LEGACY=1 下，
 	// 给需要「一块一块来」的场景用。
-	if os.Getenv("NC_LOAD_LEGACY") == "" {
+	// 默认走旧算法（逐条等回执）。
+	//
+	// 新算法 load1 会把 gamerule sendcommandfeedback 关掉盲发，实测在这服上
+	// 服务端大量丢弃而我们完全不知道：日志报「load1 完成 438575 块」，
+	// 导出却是 0 个方块。同一份文件换旧算法（逐条等回执）能落 31798 块、
+	// 63 种方块，回执 24891 条、失败 5 条。
+	//
+	// 所以默认反过来：要快要盲发时显式设 NC_LOAD_FAST=1。
+	if os.Getenv("NC_LOAD_FAST") != "" {
 		return a.cmdLoad1(args)
 	}
 	// 尾部可能是：x y z        （全量）
@@ -1496,21 +1767,51 @@ func (a *App) acquireChain(uid, token, pub, serverID string) (string, string, er
 		return resp.ChainInfo, addr, nil
 	}
 
+	// 节点列表提前并发拉取（和取地址同时进行），避免 link 握手前多等一个 HTTP RTT。
+	naccount.PrefetchLinkHosts()
+	// 每一步都打印耗时，方便定位到底慢在哪一段。
+	prevHook := naccount.StepHook
+	naccount.StepHook = func(e naccount.StepEvent) {
+		note := ""
+		if e.Note != "" {
+			note = "  " + e.Note
+		}
+		fmt.Printf("  · %-26s %6d ms%s\n", e.Name, e.Dur.Milliseconds(), note)
+	}
+	defer func() { naccount.StepHook = prevHook }()
+
+	// 「换链」和「取地址」是两个独立的 HTTP 请求，串行做等于白等一个 RTT。
+	// 先并发发起取地址，再去换链，最后统一收结果（失败时结果丢弃即可）。
+	type enterResult struct {
+		host string
+		err  error
+	}
+	enterCh := make(chan enterResult, 1)
+	if a.addrOverride == "" {
+		go func() {
+			addr, aerr := naccount.EnterServer(serverID, uid, token, a.serverPass)
+			if aerr != nil {
+				enterCh <- enterResult{err: aerr}
+				return
+			}
+			enterCh <- enterResult{host: fmt.Sprintf("%s:%d", addr.Host, addr.Port)}
+		}()
+	}
+
 	fmt.Println("  正在获取登录链...")
 	chain, err := naccount.Chain(uid, token, pub, a.displayName, serverID)
 	if err == nil {
-		fmt.Println("  正在获取服务器地址...")
 		if a.addrOverride != "" {
 			fmt.Printf("  （用 -addr 覆盖：%s）\n", a.addrOverride)
 			return chain, a.addrOverride, nil
 		}
-		addr, aerr := naccount.EnterServer(serverID, uid, token, a.serverPass)
-		if aerr != nil {
-			return "", "", fmt.Errorf("取地址失败：%w", aerr)
+		fmt.Println("  正在获取服务器地址...")
+		er := <-enterCh
+		if er.err != nil {
+			return "", "", fmt.Errorf("取地址失败：%w", er.err)
 		}
-		full := fmt.Sprintf("%s:%d", addr.Host, addr.Port)
-		fmt.Printf("  地址 %s\n", full)
-		return chain, full, nil
+		fmt.Printf("  地址 %s\n", er.host)
+		return chain, er.host, nil
 	}
 
 	// 换链失败：能复用缓存就复用
@@ -1700,105 +2001,24 @@ func (a *App) promptAction(title string, steps []string, tips string) {
 	fmt.Println()
 }
 
-// ensureOP 检查并等待 OP 权限
-//
-// 做法：执行一条只有 OP 能跑的命令（gamerule），看服务端是否报错。
-// 没权限就用游戏内对话入口每 5 秒喊一次「请给予机器人op权限」，
-// 期间每 30 秒复检一次，拿到权限后立即返回。
-func (a *App) ensureOP() error {
-	if a.conn == nil || a.conn.Dead() {
-		return errConnLost
-	}
-
-	// 首选：服务端进服时会推 aiPartnerCommand PermissionStateInit，
-	// 里面的 op 字段就是答案，不需要发任何探针命令。
-	if has, known := a.conn.HasOP(); known {
-		if has {
-			fmt.Println("  服务端权限表：op = true")
-			a.announceOP()
-			return nil
-		}
-		fmt.Println("  服务端权限表：op = false")
-		return a.waitForOP()
-	}
-
-	// 没收到权限表时，退化成发一条无害命令探（关掉回执也能看失败数）
-	probe := func() int {
-		beforeFail := a.conn.CmdFail()
-		beforeEcho := a.conn.CmdEcho()
-		_ = a.conn.SendCommand("gamerule sendcommandfeedback false")
-		time.Sleep(1500 * time.Millisecond)
-		if a.conn.CmdFail() > beforeFail {
-			return 0 // 失败了 = 没权限
-		}
-		if a.conn.CmdEcho() > beforeEcho {
-			return 1 // 有回执 = 有权限
-		}
-		return -1 // 没有任何回执，判断不了
-	}
-	switch probe() {
-	case 1:
-		fmt.Println("  已有 OP 权限")
-		a.announceOP()
-		return nil
-	case 0:
-		fmt.Println("  没有 OP 权限")
-		return a.waitForOP()
-	}
-	fmt.Println("  无法确认 OP 权限（服务端没推权限表，命令也没有回执）")
-	fmt.Println("    继续执行，导入可能因权限不足失败")
-	return nil
-}
-
-// waitForOP 在游戏里喊话求助，直到拿到 OP 或超时
-func (a *App) waitForOP() error {
-	fmt.Println("  开始游戏内求助（每 5 秒一次，最多 12 次）")
-	const maxTries = 12
-	msg := "请给予机器人op权限"
-
-	for i := 0; i < maxTries; i++ {
-		// 连接断了就没必要再喊了，直接报出来
-		if a.conn == nil || a.conn.Dead() {
-			return errConnLost
-		}
-		if err := a.conn.Say(msg); err != nil {
-			return fmt.Errorf("%w：游戏内发言失败：%v", errConnLost, err)
-		}
-		fmt.Printf("  [对话] %s（%d/%d）\n", msg, i+1, maxTries)
-
-		// 服务端一旦改了权限会重新推权限表
-		if has, known := a.conn.HasOP(); known && has {
-			fmt.Println("  已获得 OP 权限")
-			a.announceOP()
-			return nil
-		}
-		time.Sleep(5 * time.Second)
-		if has, known := a.conn.HasOP(); known && has {
-			fmt.Println("  已获得 OP 权限")
-			a.announceOP()
-			return nil
-		}
-	}
-	return fmt.Errorf("求助 %d 次仍没有 OP 权限：请在游戏里给「%s」OP，然后重新运行",
-		maxTries, a.displayName)
-}
-
 // waitChannelReady 等命令通道可用
 //
 // 实测：刚进服后 1~2 分钟内发出的命令服务端不回执，导入会静默失败。
-// 判断依据用服务端推来的权限表（aiPartnerCommand PermissionStateInit），
-// 不发任何探针命令。
+// 判断方式：发一条无害的 gamerule，看是否收到回执或失败计数变化
+// （不依赖服务端权限表，也不做 OP 检测）。
 func (a *App) waitChannelReady() {
 	fmt.Println("  等待命令通道就绪...")
 	deadline := time.Now().Add(4 * time.Minute)
 	for time.Now().Before(deadline) {
-		if _, known := a.conn.HasOP(); known {
-			fmt.Println("  命令通道已就绪（已收到服务端权限表）")
+		beforeFail, beforeEcho := a.conn.CmdFail(), a.conn.CmdEcho()
+		_ = a.conn.SendCommand("gamerule sendcommandfeedback false")
+		time.Sleep(1500 * time.Millisecond)
+		if a.conn.CmdFail() > beforeFail || a.conn.CmdEcho() > beforeEcho {
+			fmt.Println("  命令通道已就绪")
 			return
 		}
-		time.Sleep(2 * time.Second)
 	}
-	fmt.Println("  4 分钟没等到服务端权限表，继续执行（导入可能不生效）")
+	fmt.Println("  4 分钟没等到命令回执，继续执行（导入可能不生效）")
 }
 
 // multiFlag 支持重复出现的字符串参数
@@ -1850,32 +2070,11 @@ const (
 	tileL = 128
 )
 
-// restoreImportFeedback 把导入期间临时关掉的 sendcommandfeedback 恢复回 true。
-// 分片导入里每片都会关一次，所以恢复只在整个导入结束时做（runLoad/runLoadTiled 的 defer）。
-// NC_IMPORT_KEEP_QUIET=1 时故意保留 false（连续多次导入、不想每片都来回切）。
-func (a *App) restoreImportFeedback() {
-	if !a.feedbackWasOffForImport {
-		return
-	}
-	a.feedbackWasOffForImport = false
-	if os.Getenv("NC_IMPORT_KEEP_QUIET") != "" {
-		return
-	}
-	if a.conn == nil {
-		return
-	}
-	_ = a.conn.SendCommand("gamerule sendcommandfeedback true")
-	time.Sleep(150 * time.Millisecond)
-}
-
 func (a *App) runLoad(path string, origin [3]int) error {
 	// 导入全程静默：终端只允许那一条进度条
 	prevQuiet := a.quiet
 	a.quiet = true
 	defer func() { a.quiet = prevQuiet }()
-	// 不管走单片还是分片，退出时都要把 feedback 恢复回 true
-	defer a.restoreImportFeedback()
-
 	a.loadingFile = path
 	// 先探一下尺寸（.schematic/.schem 只读不建索引）
 	if info, err := building.OpenStat(path); err == nil && info.Width > 0 {
@@ -1888,13 +2087,21 @@ func (a *App) runLoad(path string, origin [3]int) error {
 			}
 			prog := newProgress(totalBlocks, time.Now(), a.conn, a.notifyTarget, a.noNotify, a.notifyFormat, a.speed)
 			a.prog = prog
-			defer func() { prog.stop(); a.prog = nil }()
+			defer func() {
+				// 进度条的 total 是「解析出的非空气方块数」，而 advance 只统计
+				// 真正发出去的格数。两者天然不等（依附型方块分阶段、空气格不计、
+				// 有些片整片跳过），所以进度条会卡在 80~90% 然后被清掉，
+				// 看起来像"没解析完"。收尾时顶到 total，百分比才反映实际情况。
+				prog.setDone(prog.total)
+				prog.stop()
+				a.prog = nil
+			}()
 			return a.runLoadTiled(path, origin, info)
 		}
 	}
 
 	a.info("  解析 %s ...\n", filepath.Base(path))
-	v, err := building.Open(path)
+	v, err := building.OpenWithHint(path)
 	if err != nil {
 		return fmt.Errorf("解析失败：%w", err)
 	}
@@ -1902,7 +2109,11 @@ func (a *App) runLoad(path string, origin [3]int) error {
 	// 整份文件一个进度条
 	prog := newProgress(v.Blocks(), time.Now(), a.conn, a.notifyTarget, a.noNotify, a.notifyFormat, a.speed)
 	a.prog = prog
-	defer func() { prog.stop(); a.prog = nil }()
+	defer func() {
+		prog.setDone(prog.total)
+		prog.stop()
+		a.prog = nil
+	}()
 	return a.importVolume(v, origin)
 }
 
@@ -1917,11 +2128,15 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 	defer func() { a.inTile = false }()
 	tileStart := time.Now()
 
-	// 只解析一次：分段时每片都重新解压 1.5GB，时间全浪费在解压上
+	// 只解析一次：分段时每片都重新解压 1.5GB，时间全浪费在解压上。
+	// 大 .schematic 走流式源：解压到临时文件后按片读，内存不随文件增长。
 	a.info("  解析 %s ...\n", filepath.Base(path))
-	src, serr := building.OpenSchemSource(path)
+	src, serr := building.OpenTileSourceWithHint(path)
 	if serr != nil {
 		return fmt.Errorf("解析失败：%w", serr)
+	}
+	if c, ok := src.(interface{ Close() error }); ok {
+		defer c.Close()
 	}
 	w, h, l := src.Size()
 	nx := (w + tileW - 1) / tileW
@@ -1933,6 +2148,9 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 	if a.last == nil {
 		a.last = &lastImport{}
 	}
+	if prev, ok := a.last.src.(interface{ Close() error }); ok && a.last.src != nil && a.last.src != src {
+		_ = prev.Close()
+	}
 	a.last.src = src
 	a.last.file = path
 	a.info("  自动分段：-> %dx%dx%d 片，共 %d 片，每片 %dx%dx%d\n",
@@ -1941,8 +2159,20 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 		a.prog.total = int64(nonAir)
 	}
 
-	absPath, _ := filepath.Abs(path)
+	absPath := filepath.Clean(path)
 	doneTiles := loadTileProgress(absPath)
+	// 写一份 importCheckpoint。
+	//
+	// 以前旧算法只写 loadTileProgress（片计数器），不写 checkpoint，
+	// 于是「导入被异常关闭 -> 重开程序」时 startup 读不到断点，
+	// 连"是否继续这个任务"都不会问。现在两个都写，startup 才认得出。
+	saveCheckpoint(importCheckpoint{
+		File:   absPath,
+		Origin: origin,
+		Tile:   doneTiles + 1,
+		Algo:   "load",
+		Tiles:  pieces,
+	})
 	if doneTiles >= pieces && pieces > 0 {
 		fmt.Printf("  这份文件上次已经全部导完（%d/%d 片）\n", doneTiles, pieces)
 		fmt.Printf("    要重新导一遍，先删掉 %s 里对应的记录，或换个落点\n",
@@ -1962,6 +2192,14 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 	for ty := 0; ty < h; ty += tileH {
 		for tz := 0; tz < l; tz += tileL {
 			for tx := 0; tx < w; tx += tileW {
+				// 用户按了 stop：立刻保存进度退出，别把剩下的片空跑一遍
+				// （原来每片都会走到 importer 再返回 errCancelled，逐片打印失败，
+				//   大文件要拖好几分钟才停）。
+				if importCancelled() {
+					saveTileProgress(absPath, idx-1)
+					a.info("\n  已按 stop 中止；进度已保存\n")
+					return errCancelled
+				}
 				idx++
 				tw := min(tileW, w-tx)
 				th := min(tileH, h-ty)
@@ -1979,6 +2217,12 @@ func (a *App) runLoadTiled(path string, origin [3]int, info *building.Volume) er
 					continue // 上次已经导完这一片
 				}
 				if err := a.importVolume(v, org); err != nil {
+					// 用户中止：直接结束，别当成"这一片失败"继续下一片
+					if isCancelled(err) {
+						saveTileProgress(absPath, idx-1)
+						a.info("\n  已按 stop 中止；进度已保存\n")
+						return errCancelled
+					}
 					// 空片（全空气）不算失败，记进度往下走
 					if strings.Contains(err.Error(), "没有可导入的方块") {
 						saveTileProgress(absPath, idx)
@@ -2061,25 +2305,8 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 		_ = out
 	}
 
-	// 导入期间必须关掉 sendcommandfeedback：开着的话服务端对**每条**命令回一条
-	// 事件，回执和命令抢同一条链路，实测把速度从 4000+ 块/秒压到 1000 上下。
-	// 早期把它设成 false 后忘了恢复，导致后面所有会话都像被限流 -- 所以这里
-	// 关掉之后统一在导入结束（含出错）用 restoreImportFeedback() 恢复回 true。
-	// 想让 gamerule 保持 false 的，设 NC_IMPORT_KEEP_QUIET=1。
-	if !a.feedbackWasOffForImport {
-		_ = a.conn.SendCommand("gamerule sendcommandfeedback false")
-		fmt.Printf("\n  [gamerule] sendcommandfeedback -> false（导入期间关回执，结束自动恢复 true）\n")
-		time.Sleep(200 * time.Millisecond)
-		a.feedbackWasOffForImport = true
-		// 用 defer 保证「正常结束 / 出错 / 用户 stop」三种情况都恢复。
-		// 之前只在成功分支里恢复，stop 或中途报错时 feedback 会一直留在 false，
-		// 下一个会话的所有命令都收不到回执，看起来像被限流。
-		defer func() {
-			if a.feedbackWasOffForImport && a.feedback {
-				a.restoreImportFeedback()
-			}
-		}()
-	}
+	// 注：sendcommandfeedback 常驻（进服时设定一次），导入/导出过程不再切换。
+	// 需要回执的交互命令单独临时打开 gamerule，见 withServerFeedback。
 
 	// 建筑里有「带命令的命令方块」时，先把输出和运行都关掉：
 	// 否则一导进去成百上千个命令方块会立刻开跑，卡服还会改世界。
@@ -2182,11 +2409,6 @@ func (a *App) importVolume(v *building.Volume, origin [3]int) error {
 			_ = a.conn.SendCommand("gamerule commandblocksenabled false")
 			time.Sleep(150 * time.Millisecond)
 			a.info("  命令方块运行已关闭（不影响已放置的方块）\n")
-		}
-
-		// 导入完把 feedback 还原（交互命令要继续能看回执）
-		if a.feedbackWasOffForImport && a.feedback {
-			a.restoreImportFeedback()
 		}
 
 		q0 := a.quiet
@@ -2403,14 +2625,7 @@ func splitArgs(line string) []string {
 }
 
 // banner 启动画面
-func banner() {
-	fmt.Println()
-	fmt.Println("  \x1b[36m+----------------------------------------------+\x1b[0m")
-	fmt.Println("  \x1b[36m|\x1b[0m  \x1b[1mnc\x1b[0m  .  我的世界机器人客户端                \x1b[36m|\x1b[0m")
-	fmt.Println("  \x1b[36m|\x1b[0m  网易中国版 . 租赁服 . 建筑导入              \x1b[36m|\x1b[0m")
-	fmt.Println("  \x1b[36m+----------------------------------------------+\x1b[0m")
-	fmt.Println()
-}
+// banner 见 banner.go
 
 // runMCCommand 把一条 MC 命令发给服务端，并把服务端返回的内容打印出来
 //
@@ -2456,6 +2671,29 @@ func (a *App) ensureFeedbackOn() bool {
 		}
 	}
 	return false
+}
+
+// withServerFeedback 执行「需要服务端回执」的操作：
+// 临时把 gamerule sendcommandfeedback 打开，结束后恢复 false。
+//
+// 全程只改这一条 gamerule，不动其它设置；gamerule 本身是常驻的，
+// 只有这类需要回执的场景才短暂切换。
+func (a *App) withServerFeedback(fn func()) {
+	if a.conn == nil || a.conn.Dead() {
+		fn()
+		return
+	}
+	if a.feedback {
+		fn()
+		return
+	}
+	_ = a.conn.SendCommand("gamerule sendcommandfeedback true")
+	time.Sleep(150 * time.Millisecond)
+	defer func() {
+		_ = a.conn.SendCommand("gamerule sendcommandfeedback false")
+		time.Sleep(100 * time.Millisecond)
+	}()
+	fn()
 }
 
 // runMCCommand 发一条 MC 命令并把服务端的真实回执打出来。
@@ -2504,27 +2742,6 @@ func (a *App) runMCCommand(cmd string) {
 		fmt.Printf("  （回执耗时 %d ms）\n", elapsed.Milliseconds())
 	}
 }
-func (a *App) announceOP() {
-	if a.conn == nil || a.conn.Dead() {
-		return
-	}
-	a.announce("已获得OP权限")
-}
-
-// announce 在游戏里向所有人播报「<机器人名字> <内容>」
-func (a *App) announce(content string) {
-	name := a.displayName
-	if name == "" {
-		name = "机器人"
-	}
-	text := name + " " + content
-	cmd := `tellraw @a {"rawtext":[{"text":"` + strings.ReplaceAll(strings.ReplaceAll(text, `\`, `\\`), `"`, `\"`) + `"}]}`
-	if err := a.conn.SendCommand(cmd); err != nil {
-		fmt.Printf("  OP 播报失败：%v\n", err)
-		return
-	}
-	fmt.Printf("  已在游戏内播报：%s\n", text)
-}
 
 // currentNotifyFormat 返回当前使用的游戏内文案模板
 func (a *App) currentNotifyFormat() string {
@@ -2567,7 +2784,27 @@ func (a *App) importOptions() importer.Options {
 	// 传送后等区块加载。150ms 在绝大多数情况下够；原来是 300ms，
 	// 每个任务都要等一次，几千个任务累起来就是几分钟。
 	// 效果不够就用 NC_TP_SETTLE_MS 调回去。
-	opt.TeleportSettle = 150 * time.Millisecond
+	// tp 之后固定等 1 秒。
+	//
+	// 客户端拿不到「区块加载完」的信号，服务端也不发；以前压到 150ms 想提速，
+	// 结果区块还没下发就开始 fill，远处方块被静默吞掉。宁可慢，不要丢。
+	// tp 后等 2 秒。
+	//
+	// 实测 1 秒不够：tp 完立刻 fill，跨区块的那部分会被服务端判为
+	// 「目标不存在」整条失败（同一批命令里起点成功、8 格外的终点失败）。
+	// 多等 1 秒，区块下发完，fill 就稳定成功。
+	// 传送高度固定 300，不变。
+	//
+	// 这个值是服务端行为验证过的：机器人是「AI 伙伴」实体，服务端会把它
+	// 拉回原位，tp 到别的高度维持不住，区块就不加载。
+	opt.TeleportY = 300
+	if v := os.Getenv("NC_TP_Y"); v != "" {
+		var n int
+		if _, err := fmt.Sscanf(v, "%d", &n); err == nil {
+			opt.TeleportY = n
+		}
+	}
+	opt.TeleportSettle = 2000 * time.Millisecond
 	if ms := os.Getenv("NC_TP_SETTLE_MS"); ms != "" {
 		var n int
 		if _, err := fmt.Sscanf(ms, "%d", &n); err == nil && n >= 0 {
@@ -2584,6 +2821,11 @@ func (a *App) importOptions() importer.Options {
 	// 导致 legacy 一直残废；现在恢复为 true。
 	// 外层 runOneJob 已经按「一个任务一个」建常加载区（tickingPerJob=true），
 	// importer 内部再来一遍会双重铺设、把租赁服名额用光。
+	// 常加载区关掉。
+	//
+	// 实测这台服的 tickingarea 只支持 list 和 remove_all，add 一律
+	// executeResult=false（四种坐标写法都试过：绝对/相对/2D/3D）。
+	// 没有常加载区就只能靠 tp 让区块加载 —— 每个任务都传一次，传完等 1 秒。
 	opt.TickingArea = false
 	// 不是每个任务都要传送：任务在半径内就直接下发，只有跑远了才传。
 	// 原来的 TeleportEveryJob=true 意味着 2304 个任务=2304 次传送 + 2304 次等待，
@@ -2681,6 +2923,14 @@ func stdinIsTerminal() bool {
 //
 // 只有第 3 层才恢复交互，而且当前不是终端时直接报错退出，绝不阻塞。
 func (a *App) reconnect() error {
+	a.reconnectMu.Lock()
+	defer a.reconnectMu.Unlock()
+	// 等锁期间可能已经有人把连接换好了（典型：用户刚 restart 完，看门狗排队的
+	// 重连才拿到锁）。这时再走一遍 close->connect 会把刚建好的会话关掉，
+	// 白掉一次线。先复核：连接健康就直接返回。
+	if c := a.conn; c != nil && !c.Dead() && c.IdleFor() < 60*time.Second {
+		return nil
+	}
 	fmt.Println("  正在重连...")
 
 	prevAuto := a.autoMode
@@ -2692,6 +2942,11 @@ func (a *App) reconnect() error {
 	backoff := []time.Duration{0, 5 * time.Second, 10 * time.Second, 20 * time.Second, 30 * time.Second, 30 * time.Second}
 	var lastErr error
 	for attempt := 0; attempt < len(backoff); attempt++ {
+		// 导入/续导任务在等重连时被 stop：不要再继续试，
+		// 把取消错误交回上层，让它尽快结束。
+		if importRunning() && importCancelled() {
+			return errCancelled
+		}
 		if d := backoff[attempt]; d > 0 {
 			fmt.Printf("  ... 等 %v 后第 %d 次重试（服务端冷却）\n", d, attempt+1)
 			time.Sleep(d)
@@ -2935,4 +3190,76 @@ func progName() string {
 		return "a"
 	}
 	return base
+}
+
+// isServerCode 服号必须是 8 位数字。
+//
+// 租赁服号是 8 位十进制数字，别的一律不接受 —— 用户在这里误输邮箱
+// 或手机号时，早报比拿去请求服务端再失败好得多。
+func isServerCode(s string) bool {
+	if len(s) != 8 {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// validateLoadArgs load 的参数校验。只查「够不够」和「坐标像不像」，
+// 真正的解析留给后台任务 —— 这里的目标是不让明显错的命令进入执行态。
+func validateLoadArgs(args []string) error {
+	if len(args) < 1 {
+		return fmt.Errorf("用法：load <文件> [set] <x> <y> <z>\n        例：load 地铁.bdx set 6000 0 6000")
+	}
+	n := len(args)
+	// 末尾三个都是整数 → 有坐标
+	if n >= 3 {
+		var x, y, z int
+		if _, e1 := fmt.Sscanf(args[n-3], "%d", &x); e1 == nil {
+			if _, e2 := fmt.Sscanf(args[n-2], "%d", &y); e2 == nil {
+				if _, e3 := fmt.Sscanf(args[n-1], "%d", &z); e3 == nil {
+					return nil
+				}
+			}
+		}
+	}
+	return fmt.Errorf("用法：load <文件> set <x> <y> <z>（坐标是 3 个整数）\n        例：load 地铁.bdx set 6000 0 6000")
+}
+
+// validateExportArgs export 的参数校验。
+//
+// 坐标要 6 个整数（两组 xyz）。原来差一个也只报一行用法，
+// 没点明「缺几个」，用户得自己数。
+func validateExportArgs(args []string) error {
+	const need = 6
+	if len(args) < need+1 {
+		return fmt.Errorf("用法：export <名> <x1 y1 z1> <x2 y2 z2> [目录]（至少要文件名 + 6 个坐标，这次给了 %d 个参数）\n        例：export 我的建筑 0 64 0 63 127 63", len(args))
+	}
+	// 倒数 6 个应该是坐标（可能后面跟目录，所以从前 1+6 个位置取）
+	nums := 0
+	for i := 1; i < len(args) && i <= need; i++ {
+		var v int
+		if _, err := fmt.Sscanf(args[i], "%d", &v); err == nil {
+			nums++
+		}
+	}
+	if nums < need {
+		return fmt.Errorf("用法：export 的第 2~7 个参数必须是 6 个整数坐标（这次只认出 %d 个）\n        例：export 我的建筑 0 64 0 63 127 63", nums)
+	}
+	return nil
+}
+
+// isPasswordError 判断错误是不是「租赁服密码不对」。
+//
+// 服务端返回的原文是「进服被拒: 密码错误」，naccount 那层包成
+// 「取地址失败：进服被拒: 密码错误」。这里只看关键字，不依赖具体措辞层级。
+func isPasswordError(err error) bool {
+	if err == nil {
+		return false
+	}
+	m := err.Error()
+	return strings.Contains(m, "密码错误") || strings.Contains(m, "password") && strings.Contains(m, "incorrect")
 }

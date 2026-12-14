@@ -267,8 +267,6 @@ func (p *progress) render() {
 	if pct > 100 {
 		pct = 100
 	}
-	filled, rest := barSplit(pct, termBarWidth, barChar, barChar)
-	// 已完成段绿色，未完成段暗灰；\x1b[K 清掉本行剩余内容
 	// 速度：优先用统计器的「最可信」值，没有就退回进度条自己的平均速率
 	showRate := rate
 	okRate := 0.0
@@ -285,13 +283,30 @@ func (p *progress) render() {
 	} else if showRate > 1 {
 		eta = formatETA(float64(total-done) / showRate)
 	}
+
+	// 按终端宽度自适应长条宽度：整行超过终端列数会折行，
+	// 折行之后回车只能清掉最后一行的内容，上面那截就会越堆越多
+	// —— 这就是「刷屏」的真正原因。这里先算好 bar 宽度，保证整行不折行。
+	const prefix = "[导入] "
+	var suffix string
 	if okRate > 0 && okRate != showRate {
-		fmt.Printf("\r[导入] \x1b[32m%s\x1b[90m%s\x1b[0m %5.1f%%  %.0f 块/秒（成功 %.0f）  剩余 %s\x1b[K",
-			filled, rest, pct, showRate, okRate, eta)
-		return
+		suffix = fmt.Sprintf(" %5.1f%%  %.0f 块/秒（成功 %.0f）  剩余 %s", pct, showRate, okRate, eta)
+	} else {
+		suffix = fmt.Sprintf(" %5.1f%%  %.0f 块/秒  剩余 %s", pct, showRate, eta)
 	}
-	fmt.Printf("\r[导入] \x1b[32m%s\x1b[90m%s\x1b[0m %5.1f%%  %.0f 块/秒  剩余 %s\x1b[K",
-		filled, rest, pct, showRate, eta)
+	limit := uiTermWidth() - 1
+	if limit < 30 {
+		limit = 30
+	}
+	barW := limit - displayWidth(prefix) - displayWidth(suffix)
+	if barW > termBarWidth {
+		barW = termBarWidth
+	}
+	if barW < 8 {
+		barW = 8
+	}
+	filled, rest := barSplit(pct, barW, barChar, barChar)
+	uiRender("load", "%s\x1b[32m%s\x1b[90m%s\x1b[0m%s", prefix, filled, rest, suffix)
 }
 
 // notify 游戏内显示长条进度 + 百分比 + 速度
@@ -339,14 +354,28 @@ func (p *progress) finish() {
 	done, total := p.done, p.total
 	p.mu.Unlock()
 	elapsed := time.Since(p.start).Seconds()
-	filled, _ := barSplit(100, termBarWidth, barChar, barChar)
-	fmt.Printf("\r[导入] \x1b[32m%s\x1b[0m 100.0%%  %d/%d 块  完成，用时 %.1fs\x1b[K\n",
-		filled, done, total, elapsed)
+	const prefix = "[导入] "
+	suffix := fmt.Sprintf(" 100.0%%  %d/%d 块  完成，用时 %.1fs", done, total, elapsed)
+	limit := uiTermWidth() - 1
+	if limit < 30 {
+		limit = 30
+	}
+	barW := limit - displayWidth(prefix) - displayWidth(suffix)
+	if barW > termBarWidth {
+		barW = termBarWidth
+	}
+	if barW < 8 {
+		barW = 8
+	}
+	filled, _ := barSplit(100, barW, barChar, barChar)
+	uiEndLine("%s\x1b[32m%s\x1b[0m%s", prefix, filled, suffix)
 }
 
 // stop 停掉后台刷新
 func (p *progress) stop() {
 	p.once.Do(func() { close(p.stopC) })
+	// 没有走 finish（例如被 stop 中止）时也要把终端行归还，别占着不放
+	uiRelease("load")
 }
 
 // jsonQuote 给命令里的文本加引号并转义（Bedrock 命令用 JSON 文本组件）

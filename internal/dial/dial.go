@@ -19,6 +19,7 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"crypto/rand"
+	_ "embed"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -27,7 +28,6 @@ import (
 	"net"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -44,9 +44,9 @@ import (
 	"github.com/sandertv/gophertunnel/minecraft/protocol/login"
 	"github.com/sandertv/gophertunnel/minecraft/protocol/packet"
 
-	"nc/internal/netx"
 	"nc/internal/auth"
 	"nc/internal/netease"
+	"nc/internal/netx"
 )
 
 // Options 拨号参数
@@ -136,6 +136,10 @@ type Options struct {
 	// FullRiskyPackets 连「主动上报位置」的包也发（PlayerAuthInput / MovePlayer）。
 	// 默认关闭：网易租赁服走自己的移动通道，多发需要先实测确认不会被踢。
 	FullRiskyPackets bool
+	// Tap 收到服务端下行包时回调（原始载荷，不含包头），供代理转发用。
+	Tap func(packetID uint32, payload []byte)
+	// S2CHook 解码后的下行包回调（登录阶段也会触发），代理用它完整转发 S2C。
+	S2CHook func(pk packet.Packet)
 	// Logf 日志回调（可为 nil）
 	Logf func(format string, args ...any)
 }
@@ -155,6 +159,11 @@ type Conn struct {
 	// sink 发包出口。nil 表示走 inner（生产路径）；单元测试里换成记录器，
 	// 这样「点击 -> OpenSign -> BlockActorData」这种多步链路可以离线断言发包顺序。
 	sink packetWriter
+	// done 连接关闭信号。Close 时关闭，让心跳循环、子区块发送循环退出。
+	// 没有它的话：hbCh/scCh 永远不会关闭，这两个循环会一直阻塞在 channel 上，
+	// 每次重连泄漏一组 goroutine 并一直持有旧 Conn（实测 RSS 随重连次数上涨）。
+	done      chan struct{}
+	closeOnce sync.Once
 	// stateMu/st 交互与朝向状态（懒创建，见 events.go / aim.go）。
 	// 每连接一份，多机器人并存时互不干扰。
 	stateMu sync.Mutex
@@ -261,7 +270,17 @@ func (c *Conn) Inner() *minecraft.Conn { return c.inner }
 // Latency 当前链路 RTT（自适应调速的反馈信号）
 func (c *Conn) Latency() time.Duration { return c.inner.Latency() }
 
-func (c *Conn) Close() error { return c.inner.Close() }
+func (c *Conn) Close() error {
+	c.closeOnce.Do(func() {
+		if c.done != nil {
+			close(c.done)
+		}
+	})
+	if c.inner != nil {
+		return c.inner.Close()
+	}
+	return nil
+}
 
 // WritePacket 发一个包
 //
@@ -338,7 +357,17 @@ func (c *Conn) SendCommandRequest(cmd string) error {
 //
 // 其它消息（ModEventS2C 等）只记录，不需要回复。
 func (c *Conn) heartbeatLoop(ch <-chan []byte) {
-	for payload := range ch {
+	for {
+		var payload []byte
+		select {
+		case p, ok := <-ch:
+			if !ok {
+				return
+			}
+			payload = p
+		case <-c.done:
+			return
+		}
 		c.lastRecv.Store(time.Now().UnixNano())
 		f, err := netease.DecodeFrame(payload)
 		if err != nil {
@@ -381,7 +410,13 @@ func (c *Conn) heartbeatLoop(ch <-chan []byte) {
 				dbgFail := os.Getenv("NC_LOG_CMDFAIL") != ""
 				if cmd, hit := c.cmdByUUID.LoadAndDelete(u); hit {
 					if found && !okResult {
-						c.cmdFail.Add(1)
+						// 清掉落物的 kill 例外：场景里没有掉落物时
+						// "kill @e[type=item]" 必然回 executeResult=false
+						// （选择器匹配不到实体），但这不是导入失败。
+						// 之前它被算进失败数，一份干净的建筑也显示「失败 3 条」。
+						if cs, _ := cmd.(string); !isNoopFailCmd(cs) {
+							c.cmdFail.Add(1)
+						}
 						c.Logf("[fail] %v", cmd)
 						if dbgFail {
 							fmt.Fprintf(os.Stderr, "[cmdfail] uuid=%s cmd=%v raw=%s\n",
@@ -618,6 +653,9 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 			}()
 		},
 		PacketHook: func(pk packet.Packet) {
+			if opt.S2CHook != nil {
+				opt.S2CHook(pk)
+			}
 			if tracker != nil {
 				tracker.handle(pk)
 			}
@@ -646,6 +684,17 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 				}
 				fmt.Fprintf(dump, "%s %d %d %x\n", dir, h.PacketID, len(payload), payload)
 			}
+			// 录制 S2C 原始包（NC_RECORD=<文件>）：供 replay 服务端重放给官方客户端。
+			if recPath := os.Getenv("NC_RECORD"); recPath != "" && src != nil && src.String() == opt.Address {
+				if f, err := os.OpenFile(recPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
+					var rh [8]byte
+					binary.LittleEndian.PutUint32(rh[0:], h.PacketID)
+					binary.LittleEndian.PutUint32(rh[4:], uint32(len(payload)))
+					_, _ = f.Write(rh[:])
+					_, _ = f.Write(payload)
+					_ = f.Close()
+				}
+			}
 			// 排障：按包 ID 各存一份原始载荷（NC_DUMP_PACKETS=<目录>）
 			if dp := os.Getenv("NC_DUMP_PACKETS"); dp != "" && src != nil && src.String() == opt.Address {
 				dumpPacketOnce(dp, h.PacketID, payload)
@@ -668,6 +717,9 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 			// 而那通常是刚进服那几秒 -- 等用户敲 export 时早就过去了。
 			// 这里挂在 PacketFunc 上，从连接建立起就存一份（导出时直接用）。
 			if src != nil && src.String() == opt.Address {
+				if opt.Tap != nil {
+					opt.Tap(h.PacketID, append([]byte(nil), payload...))
+				}
 				// 排障：入站包清单「毫秒 包ID 长度」（NC_GRAB_RAW 开着才写）
 				LogInboundPacket(h.PacketID, len(payload))
 				// 排障：给 REPL 的 probe 命令用（没注册就是空转）
@@ -815,6 +867,7 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 		uiVar = 1
 	}
 	c := &Conn{inner: conn, dead: deadFlag, Logf: logf, pyrpcID: opt.PyRPCPacketID, jsonID: jsonID, uiVariant: uiVar,
+		done:             make(chan struct{}),
 		skipChunkRequest: opt.SkipChunkRequest, stagedJoin: opt.StagedJoin,
 		vipModule: opt.VipModule, joinSteps: opt.JoinSteps, noLoginUID: noUID,
 		forceSpawnInit: opt.ForceSpawnInit, legacyCommand: opt.LegacyCommandRequest,
@@ -839,8 +892,16 @@ func run(ctx context.Context, opt Options) (*Conn, error) {
 		go c.fullPacketLoop(nlCh)
 	}
 	go func() {
-		for req := range scCh {
-			if err := c.WritePacket(req); err != nil {
+		for {
+			select {
+			case req, ok := <-scCh:
+				if !ok {
+					return
+				}
+				if err := c.WritePacket(req); err != nil {
+					return
+				}
+			case <-c.done:
 				return
 			}
 		}
@@ -1434,12 +1495,29 @@ func clientRandomID() int64 {
 	return randomIDVal
 }
 
-// defaultSkinData 返回内置的 64x64 皮肤纹理（base64，见 skin_default.txt）
+//go:embed skin_default.txt
+var skinDefaultDataB64 string
+
+// defaultSkinData 返回内置的 64x64 皮肤纹理（base64，见 skin_default.txt）。
+//
+// 这里必须用 go:embed：之前是运行时按相对路径读 internal/dial/skin_default.txt，
+// 只有从源码根目录运行时才读得到，发布出去的二进制（任意工作目录）拿到的都是空串，
+// 等于内置皮肤其实没生效。编进二进制后与工作目录无关。
 func defaultSkinData() string {
-	b, err := os.ReadFile(filepath.Join("internal", "dial", "skin_default.txt"))
-	if err != nil {
-		// 找不到就用空串，让 gophertunnel 走它自己的默认值
-		return ""
+	return strings.TrimSpace(skinDefaultDataB64)
+}
+
+// isNoopFailCmd 判断「失败是预期内的」命令，不该计入失败数。
+//
+// 目前只有清理掉落物这一条：kill @e[type=item] 在没有掉落物时
+// 选择器匹配不到实体，服务端返回 executeResult=false，属于正常现象。
+func isNoopFailCmd(cmd string) bool {
+	c := strings.TrimSpace(cmd)
+	if strings.HasPrefix(c, "/") {
+		c = c[1:]
 	}
-	return strings.TrimSpace(string(b))
+	if !strings.HasPrefix(c, "kill ") {
+		return false
+	}
+	return strings.Contains(c, "@e[type=item]") || strings.Contains(c, "type=item")
 }

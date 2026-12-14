@@ -27,15 +27,15 @@
 三行命令任选一行，哪行能连上就用哪行：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
 ```
 
 ```sh
-curl -fsSL https://cdn.jsdelivr.net/gh/zhangjietao888/ncbuilder-beta@main/install.sh | bash
+curl -fsSL https://cdn.jsdelivr.net/gh/zhangjietao888/ncbuilder@main/install.sh | bash
 ```
 
 ```sh
-curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh | bash
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
 ```
 
 脚本会判断架构、从三个源里挑一个能用的下包、解压、装到 PATH。
@@ -52,7 +52,7 @@ Linux     /usr/local/bin/nc（有写权限时）或 ~/.local/bin/nc
 装指定版本：
 
 ```sh
-NC_VERSION=v1.0.4-beta4 curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh | bash
+NC_VERSION=v1.0.1 curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh | bash
 ```
 
 不联网时先手动下 tar.gz，再本地装：

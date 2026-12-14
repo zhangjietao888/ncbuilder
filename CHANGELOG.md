@@ -2,51 +2,53 @@
 
 # nc 1.0.1
 
-这一版把 beta 系列的全部修复收进正式版。
+---
+
+## 修复一览
+
+| # | 问题 | 修复 |
+|---|---|---|
+| 1 | 方块表停在 1.19，缺 1.20/1.21 新增方块 | 补到 1.21.130 全量 16913 条 |
+| 2 | NEMC 运行时 ID 与 MC 运行时 ID 对不上 | 按旧表降射关系重建映射，8175/8230 |
+| 3 | 查不到的方块返回 ID 0，撞上合法方块 | 加 `invalidNEMC` 哨兵区分 |
+| 4 | 查表先把新名倒回旧名，导致查不到 | 改成先查原名再回退 |
+| 5 | BDX 导出的状态名是旧写法，`setblock` 被拒 | 补 20 类拆名规则 + 方向分流 |
+| 6 | `color` 状态被白名单丢弃，彩色陶瓦全变白 | 补进白名单并映射成独立方块名 |
+| 7 | 解析进度条停在 99% 消失 | 画满 100% 再收尾 |
+| 8 | 导入时提示符被进度条覆盖 | 进度条另起一行 |
+| 9 | 进服期间输入静默排队，无提示 | 明确提示会排队 |
+| 10 | `kill @e[type=item]` 的正常失败计入失败数 | 排除出失败统计 |
+| 11 | 方块实体 id 拼成 `Command_block` | 改成驼峰 `CommandBlock` 等 |
+| 12 | 调速上限 2000 | 提到 5000 |
+| 13 | 安装后可能同时存在多个 nc | 装之前清空所有旧版本 |
+| 14 | 看不出系统里有几个 nc、各自什么版本 | 装完扫描并列出 |
 
 ---
 
-## 修复总览
+## 方块
 
-| 项目 | 之前 | 现在 |
+**映射表**
+
+| | 条目数 | 数据来源 |
 |---|---|---|
-| 方块表规模 | 8289 条（1.19） | 16913 条（1.21.130） |
-| 方块识别率 | 54.6% | 99.3% |
-| 3163 块样本的导入失败数 | 818 条 | 4 条 |
-| BDX 导出的方块名 | `dirt[dirt_type=normal]` | `dirt` |
-| 彩色陶瓦 | 全部变成 `white_terracotta` | 按 `color` 正确拆分 |
-| 解析进度条 | 停在 99% 消失 | 画满 100% |
-| 导入时提示符 | 被进度条覆盖 | 进度条另起一行 |
-| 干净建筑的失败计数 | 显示「失败 3 条」 | 0 条 |
-| 调速上限 | 2000 条/秒 | 5000 条/秒 |
-| 安装后的命令名 | 两个（`nc` / `nc-beta`） | 一个（`nc`） |
-
----
-
-## 1. 方块表
-
-**规模**
-
-| | 条目数 | 说明 |
-|---|---|---|
-| 旧表 | 8289 | 来自 1.19，缺 1.20/1.21 新增方块 |
-| 新表 | 16913 | 1.21.130 全量 |
+| 旧 | 8289 | 1.19 |
+| 新 | 16913 | 1.21.130 |
 
 **识别率**
 
 | 阶段 | 匹配数 | 覆盖率 |
 |---|---|---|
-| 旧表直接匹配 | 4524 / 8289 | 54.6% |
-| 状态键改名 | 6820 | 82.3% |
-| 多候选匹配 | 7666 | 92.5% |
-| 方块名拆分 | 8175 / 8230 | **99.3%** |
+| 旧表 | 4524 / 8289 | 54.6% |
+| 加状态键改名 | 6820 | 82.3% |
+| 加多候选匹配 | 7666 | 92.5% |
+| 加方块名拆分 | 8175 / 8230 | 99.3% |
 
-**新增能认出的方块**
+**新增可识别方块**
 
 ```
-copper_bulb        crafter          trial_spawner
-vault              copper_grate     heavy_core
-pale_oak_*         creaking_heart   resin_block
+copper_bulb      crafter        trial_spawner    vault
+copper_grate     heavy_core     pale_oak_*       creaking_heart
+resin_block      resin_brick    pale_moss_*      eyeblossom
 ```
 
 **文件体积**
@@ -54,170 +56,172 @@ pale_oak_*         creaking_heart   resin_block
 | | 大小 |
 |---|---|
 | 旧表 | 387 KB |
-| 新表 | 89 KB（条目多一倍，压缩率更高） |
+| 新表 | 89 KB |
 
 ---
 
-## 2. 方块状态
+## 状态
 
 **导出的方块名**
 
 | 之前 | 现在 |
 |---|---|
 | `dirt["dirt_type"="normal"]` | `dirt` |
+| `dirt["dirt_type"="coarse"]` | `coarse_dirt` |
 | `stone["stone_type"="stone"]` | `stone` |
 | `stone["stone_type"="granite"]` | `granite` |
+| `stone["stone_type"="granite_smooth"]` | `polished_granite` |
 | `oak_planks["wood_type"="spruce"]` | `spruce_planks` |
 | `log["old_log_type"="oak"]` | `oak_log` |
 | `leaves["old_leaf_type"="oak"]` | `oak_leaves` |
-| `stained_hardened_clay["color"="lime"]` | `lime_terracotta` |
-| `coral_fan_hang["coral_hang_type_bit"=0]` | `tube_coral_wall_fan` |
 | `wood["wood_type"="oak","stripped_bit"=0]` | `oak_wood` |
+| `wood["wood_type"="oak","stripped_bit"=1]` | `stripped_oak_wood` |
+| `stained_hardened_clay["color"="lime"]` | `lime_terracotta` |
+| `stained_hardened_clay["color"="white"]` | `white_terracotta` |
+| `coral_fan_hang["coral_hang_type_bit"=0]` | `tube_coral_wall_fan` |
+| `coral_fan_hang2["coral_hang_type_bit"=1]` | `fire_coral_wall_fan` |
+| `coral_fan_hang3` | `horn_coral_wall_fan` |
 | `stone_block_slab["stone_slab_type"="sandstone"]` | `sandstone_slab` |
 | `stone_block_slab["top_slot_bit"=1]` | `["minecraft:vertical_half"="top"]` |
 | `warped_door["direction"=1]` | `["minecraft:cardinal_direction"="west"]` |
 | `observer["facing_direction"=0]` | `["minecraft:facing_direction"="down"]` |
+| `amethyst_cluster["facing_direction"=0]` | `["minecraft:block_face"="down"]` |
+| `colored_torch_rg["color_bit"=0]` | `colored_torch_red` |
+| `chemistry_table["chemistry_table_type"="compound_creator"]` | `compound_creator` |
 
-**颜色不再丢失**
+**颜色拆分**
 
 同一栋楼导出的陶瓦分布：
 
-| | white | lime | 其他 |
+| | white | lime | 其余 |
 |---|---|---|---|
 | 之前 | 152516 | 0 | 0 |
-| 现在 | 6373 | 145774 | 按颜色分布 |
-
-之前 `color` 字段被丢弃，所有彩色陶瓦都落成白色——导进去是一片白墙。
+| 现在 | 6373 | 145774 | 按各自 `color` |
 
 ---
 
-## 3. 导入执行
+## 导入
 
-**失败数（3163 块样本）**
+**失败数**（3163 块样本）
 
 | | 命令失败数 |
 |---|---|
-| 之前 | 818 条 |
-| 现在 | 4 条 |
+| 之前 | 818 |
+| 现在 | 4 |
 
 **速度**
 
-合并得好坏决定速度，与方块数量无关：
-
-| 建筑类型 | 方块数 | 命令数 | 耗时 |
+| 建筑 | 方块数 | 命令数 | 耗时 |
 |---|---|---|---|
 | 赛博朋克城 64³ | 16384 | 3 | 0.0 秒 |
 | 赛博朋克城 128³ | 65536 | 201 | 约 2 秒 |
 | 纯命令方块墙 | 2308 | 2538 | 68 秒 |
 
-前两者每条 `fill` 覆盖 5461 块；后者每个方块的朝向、条件位、模式都可能不同，合并失败退化成单块。
-
-**调速范围**
+**调速**
 
 | | 下限 | 初始 | 上限 |
 |---|---|---|---|
 | 之前 | 20 | 200 | 2000 |
 | 现在 | 20 | 200 | 5000 |
 
----
+**新增环境变量**
 
-## 4. 终端显示
-
-| 问题 | 之前 | 现在 |
-|---|---|---|
-| 解析进度条 | 停在 99% 然后消失 | 画满 100% 再收尾 |
-| 导入时提示符 | 被进度条覆盖，看不到 `nc>` | 进度条另起一行，提示符常驻 |
-| 进服期间输入 | 静默排队，用户以为卡住 | 明确提示「输入的命令会先排队」 |
-| 凭据账号显示 | — | 始终打码（`you*@example.com`） |
+| 变量 | 作用 |
+|---|---|
+| `NC_TP_Y` | 传送高度，默认 300；负数表示相对建筑底部偏移 |
 
 ---
 
-## 5. 启动与交互
+## 终端
 
 | 项目 | 之前 | 现在 |
 |---|---|---|
-| 启动界面 | 纯文字 | NcBuilder 字符画 + 版本号 + 构建时间 |
-| 租赁服号 | 输错直接送去检索，60 秒退避 | 当场校验 8 位数字，错了立刻重问 |
-| 密码输错 | 程序退出 | 提示重新输入，最多 3 次 |
-| 配置目录 | `%APPDATA%\a`（源码包名） | `%APPDATA%\nc`，旧目录自动迁移 |
-| `help` 列出的格式 | 含三种解析器不支持的 | 与实际一致 |
+| 解析进度条 | 停在 99% | 画满 100% |
+| 导入时提示符 | 被进度条覆盖 | 常驻，进度条另起一行 |
+| 进服期间输入 | 静默排队 | 明确提示会排队 |
+| 进度行占用 | 多个进度互相覆盖 | 同一时刻只占一行 |
+| 非 TTY 输出 | 进度刷屏 | 不打印进度行 |
+
+---
+
+## 启动与交互
+
+| 项目 | 之前 | 现在 |
+|---|---|---|
+| 启动界面 | 纯文字 | 字符画 + 版本号 + 构建时间 + 目标平台 |
+| 租赁服号 | 输错直接检索 | 校验 8 位数字，错了当场重问 |
+| 密码输错 | 退出程序 | 提示重输，最多 3 次 |
+| 配置目录 | `%APPDATA%\a` | `%APPDATA%\nc`，旧目录自动迁移 |
+| `help` 列出的格式 | 含不支持的三种 | 与实际一致 |
 | 命令列表 | 三处不一致 | 统一 |
-| 参数校验时机 | 先报「任务已启动」再报错 | 先校验再启动 |
+| 参数校验时机 | 先报「已启动」再报错 | 先校验再启动 |
 | 导出参数错误 | 只说「参数错误」 | 说明缺几个、怎么给 |
 | 文件找不到 | 只说「找不到」 | 带工作目录和缺失参数 |
+| 账号显示 | 明文 | 始终打码 |
 
 ---
 
-## 6. 失败统计
+## 安装
 
-| 命令 | 之前 | 现在 |
-|---|---|---|
-| `kill @e[type=item]` | 计入失败数 | 不计入 |
+**两条线**
 
-已清理掉落物时这条命令必然返回 `executeResult=false`（选择器匹配不到实体），一份干净的建筑也会显示「失败 3 条」。
-
----
-
-## 7. 安装
-
-**两条线，同名命令**
-
-| | 仓库 | 安装 / 更新命令 |
+| | 仓库 | 命令 |
 |---|---|---|
 | 正式版 | `ncbuilder` | `curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh \| bash` |
 | 测试版 | `ncbuilder-beta` | `curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh \| bash` |
 
-装出来都叫 `nc`，同一个位置。**装之前会把目录里所有旧版本清干净**：
+两条线装出来都叫 `nc`。
 
-```
-清理同目录下的旧版本：
-  删除 /usr/local/bin/nc
-  删除 /usr/local/bin/nc.bak
-安装到 /usr/local/bin/nc
-验证通过：nc 1.0.1
-```
+**安装行为**
 
-只删自己的程序（`--help` 认得出「我的世界」），系统的 netcat 不碰。
+| 项目 | 说明 |
+|---|---|
+| 安装前 | 删除目标目录下 `nc` / `ncbuilder` / `nc-beta` / `ncbuilder-beta` 及各自 `.bak` |
+| 删除范围 | 只删 `--help` 含「我的世界」的程序，系统 netcat 不动 |
+| 安装后 | 列出目录里所有 nc 相关命令、版本号、绝对路径 |
+| 版本覆盖 | `releases/latest`，重跑命令即升级 |
 
-**装完会列一遍当前状态**
-
-```
-系统里的 nc 相关命令：
-  nc           nc 1.0.1
-               /usr/local/bin/nc
-```
-
-**装到哪**
+**安装路径**
 
 | 环境 | 路径 |
 |---|---|
 | Termux | `$PREFIX/bin/nc` |
-| Linux（有写权限） | `/usr/local/bin/nc` |
-| Linux（无写权限） | `~/.local/bin/nc` |
+| Linux（可写） | `/usr/local/bin/nc` |
+| Linux（不可写） | `~/.local/bin/nc` |
+
+**离线安装**
+
+| 变量 | 作用 |
+|---|---|
+| `NC_LOCAL_TARBALL` | 指向本地 tar.gz，跳过下载 |
+| `NC_VERSION` | 指定版本，如 `v1.0.1` |
 
 ---
 
-## 8. 其它
+## 其它
 
 | 项目 | 说明 |
 |---|---|
-| 方块实体 id | 修正驼峰映射（`CommandBlock` / `StructureBlock` / `JigsawBlock` / `Music` 等） |
-| 传送高度 | 新增 `NC_TP_Y` 可覆盖，默认 300 |
-| 断点续导 | 掉线、被踢、手动 `stop` 后可从断点接上 |
-| 分片导入 | 超过 128×64×128 自动分段，单片失败跳过继续 |
-| 空气过滤 | 不再下发空 `setblock` |
+| 方块实体 id | `CommandBlock` / `StructureBlock` / `JigsawBlock` / `EndPortal` / `Music` / `FlowerPot` / `Skull` |
+| 断点续导 | 掉线、被踢、`stop` 后从断点接上 |
+| 分片导入 | 超过 128×64×128 自动分段，单片失败跳过 |
+| 空气过滤 | 不下发空 `setblock` |
+| 附件方块分趟 | 先普通方块，再放依附型（拉杆、告示牌） |
+| 常加载区 | 同一时刻只保留 1 个，避免撞上限 |
+| 掉落物清理 | 每 30 秒 `kill @e[type=item]`，失败不计入统计 |
 
 ---
 
 ## 已知限制
 
-| 限制 | 说明 |
+| 限制 | 数量/说明 |
 |---|---|
-| 方块表 57 条无映射 | 0.7%，`chain`、`sculk_sensor` 等边缘方块 |
-| 纯命令方块建筑慢 | 方块状态各异，无法批量合并 |
-| 命令文本部分文件不落地 | 方块和朝向正常，文本有时丢失；`NC_CB_BLOCKACTORDATA=1` 可切换路径对照 |
+| 方块表无映射 | 57 条（0.7%）：`chain`、`sculk_sensor`、`stone_slab_type_4=stone` 等 |
+| 纯命令方块建筑 | 每块状态各异，无法批量合并 |
+| 命令文本 | 部分文件不落地；`NC_CB_BLOCKACTORDATA=1` 可切换路径 |
 | 依附型方块 | 无支撑的火把、藤蔓、脚手架会消失 |
 | `poolId` 118 的 BDX | 只带 117 的映射表 |
+| `wooden_door` 带状态 | 少量失败 |
 
 ---
 
@@ -242,7 +246,7 @@ pale_oak_*         creaking_heart   resin_block
 
 | 项目 | 说明 |
 |---|---|
-| 方块名写法 | 导出的是 1.21.130 写法（`dirt` 而非 `dirt[dirt_type=normal]`） |
-| 导入速率 | 默认上限提到 5000；服务端吃紧时用 `-rate 1000` |
-| 传送高度 | 仍是 300；大建筑底部缺块时可试 `NC_TP_Y=-60` |
-| 安装 | 更新会删掉同目录下的旧版本，统一到 `nc` |
+| 方块名写法 | 导出为 1.21.130 写法 |
+| 导入速率 | 默认上限 5000；服务端吃紧时 `-rate 1000` |
+| 传送高度 | 默认 300；底部缺块时 `NC_TP_Y=-60` |
+| 安装 | 更新会删掉同目录旧版本，统一到 `nc` |

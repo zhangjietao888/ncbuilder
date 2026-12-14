@@ -72,6 +72,31 @@ Termux 用 `nc-linux-arm64`，不是 `GOOS=android` 编出来的版本。后者�
 Android 的 `/system/bin/linker64`，Termux 里没有那个 loader；`linux/arm64`
 是静态链接，解出来直接能跑。
 
+### 正式版和测试版
+
+两个仓库各有一个 `install.sh`，装出来都叫 `nc`：
+
+| | 仓库 | 安装 / 更新命令 |
+|---|---|---|
+| 正式版（本页） | `ncbuilder` | `curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder/main/install.sh \| bash` |
+| 测试版 | `ncbuilder-beta` | `curl -fsSL https://raw.githubusercontent.com/zhangjietao888/ncbuilder-beta/main/install.sh \| bash` |
+
+每条线走各自的 `releases/latest`，发新版本之后命令不用改，重跑一遍就是升级。
+
+**装之前脚本会把同目录下所有旧版本清干净**（`nc` / `ncbuilder` / `nc-beta` /
+`ncbuilder-beta` 连同 `.bak`），所以机器上永远只有一个 `nc`——
+装哪个就是哪个，后装的覆盖先装的。
+
+装完会列一遍当前状态：
+
+```
+系统里的 nc 相关命令：
+  nc           nc 1.0.1
+               /usr/local/bin/nc
+```
+
+凭据目录共用（`~/.config/nc` 或 `%APPDATA%\nc`），换版本不用重新登录。
+
 ### Windows
 
 从 Releases 下载 `nc-windows-amd64.exe`，改名成 `nc.exe` 即可，无需安装。

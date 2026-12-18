@@ -173,13 +173,6 @@ func (a *App) cmdExport(args []string) error {
 	// 导出过程里会不断 tp 到区块中心，每一条 tp 都会回一条事件；
 	// feedback 开着时这些回执和区块数据抢同一条链路，既拖慢又刷屏。
 	// 导出结束（含出错）统一恢复，用 defer 保证不漏。
-	if a.feedback {
-		_ = a.conn.SendCommand("gamerule sendcommandfeedback false")
-		defer func() {
-			_ = a.conn.SendCommand("gamerule sendcommandfeedback true")
-		}()
-	}
-
 	// 导出的 ctx 挂在任务 ctx 下：用户按 stop 时 impCtx 被 cancel，
 	// GrabRegionNBT 内部的 select 会读到 ctx.Done() 立刻返回，
 	// 不用等整个区域抓完。
@@ -207,9 +200,13 @@ func (a *App) cmdExport(args []string) error {
 	if len(blocks) == 0 {
 		for attempt := 1; attempt <= 2; attempt++ {
 			fmt.Printf("  区域为空，%d 秒后重试（第 %d 次）...\n", 4*attempt, attempt)
-			time.Sleep(time.Duration(4*attempt) * time.Second)
+			if sleepCancelable(time.Duration(4*attempt) * time.Second) {
+				return errCancelled
+			}
 			_ = a.conn.SendCommand(fmt.Sprintf("tp %d %d %d", (x1+x2)/2, (y1+y2)/2+8+attempt*4, (z1+z2)/2))
-			time.Sleep(4 * time.Second)
+			if sleepCancelable(4 * time.Second) {
+				return errCancelled
+			}
 			ctx2, cancel2 := context.WithTimeout(a.ctx(), 10*time.Minute)
 			b2, e2, err2 := a.conn.GrabRegionNBT(ctx2, x1, y1, z1, x2, y2, z2, printExportProgress)
 			cancel2()
@@ -279,7 +276,9 @@ var exportStartAt time.Time
 //	. 输出被重定向到文件时，改成每 10% 打一行 -- 否则每个 \r 都变成新行，
 //	  日志里就是几十行「导出中 0%（区块 0/36）」，看起来像刷屏
 func printExportProgress(done, total int) {
-	if total <= 0 {
+	// 终端只维护一条进度行（由 uibar 仲裁）；非终端（重定向/管道/日志）
+	// 一律不刷进度，避免日志被填满，最后看 cmdExport 的汇总行即可。
+	if total <= 0 || !uiTTY {
 		return
 	}
 	if exportStartAt.IsZero() {
@@ -287,31 +286,13 @@ func printExportProgress(done, total int) {
 	}
 	pct := done * 100 / total
 	el := time.Since(exportStartAt).Round(time.Second)
-	if isTerminal(os.Stdout) {
-		line := fmt.Sprintf("  导出中 %3d%%（区块 %d/%d，已用 %v）", pct, done, total, el)
-		pad := ""
-		if n := exportProgressShown - len(line); n > 0 {
-			pad = strings.Repeat(" ", n)
-		}
-		fmt.Printf("\r%s%s", line, pad)
-		exportProgressShown = len(line)
-		return
-	}
-	// 非终端：每 10% 一行
-	bucket := pct / 10
-	if bucket <= exportLastPct {
-		return
-	}
-	exportLastPct = bucket
-	fmt.Printf("  导出中 %3d%%（区块 %d/%d，已用 %v）\n", pct, done, total, el)
+	uiTakeover("export", "  导出中 %3d%%（区块 %d/%d，已用 %v）", pct, done, total, el)
 }
 
 // printExportProgressDone 收尾
 func printExportProgressDone() {
-	if exportProgressShown > 0 {
-		fmt.Printf("\r%s\r", strings.Repeat(" ", exportProgressShown))
-		exportProgressShown = 0
-	}
+	uiClearLine("export")
+	exportProgressShown = 0
 	exportLastPct = -1
 	exportStartAt = time.Time{}
 }
